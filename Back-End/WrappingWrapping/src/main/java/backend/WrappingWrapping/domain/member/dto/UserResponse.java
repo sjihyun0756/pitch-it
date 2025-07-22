@@ -1,13 +1,12 @@
 package backend.WrappingWrapping.domain.member.dto;
 
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
-public abstract class MemberResponse {
+public abstract class UserResponse {
 
     @Builder
     @Getter
@@ -16,12 +15,13 @@ public abstract class MemberResponse {
     public static class JoinResponse {
 
         String email;
-        LocalDateTime join_date;
+        LocalDateTime joinDate;
     }
+
     @Getter
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class DetailInfoDTO{
+    public static class DetailInfoDTO {
         Long id;
         String email;
     }

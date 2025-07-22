@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-public abstract class MemberRequest {
+public abstract class UserRequest {
 
     @Getter
     @NoArgsConstructor
@@ -16,9 +16,11 @@ public abstract class MemberRequest {
         @NotNull
         @Email
         private String email;
+        
+        @NotNull
+        private String name;
 
         @NotNull
-        private String password;
+        private String nickname;
     }
-
 }
