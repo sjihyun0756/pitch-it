@@ -1,0 +1,59 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  IMAGE_TAG: "$CI_COMMIT_SHA"
+  IMAGE_NAME: "$DOCKERHUB_USERNAME/$DOCKERHUB_REPO"
+
+before_script:
+  - echo "Setting up environment"
+  - apk add --no-cache curl unzip bash openjdk17 git docker-cli
+  - chmod +x ./gradlew
+
+build:
+  stage: build
+  only:
+    - release
+    - main
+  script:
+    # Git submodule 업데이트 (필요 시)
+    # - git submodule update --init --recursive
+    # - git submodule update --remote --recursive
+
+    # Gradle 빌드 (test 제외)
+    - ./gradlew clean build -x test
+
+    # 날짜 기반 태그 생성 (예: 20250722-1630)
+    - export DATE_TAG=$(date +"%Y%m%d-%H%M")
+
+    # Docker Hub 로그인 (ID + PW)
+    - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_PASSWORD"
+
+    # 이미지 빌드 (두 태그 모두)
+    - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
+
+    # 이미지 push (두 태그 모두)
+    - docker push $IMAGE_NAME:$DATE_TAG
+    - docker push $IMAGE_NAME:latest
+
+    # 저장된 태그를 다음 job에 전달
+    - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
+  artifacts:
+    reports:
+      dotenv: build_env_vars.txt
+
+deploy:
+  stage: deploy
+  only:
+    - release
+  script:
+    - apk add --no-cache openssh
+    - mkdir -p ~/.ssh
+    - echo "$RELEASE_SSH_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh -o StrictHostKeyChecking=no ubuntu@$RELEASE_EC2_HOST << EOF
+        sudo docker rm -f $(sudo docker ps- aq)
+        sudo docker pull $IMAGE_NAME:$latest
+        sudo docker run --name $IMAGE_NAME -d -e SPRING_PROFILES_ACTIVE=dev -e TZ=Asia/Seou -p 8080:8080 $IMAGE_NAME:$latest
+      EOF
