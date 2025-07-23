@@ -8,6 +8,7 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   IMAGE_TAG: "$CI_COMMIT_SHA"
   IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
+  GRADLE_OPTS: "-Xmx512m"
 
 stages:
   - build
@@ -25,7 +26,7 @@ build:
     - develop
   script:
     - cd Back-End/WrappingWrapping
-    - ./gradlew clean build -x test
+    - ./gradlew clean build -x test --no-parallel -Dorg.gradle.jvmargs="-Xmx512m"
     - JAR_FILE=$(ls build/libs/*.jar | head -n 1)
     - cp "$JAR_FILE" ../../app.jar
     - cp Dockerfile ../../Dockerfile
