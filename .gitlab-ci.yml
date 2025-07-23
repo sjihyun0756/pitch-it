@@ -43,7 +43,7 @@ deploy:
   tags:
     - wrapping
   only:
-    - release
+    - develop
   dependencies:
     - build
   script:
