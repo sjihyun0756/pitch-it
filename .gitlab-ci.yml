@@ -6,8 +6,7 @@ services:
 variables:
   DOCKER_HOST: tcp://docker:2375/
   DOCKER_TLS_CERTDIR: ""
-  IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
-  DEPLOY_DIR: "/home/ubuntu/wrapping"
+  IMAGE_NAME: "skeeer/wrapping"
   SSH_USER: "ubuntu"
   SSH_HOST: "43.203.181.22"
 
@@ -21,6 +20,8 @@ before_script:
 
 build:
   stage: build
+  tags:
+    - wrapping        # ✅ Runner 태그 명시
   only:
     - develop
   script:
@@ -34,6 +35,8 @@ build:
 
 deploy:
   stage: deploy
+  tags:
+    - wrapping        # ✅ Runner 태그 명시
   only:
     - develop
   script:
