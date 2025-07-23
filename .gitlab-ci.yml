@@ -1,3 +1,5 @@
+image: gradle:8.5-jdk21
+
 stages:
   - build
   - deploy
@@ -7,20 +9,17 @@ variables:
   IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
 
 before_script:
-  - echo "Setting up environment"
-  - apk add --no-cache curl unzip bash openjdk17 git docker-cli openssh
-  - chmod +x ./gradlew
+  - echo "Using Gradle image with JDK 21"
+  # gradlew 필요 없음 (gradle 명령어 바로 사용 가능)
 
 build:
   stage: build
   tags:
     - wrapping
   only:
-    - main
-    - release
-    - develop   # ✅ develop 브랜치 추가됨
+    - develop
   script:
-    - ./gradlew clean build -x test
+    - gradle clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_PASSWORD"
     - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
@@ -36,7 +35,7 @@ deploy:
   tags:
     - wrapping
   only:
-    - release     # ❗️주의: 배포는 여전히 release 브랜치만
+    - develop
   dependencies:
     - build
   script:
