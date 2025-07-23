@@ -16,6 +16,7 @@ stages:
 
 before_script:
   - apt-get update && apt-get install -y docker.io
+  - mkdir -p Back-End/WrappingWrapping/src/main/resources
   - echo "$DEV_YML" > Back-End/WrappingWrapping/src/main/resources/application-dev.yml
   - chmod +x Back-End/WrappingWrapping/gradlew
 
