@@ -1,26 +1,31 @@
-image: docker:latest
+image: gradle:8.6-jdk21
 
 services:
   - docker:dind
 
 variables:
+  DOCKER_HOST: tcp://docker:2375/
   DOCKER_TLS_CERTDIR: ""
+  IMAGE_TAG: "$CI_COMMIT_SHA"
+  IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
 
 stages:
   - build
   - deploy
 
+before_script:
+  - echo "Installing docker-cli"
+  - apt-get update && apt-get install -y docker.io
+  - chmod +x Back-End/WrappingWrapping/gradlew
+
 build:
   stage: build
   tags:
-    - wrapping  # 러너 이름 반영
-  before_script:
-    - apk add --no-cache curl openjdk21 unzip
-    - curl -s -L https://services.gradle.org/distributions/gradle-8.6-bin.zip -o gradle.zip
-    - unzip -q gradle.zip
-    - export PATH=$PATH:$PWD/gradle-8.6/bin
-    - chmod +x Back-End/WrappingWrapping/gradlew
+    - wrapping
+  only:
+    - develop
   script:
+    - echo "Using Gradle image with JDK 21"
     - cd Back-End/WrappingWrapping
     - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
@@ -30,13 +35,13 @@ build:
     - docker push $IMAGE_NAME:latest
     - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
   artifacts:
-    paths:
-      - Back-End/WrappingWrapping/build_env_vars.txt
+    reports:
+      dotenv: Back-End/WrappingWrapping/build_env_vars.txt
 
 deploy:
   stage: deploy
   tags:
-    - wrapping  
+    - wrapping
   only:
     - release
   dependencies:
