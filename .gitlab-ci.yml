@@ -28,7 +28,8 @@ build:
     - echo "Using Gradle image with JDK 21"
     - cd Back-End/WrappingWrapping
     - ./gradlew clean build -x test
-    - cp build/libs/*.jar ../../app.jar
+    - JAR_FILE=$(ls build/libs/*.jar | head -n 1)
+    - cp "$JAR_FILE" ../../app.jar
     - cd ../..
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
