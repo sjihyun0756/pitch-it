@@ -1,29 +1,31 @@
-image: gradle:8.5-jdk21
+image: gradle:8.6-jdk21
+
+services:
+  - docker:dind
+
+variables:
+  DOCKER_HOST: tcp://docker:2375/
+  DOCKER_TLS_CERTDIR: ""
+  IMAGE_TAG: "$CI_COMMIT_SHA"
+  IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
 
 stages:
   - build
   - deploy
 
-variables:
-  IMAGE_TAG: "$CI_COMMIT_SHA"
-  IMAGE_NAME: "$DOCKERHUB_USERNAME/wrapping"
-
 before_script:
-  - echo "Using Gradle image with JDK 21"
-  # gradlew 필요 없음 (gradle 명령어 바로 사용 가능)
+  - echo "Setting up environment"
+  - chmod +x Back-End/WrappingWrapping/gradlew
 
 build:
   stage: build
   tags:
     - wrapping
   only:
-    - main
     - develop
-    - release
   script:
     - echo "Using Gradle image with JDK 21"
     - cd Back-End/WrappingWrapping
-    - chmod +x gradlew    # ✅ 실행 권한 부여
     - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_PASSWORD"
@@ -35,16 +37,16 @@ build:
     reports:
       dotenv: Back-End/WrappingWrapping/build_env_vars.txt
 
-
 deploy:
   stage: deploy
   tags:
     - wrapping
   only:
-    - develop
+    - release
   dependencies:
     - build
   script:
+    - cd Back-End/WrappingWrapping
     - source build_env_vars.txt
     - mkdir -p ~/.ssh
     - echo "$RELEASE_SSH_KEY" > ~/.ssh/id_rsa
