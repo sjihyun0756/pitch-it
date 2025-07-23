@@ -33,10 +33,10 @@ build:
     - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
-    - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
+    - echo "DATE_TAG=$DATE_TAG" >> ../../build_env_vars.txt
   artifacts:
     reports:
-      dotenv: Back-End/WrappingWrapping/build_env_vars.txt
+      dotenv: build_env_vars.txt
 
 deploy:
   stage: deploy
@@ -47,7 +47,6 @@ deploy:
   dependencies:
     - build
   script:
-    - cd Back-End/WrappingWrapping
     - source build_env_vars.txt
     - mkdir -p ~/.ssh
     - echo "$RELEASE_SSH_KEY" > ~/.ssh/id_rsa
