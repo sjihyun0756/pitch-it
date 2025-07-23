@@ -11,11 +11,14 @@ stages:
 
 build:
   stage: build
+  before_script:
+    - apk add --no-cache curl openjdk21 unzip
+    - curl -s -L https://services.gradle.org/distributions/gradle-8.6-bin.zip -o gradle.zip
+    - unzip -q gradle.zip
+    - export PATH=$PATH:$PWD/gradle-8.6/bin
+    - chmod +x Back-End/WrappingWrapping/gradlew
   script:
-    - apk add --no-cache curl
-    - echo "Using Docker in Docker"
     - cd Back-End/WrappingWrapping
-    - chmod +x ./gradlew
     - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
