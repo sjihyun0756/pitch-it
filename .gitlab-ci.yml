@@ -46,6 +46,8 @@ build:
   artifacts:
     reports:
       dotenv: build_env_vars.txt
+  paths:
+    - build_env_vars.txt
 
 deploy:
   stage: deploy
