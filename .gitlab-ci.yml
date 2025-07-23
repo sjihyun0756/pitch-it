@@ -1,7 +1,6 @@
 stages:
   - build
   - deploy
-  - develop
 
 variables:
   IMAGE_TAG: "$CI_COMMIT_SHA"
@@ -19,6 +18,7 @@ build:
   only:
     - main
     - release
+    - develop   # ✅ develop 브랜치 추가됨
   script:
     - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
@@ -36,7 +36,7 @@ deploy:
   tags:
     - wrapping
   only:
-    - release
+    - release     # ❗️주의: 배포는 여전히 release 브랜치만
   dependencies:
     - build
   script:
