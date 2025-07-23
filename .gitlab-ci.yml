@@ -37,6 +37,7 @@ build:
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
     - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
+    - docker ps -aq | xargs -r docker rm -f || true
   artifacts:
     reports:
       dotenv: build_env_vars.txt
