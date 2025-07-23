@@ -21,7 +21,9 @@ build:
     - develop
     - release
   script:
+    - echo "Using Gradle image with JDK 21"
     - cd Back-End/WrappingWrapping
+    - chmod +x gradlew    # ✅ 실행 권한 부여
     - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_PASSWORD"
