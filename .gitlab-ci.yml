@@ -39,7 +39,7 @@ build:
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
     - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
-    - docker ps -aq | xargs -r docker rm -f || true
+    - docker rm -f wrapping-back || true  # 🔒 Runner 지우지 않도록 안전하게 수정
   artifacts:
     reports:
       dotenv: build_env_vars.txt
@@ -64,5 +64,9 @@ deploy:
         docker stop wrapping-back || true &&
         docker rm wrapping-back || true &&
         docker pull $IMAGE_NAME:$DATE_TAG &&
-        docker run --name wrapping-back -d -e SPRING_PROFILES_ACTIVE=dev -e TZ=Asia/Seoul -p 8080:8080 $IMAGE_NAME:$DATE_TAG
+        docker run --name wrapping-back -d \
+          -e SPRING_PROFILES_ACTIVE=dev \
+          -e TZ=Asia/Seoul \
+          -p 8080:8080 \
+          $IMAGE_NAME:$DATE_TAG
       "
