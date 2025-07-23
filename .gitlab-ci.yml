@@ -65,8 +65,8 @@ deploy:
         docker rm wrapping-back || true &&
         docker pull $IMAGE_NAME:$DATE_TAG &&
         docker run --name wrapping-back -d \
+          --network="host" \
           -e SPRING_PROFILES_ACTIVE=dev \
           -e TZ=Asia/Seoul \
-          -p 8080:8080 \
           $IMAGE_NAME:$DATE_TAG
       "
