@@ -5,9 +5,12 @@ services:
 
 variables:
   DOCKER_TLS_CERTDIR: ""
+  GRADLE_HOME: "$CI_PROJECT_DIR/gradle-8.6"
+  PATH: "$GRADLE_HOME/bin:$PATH"
 
 stages:
   - build
+  - deploy
 
 build:
   stage: build
@@ -15,7 +18,6 @@ build:
     - apk add --no-cache curl openjdk21 unzip
     - curl -s -L https://services.gradle.org/distributions/gradle-8.6-bin.zip -o gradle.zip
     - unzip -q gradle.zip
-    - export PATH=$PATH:$PWD/gradle-8.6/bin
     - chmod +x Back-End/WrappingWrapping/gradlew
   script:
     - cd Back-End/WrappingWrapping
@@ -25,11 +27,10 @@ build:
     - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
-    - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
+    - echo "DATE_TAG=$DATE_TAG" > build_env_vars.txt
   artifacts:
     paths:
       - Back-End/WrappingWrapping/build_env_vars.txt
-
 
 deploy:
   stage: deploy
@@ -45,8 +46,8 @@ deploy:
     - mkdir -p ~/.ssh
     - echo "$RELEASE_SSH_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
-    - ssh -o StrictHostKeyChecking=no ubuntu@$RELEASE_EC2_HOST << EOF
-        docker rm -f \$(docker ps -aq)
-        docker pull $IMAGE_NAME:$DATE_TAG
-        docker run --name wrapping-back -d -e SPRING_PROFILES_ACTIVE=dev -e TZ=Asia/Seoul -p 8080:8080 $IMAGE_NAME:$DATE_TAG
-      EOF
+    - ssh -o StrictHostKeyChecking=no ubuntu@$RELEASE_EC2_HOST "
+        docker rm -f \$(docker ps -aq) || true
+        docker pull $IMAGE_NAME:\$DATE_TAG
+        docker run --name wrapping-back -d -e SPRING_PROFILES_ACTIVE=dev -e TZ=Asia/Seoul -p 8080:8080 $IMAGE_NAME:\$DATE_TAG
+      "
