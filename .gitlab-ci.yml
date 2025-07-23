@@ -9,6 +9,8 @@ variables:
   IMAGE_NAME: "skeeer/wrapping"
   SSH_USER: "ubuntu"
   SSH_HOST: "43.203.181.22"
+  CONTAINER_NAME: "wrapping"
+  CONTAINER_PORT: "8080"
 
 stages:
   - build
@@ -21,7 +23,7 @@ before_script:
 build:
   stage: build
   tags:
-    - wrapping        # ✅ Runner 태그 명시
+    - wrapping
   only:
     - develop
   script:
@@ -36,7 +38,7 @@ build:
 deploy:
   stage: deploy
   tags:
-    - wrapping        # ✅ Runner 태그 명시
+    - wrapping
   only:
     - develop
   script:
@@ -45,7 +47,7 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa
     - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST <<EOF
         docker pull $IMAGE_NAME:latest
-        docker stop wrapping || true
-        docker rm wrapping || true
-        docker run -d --name wrapping -p 8080:8080 $IMAGE_NAME:latest
+        docker stop $CONTAINER_NAME || true
+        docker rm $CONTAINER_NAME || true
+        docker run -d --name $CONTAINER_NAME -p $CONTAINER_PORT:$CONTAINER_PORT $IMAGE_NAME:latest
       EOF
