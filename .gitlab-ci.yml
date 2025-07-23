@@ -14,7 +14,8 @@ stages:
   - deploy
 
 before_script:
-  - echo "Setting up environment"
+  - echo "Installing docker-cli"
+  - apt-get update && apt-get install -y docker.io
   - chmod +x Back-End/WrappingWrapping/gradlew
 
 build:
