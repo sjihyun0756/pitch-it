@@ -17,9 +17,12 @@ build:
   tags:
     - wrapping
   only:
+    - main
     - develop
+    - release
   script:
-    - gradle clean build -x test
+    - cd Back-End/WrappingWrapping
+    - ./gradlew clean build -x test
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - docker login -u "$DOCKERHUB_USERNAME" -p "$DOCKERHUB_PASSWORD"
     - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
@@ -28,7 +31,8 @@ build:
     - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
   artifacts:
     reports:
-      dotenv: build_env_vars.txt
+      dotenv: Back-End/WrappingWrapping/build_env_vars.txt
+
 
 deploy:
   stage: deploy
