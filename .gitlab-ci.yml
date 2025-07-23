@@ -1,6 +1,7 @@
 stages:
   - build
   - deploy
+  - develop
 
 variables:
   IMAGE_TAG: "$CI_COMMIT_SHA"
