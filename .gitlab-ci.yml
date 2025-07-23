@@ -25,18 +25,19 @@ build:
   only:
     - develop
   script:
-    - echo "Using Gradle image with JDK 21"
     - cd Back-End/WrappingWrapping
     - ./gradlew clean build -x test
     - JAR_FILE=$(ls build/libs/*.jar | head -n 1)
     - cp "$JAR_FILE" ../../app.jar
+    - cp Dockerfile ../../Dockerfile           # ✅ Dockerfile도 루트로 복사
     - cd ../..
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
     - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
     - docker build --build-arg SPRING_PROFILES_ACTIVE=dev -t $IMAGE_NAME:$DATE_TAG -t $IMAGE_NAME:latest .
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
-    - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt   # ✅ 여기를 수정!
+    - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
+
 
   artifacts:
     reports:
