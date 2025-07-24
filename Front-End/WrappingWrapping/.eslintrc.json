@@ -4,9 +4,7 @@
     "es2021": true,
     "node": true
   },
-  "extends": [
-    "eslint:recommended"
-  ],
+  "extends": ["eslint:recommended"],
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaVersion": "latest",
@@ -16,11 +14,7 @@
     },
     "project": "./tsconfig.json"
   },
-  "plugins": [
-    "@typescript-eslint",
-    "react",
-    "react-hooks"
-  ],
+  "plugins": ["@typescript-eslint", "react", "react-hooks"],
   "rules": {
     "no-console": "warn",
     "no-unused-vars": "off",
@@ -36,6 +30,7 @@
     "node_modules/",
     "dist/",
     "build/",
-    "vite.config.ts"
+    "vite.config.ts",
+    "*.config.*"
   ]
 }

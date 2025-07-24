@@ -1,0 +1,17 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      fontFamily: {
+        pretendard: ['Pretendard', 'sans-serif'],
+      },
+      colors: {
+        watermelon: '#FC6C86',
+        'my-black': '#303030',
+        'my-white': '#F0F0F0',
+      },
+    },
+  },
+  plugins: [],
+};
