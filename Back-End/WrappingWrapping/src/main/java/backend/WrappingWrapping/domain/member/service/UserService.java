@@ -7,11 +7,10 @@ import backend.WrappingWrapping.domain.member.dto.UserResponse;
 import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -35,5 +34,10 @@ public class UserService {
     @Transactional
     public void delete(Long id) {
         repository.deleteById(id);
+    }
+
+    public Boolean checkNickname(String nickname) {
+        // 사용 가능한 닉네임이면 true 반환
+        return !repository.existsByNickname(nickname);
     }
 }
