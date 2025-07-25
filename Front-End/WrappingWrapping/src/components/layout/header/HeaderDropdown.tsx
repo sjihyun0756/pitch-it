@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { theme } from '../../styles/theme';
-import { headerTexts } from '../../types/HeaderTexts';
+import { theme } from '../../../styles/theme';
+import { headerTexts } from '../../../types/HeaderTexts';
 import HeaderDropdownItem from './HeaderDropdownItem';
 
 interface HeaderDropdownProps {
@@ -13,7 +13,7 @@ const HeaderDropdown: FC<HeaderDropdownProps> = ({ isVisible }) => {
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          className={`fixed top-14 right-4 w-52 bg-${theme.myBlack} overflow-hidden`}
+          className={`fixed top-14 right-0 w-52 bg-${theme.myBlack} overflow-hidden`}
           initial={{
             height: 0,
             // y: -20,

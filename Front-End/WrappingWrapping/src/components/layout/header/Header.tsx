@@ -1,9 +1,9 @@
 import { FC } from 'react';
 import { createPortal } from 'react-dom';
 import Dropdown from './HeaderDropdown';
-import { theme } from '../../styles/theme';
-import { headerTexts } from '../../types/HeaderTexts';
-import { useDropdown } from '../../hooks/useHeaderDropdown';
+import { theme } from '../../../styles/theme';
+import { headerTexts } from '../../../types/HeaderTexts';
+import { useDropdown } from '../../../hooks/useHeaderDropdown';
 
 interface HeaderProps {
   nickname: string;
@@ -43,7 +43,7 @@ const Header: FC<HeaderProps> = ({ nickname }) => {
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >
-            <Dropdown isVisible={true} />
+            <Dropdown isVisible={isOpen} />
           </div>,
           document.body,
         )}

@@ -1,6 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  safelist: [
+    'bg-my-black',
+    'bg-my-white',
+    'bg-watermelon',
+    'hover:bg-watermelon',
+  ],
   theme: {
     extend: {
       fontFamily: {

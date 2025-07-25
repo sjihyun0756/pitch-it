@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { theme } from '../../styles/Theme';
+import { theme } from '../../../styles/Theme';
 
 interface HeaderDropdownItemProps {
   children?: React.ReactNode;
@@ -11,12 +11,14 @@ const HeaderDropdownItem: FC<HeaderDropdownItemProps> = ({
   onClick,
 }) => {
   return (
-    <div
-      onClick={onClick}
-      className={`py-3 px-6
+    <div className={`bg-${theme.myBlack}`}>
+      <div
+        onClick={onClick}
+        className={`py-3 px-6
 			hover:bg-${theme.primary} hover:bg-opacity-20 hover:cursor-pointer`}
-    >
-      {children}
+      >
+        {children}
+      </div>
     </div>
   );
 };
