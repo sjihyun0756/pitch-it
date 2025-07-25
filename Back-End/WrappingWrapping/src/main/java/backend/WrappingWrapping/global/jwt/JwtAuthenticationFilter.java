@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -24,6 +25,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final RedisTemplate<String, String> redisTemplate;
+
+    // 인증 예외 경로
+    private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
+            "/",
+            "/login",
+            "/css",
+            "/js",
+            "/api/v1/users/join",
+            "/api/v1/auth/google"
+    );
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getRequestURI();
+        return EXCLUDE_URL_PATTERN_LIST.stream()
+                .anyMatch(path::startsWith);
+    }
 
     @Override
     protected void doFilterInternal(
