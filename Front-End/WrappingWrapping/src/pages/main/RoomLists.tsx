@@ -13,6 +13,7 @@ const RoomLists: FC = () => {
       <RoomListsHeader display={`hidden sm:block`} />
       {roomDummyData.rooms.map((room, index) => (
         <RoomList
+          key={index}
           date={formatToKoreanDate(room.date)}
           time={formatToKoreanTime(room.date)}
           job={room.job}
