@@ -1,6 +1,6 @@
 interface FilledButtonProps {
   label: string;
-  onClick: () => void;
+  onClick?: () => void;
   disabled?: boolean;
   size?: string;
 }
