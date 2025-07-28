@@ -31,22 +31,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     // 인증 예외 경로
     private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
-            "/login",
-            "/css",
-            "/js",
-            "/api/v1/users/join",
-            "/api/v1/auth/google"
-    );
-
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return EXCLUDE_URL_PATTERN_LIST.stream()
-                .anyMatch(path::startsWith);
-    }
-
-    // 인증 예외 경로
-    private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
             "/",
             "/login",
             "/css",
@@ -74,7 +58,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 2. 토큰이 없는 경우
         if (token == null) {
-            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
+            SecurityContextHolder.clearContext();
+            filterChain.doFilter(request, response);
+            return;
+
         }
 
         // 3. 블랙리스트에 등록된 토큰인 경우
@@ -90,7 +77,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (userId != null) {
                 // UserDetailsService를 통해 사용자 정보 로드
                 UserDetails userDetails = userDetailsService.loadUserByUsername(userId.toString());
-                
+
                 // Spring Security에 인증 정보 설정
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
