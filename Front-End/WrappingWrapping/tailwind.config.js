@@ -6,6 +6,16 @@ export default {
     'bg-my-white',
     'bg-watermelon',
     'hover:bg-watermelon',
+    'text-my-light-grey',
+
+    'text-my-black',
+    'text-my-white',
+    'text-watermelon',
+
+    'border-my-black',
+    'border-my-white',
+    'border-my-light-grey',
+    'bg-my-light-grey',
   ],
   theme: {
     extend: {
@@ -19,6 +29,7 @@ export default {
         'button-border-disabled': '#8C616D',
         'my-black': '#303030',
         'my-white': '#F0F0F0',
+        'my-light-grey': '#cccccc',
       },
     },
   },
