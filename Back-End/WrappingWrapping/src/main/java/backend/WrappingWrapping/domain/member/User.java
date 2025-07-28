@@ -49,4 +49,7 @@ public class User extends BaseRDBEntity {
         this.role = role;
     }
 
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
 }

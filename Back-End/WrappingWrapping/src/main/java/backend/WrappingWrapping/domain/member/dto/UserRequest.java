@@ -23,4 +23,13 @@ public abstract class UserRequest {
         @NotNull
         private String nickname;
     }
+
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class updateDTO {
+        @NotNull
+        private String nickname;
+    }
 }
