@@ -4,6 +4,7 @@ import Dropdown from './HeaderDropdown';
 import { theme } from '../../../styles/theme';
 import { headerTexts } from '../../../types/HeaderTexts';
 import { useDropdown } from '../../../hooks/useHeaderDropdown';
+import { useNavigate } from 'react-router-dom';
 
 interface HeaderProps {
   nickname: string;
@@ -11,13 +12,14 @@ interface HeaderProps {
 
 const Header: FC<HeaderProps> = ({ nickname }) => {
   const { isOpen, handleMouseEnter, handleMouseLeave } = useDropdown();
+  const navigate = useNavigate();
 
   return (
     <div
       className={`sticky top-0 left-0 right-0 px-6 py-4 z-50 bg-${theme.myBlack} flex gap-14 justify-between items-center`}
     >
       {/* 로고 이미지 */}
-      <div>
+      <div className="hover:cursor-pointer" onClick={() => navigate('/')}>
         <img
           src={headerTexts.logoSrc}
           className="w-20 min-w-20"
