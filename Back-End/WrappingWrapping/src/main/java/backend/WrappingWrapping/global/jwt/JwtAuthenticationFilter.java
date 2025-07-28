@@ -1,5 +1,6 @@
 package backend.WrappingWrapping.global.jwt;
 
+import backend.WrappingWrapping.global.auth.CustomUserDetailsService;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import jakarta.servlet.FilterChain;
@@ -7,24 +8,42 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final RedisTemplate<String, String> redisTemplate;
+    private final CustomUserDetailsService userDetailsService;
+
+    // 인증 예외 경로
+    private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
+            "/login",
+            "/css",
+            "/js",
+            "/api/v1/users/join",
+            "/api/v1/auth/google"
+    );
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return EXCLUDE_URL_PATTERN_LIST.stream()
+                .anyMatch(path::startsWith);
+    }
 
     // 인증 예외 경로
     private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
@@ -69,19 +88,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Long userId = jwtTokenProvider.getUserIdFromToken(token);
 
             if (userId != null) {
+                // UserDetailsService를 통해 사용자 정보 로드
+                UserDetails userDetails = userDetailsService.loadUserByUsername(userId.toString());
+                
                 // Spring Security에 인증 정보 설정
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
-                                userId,
+                                userDetails,
                                 null,
-                                Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
+                                userDetails.getAuthorities()
                         );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+            } else {
+                log.warn("userId가 null입니다.");
             }
         } catch (Exception e) {
-            logger.warn("JWT 토큰 검증 실패: " + e.getMessage()); // 토큰이 유효하지 않으면 무시 (인증되지 않은 상태로 진행)
+            log.warn("JWT 토큰 검증 실패: " + e.getMessage()); // 토큰이 유효하지 않으면 무시 (인증되지 않은 상태로 진행)
         }
 
         filterChain.doFilter(request, response);
