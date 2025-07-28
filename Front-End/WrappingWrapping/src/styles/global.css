@@ -5,14 +5,20 @@
 @layer base {
   body {
     @apply bg-my-black text-my-white font-pretendard;
+    /* overflow-y: overlay; */
   }
 
-  /* 기본 패딩, 마진 지우기 */
   #root {
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
     text-align: left !important;
     @apply h-full w-full;
+  }
+
+  .os-theme-dark {
+    --os-handle-bg: rgb(0, 0, 0) !important;
+    --os-handle-bg-hover: rgb(252, 108, 134, 0.5) !important;
+    --os-handle-bg-active: rgb(252, 108, 134, 0.8) !important;
   }
 }
