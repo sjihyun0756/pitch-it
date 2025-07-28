@@ -1,22 +1,23 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities; /* react-calendar base */
 
-/* react-calendar base */
 .react-calendar {
-  @apply w-[350px] max-w-full bg-my-black text-my-white font-pretendard border border-watermelon rounded-2xl p-4;
+  @apply w-[350px] max-w-full bg-my-black text-my-white rounded-2xl p-4;
 }
 
 /* navigation (년/월 + < > 버튼) */
 .react-calendar__navigation {
-  @apply flex h-11 mb-4 items-center justify-between;
+  @apply flex mb-2 items-center justify-between gap-6;
 }
+
 .react-calendar__navigation button {
-  @apply min-w-11 bg-transparent text-my-white rounded-full;
+  @apply w-10 h-10 bg-transparent text-my-white rounded-full;
 }
+
 .react-calendar__navigation button:enabled:hover,
 .react-calendar__navigation button:enabled:focus {
-  @apply bg-watermelon text-white;
+  @apply bg-watermelon bg-opacity-30 text-my-white;
 }
 
 /* 요일 헤더 */
@@ -32,21 +33,29 @@
 
 /* 날짜 타일 */
 .react-calendar__tile {
-  @apply p-2 text-center text-sm bg-transparent rounded-full;
+  @apply text-center text-sm bg-transparent rounded-full;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.react-calendar__tile:enabled:hover,
-.react-calendar__tile:enabled:focus {
-  @apply bg-watermelon text-my-white rounded-full;
+
+.react-calendar__tile:enabled:hover {
+  @apply bg-watermelon bg-opacity-30;
+}
+
+s.react-calendar__tile:enabled:focus {
+  @apply bg-watermelon;
 }
 
 /* 오늘 */
 .react-calendar__tile--now {
-  @apply bg-my-black text-my-white border-2 border-watermelon rounded-full;
+  @apply bg-my-black border-2 border-watermelon rounded-full;
 }
 
 /* 선택된 날짜 */
 .react-calendar__tile--active {
-  @apply bg-watermelon text-white rounded-full;
+  @apply bg-watermelon;
 }
 
 /* 지난/다음달 이어지는 날짜 흐리게 */

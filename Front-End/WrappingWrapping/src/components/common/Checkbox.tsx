@@ -9,10 +9,10 @@ interface CheckboxProps {
 
 const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
   return (
-    <div className="px-1 pb-1 flex items-center">
+    <div className="px-1 flex items-center">
       <div
         className={`w-5 h-5 cursor-pointer border-2 border-${theme.primary} rounded-sm
-          flex items-center justify-center transition-all duration-200
+          flex items-center justify-center transition-all duration-200 flex-shrink-0
           ${checked ? `bg-${theme.primary}` : `hover:bg-${theme.primary} hover:bg-opacity-30`}`}
         onClick={() => onChange(!checked)}
       >
@@ -28,10 +28,10 @@ const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="sr-only" // 스크린 리더용으로 숨김
+        className="sr-only flex-shrink-0"
       />
       <label
-        className="pl-3 my-1 mr-1 cursor-pointer select-none"
+        className="pl-3 mr-1 cursor-pointer select-none truncate"
         onClick={() => onChange(!checked)}
       >
         {label}
