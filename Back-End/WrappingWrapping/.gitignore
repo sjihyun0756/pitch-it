@@ -18,7 +18,7 @@ bin/
 !**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
-application.properties
+**/application.properties
 application.yml
 
 .idea
@@ -38,3 +38,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Environment Variables ###
+.env
