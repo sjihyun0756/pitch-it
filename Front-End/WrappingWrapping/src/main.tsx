@@ -25,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
       defer
       style={{ height: '100vh', width: '100vw', overflow: 'hidden' }}
     >
-          <BrowserRouter>
+    <BrowserRouter>
       <Routes>
         <Route path="/" element={<MainPage />} />
         <Route path="/room/reservation" element={<RoomReservation />} />

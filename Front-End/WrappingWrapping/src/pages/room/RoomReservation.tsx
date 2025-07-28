@@ -47,7 +47,7 @@ const RoomReservation: React.FC<Props> = ({ name }) => {
       <Header nickname="jindoll2" />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {/* 타이틀 */}
-        <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-watermelon">
+        <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-my-white">
           {name} 회의 생성하기
         </h1>
 
