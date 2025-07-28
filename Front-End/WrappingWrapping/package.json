@@ -11,11 +11,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@types/react-calendar": "^3.9.0",
     "axios": "^1.10.0",
     "framer-motion": "^12.23.9",
     "overlayscrollbars": "^2.11.4",
     "overlayscrollbars-react": "^0.5.6",
     "react": "^19.1.0",
+    "react-calendar": "^6.0.0",
+    "react-datepicker": "^8.4.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.7.0",
     "styled-components": "^6.1.19",

@@ -6,6 +6,12 @@ import MainPage from './pages/main/MainPage';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
 
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import RoomReservation from './pages/room/RoomReservation';
+import RoomWaiting from './pages/room/RoomWaiting';
+import RoomPresentation from './pages/room/RoomPresentation';
+
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <OverlayScrollbarsComponent
@@ -19,7 +25,15 @@ createRoot(document.getElementById('root')!).render(
       defer
       style={{ height: '100vh', width: '100vw', overflow: 'hidden' }}
     >
-      <MainPage />
+          <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<MainPage />} />
+        <Route path="/room/reservation" element={<RoomReservation />} />
+        <Route path="/room/waiting" element={<RoomWaiting />} />
+        <Route path="/room/presentation" element={<RoomPresentation />} />
+      </Routes>
+    </BrowserRouter>
     </OverlayScrollbarsComponent>
+
   </StrictMode>,
 );
