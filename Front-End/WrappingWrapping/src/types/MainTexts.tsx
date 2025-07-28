@@ -1,3 +1,4 @@
+import { title } from 'framer-motion/client';
 import { theme } from '../styles/theme';
 
 export const bannerTexts = {
@@ -16,4 +17,13 @@ export const bannerTexts = {
 
 export const filterTexts = {
   jobFilterLabel: '직무 선택',
+};
+
+export const roomListTexts = {
+  date: '날짜',
+  time: '시간',
+  job: '직무',
+  title: '제목',
+  participants: '인원',
+  reservation: '예약',
 };
