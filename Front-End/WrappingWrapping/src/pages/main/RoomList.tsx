@@ -27,7 +27,7 @@ const RoomList: FC<RoomListProps> = ({
   return (
     <div>
       <div
-        className={`sm:grid sm:grid-cols-[80px_40px_1fr_3fr_40px_60px] sm:gap-6
+        className={`sm:grid sm:grid-cols-[80px_40px_1fr_3fr_40px_50px] sm:gap-6
               justify-center items-center ${display} p-3
               hover:bg-${theme.primary} hover:bg-opacity-20
               `}

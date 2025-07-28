@@ -3,6 +3,7 @@ import { filterTexts } from '../../types/MainTexts';
 import { theme } from '../../styles/theme';
 import Checkbox from '../../components/common/Checkbox';
 import { useFilterStore } from '../../stores/useFilterStore';
+import DatePicker from '../../components/common/DatePicker';
 
 const Filters: FC = () => {
   // Zustand store로 직무 필터 상태 관리
@@ -30,15 +31,17 @@ const Filters: FC = () => {
   ];
 
   return (
-    <div className="flex flex-col sm:flex-row lg:flex-col gap-4">
-      <div>daypicker</div>
-      <div className="flex-1 flex-col border border-watermelon rounded-2xl p-4">
+    <div className="flex flex-col items-center w-[350px] md:w-full md:flex-row lg:flex-col gap-4">
+      <div className="">
+        <DatePicker />
+      </div>
+      <div className="flex flex-col justify-center w-full md:h-full lg:h-auto border border-watermelon rounded-2xl p-4">
         <div
-          className={`pt-2 pb-3 px-4 font-semibold text-lg text-${theme.primary}`}
+          className={`py-3 px-4 font-semibold text-lg text-${theme.primary}`}
         >
           {filterTexts.jobFilterLabel}
         </div>
-        <div className="px-3 pb-1 grid grid-cols-2">
+        <div className="items-center my-2 px-3 py-2 grid grid-cols-2 gap-4">
           {jobs.map((job) => (
             <Checkbox
               key={job}
