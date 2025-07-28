@@ -12,7 +12,7 @@ interface MainPageProps {
 const MainPage: FC<MainPageProps> = ({ children }) => {
   return (
     <div>
-      <Header nickname="minjinki" />
+      <Header nickname="jindoll2" />
       <div>
         <Banner />
       </div>
