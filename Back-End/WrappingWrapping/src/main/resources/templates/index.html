@@ -2,47 +2,48 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>WebRTC Meeting - Test</title>
+    <title>WebRTC Meeting - Multi Peer (Dummy)</title>
 </head>
 <body>
-<h1>WebRTC 화상 회의 테스트</h1>
+<h1>WebRTC 화상 회의 테스트 (다자간 더미)</h1>
 
 <div>
     <label>Room ID: <input type="text" id="roomIdInput"></label><br>
     <label>내 ID (myKey): <input type="text" id="myKeyInput"></label><br>
-    <label>상대 ID (targetKey): <input type="text" id="targetKeyInput"></label><br>
-    <button onclick="startWithInput()">입력 후 시작</button>
+    <label>참여자 IDs (쉼표로 구분): <input type="text" id="participantsInput" placeholder="user2,user3,..."></label><br>
+    <button onclick="startWithInput()">입장</button>
 </div>
 
 <div style="margin-top:20px;">
     <button onclick="startCall()">Start Call</button>
 </div>
 
-<div>
-    <video id="localVideo" autoplay playsinline muted width="300"></video>
-    <video id="remoteVideo" autoplay playsinline width="300"></video>
-</div>
+<video id="localVideo" autoplay playsinline muted width="300"></video>
 
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 
 <script>
     let stompClient;
-    let peerConnection;
     let localStream;
     let roomId = '';
     let myKey = '';
-    let targetKey = '';
+    let targetKeys = [];
+    const peerConnections = {}; // key: 상대방 ID
 
-    function startWithInput() {
+    async function startWithInput() {
         roomId = document.getElementById('roomIdInput').value;
         myKey = document.getElementById('myKeyInput').value;
-        targetKey = document.getElementById('targetKeyInput').value;
+        const rawTargets = document.getElementById('participantsInput').value;
 
-        if (!roomId || !myKey || !targetKey) {
+        if (!roomId || !myKey || !rawTargets) {
             alert("모든 값을 입력해주세요.");
             return;
         }
+
+        targetKeys = rawTargets.split(',').map(id => id.trim()).filter(id => id !== myKey);
+        localStream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+        document.getElementById('localVideo').srcObject = localStream;
 
         connectWebSocket();
     }
@@ -50,27 +51,33 @@
     function connectWebSocket() {
         const socket = new SockJS('/ws');
         stompClient = Stomp.over(socket);
-        stompClient.connect({}, () => {
+        stompClient.connect({}, async () => {
             stompClient.subscribe(`/topic/peer/offer/${myKey}/${roomId}`, handleOffer);
             stompClient.subscribe(`/topic/peer/answer/${myKey}/${roomId}`, handleAnswer);
             stompClient.subscribe(`/topic/peer/iceCandidate/${myKey}/${roomId}`, handleCandidate);
-            console.log("WebSocket 연결 완료");
+
+            // 더미로 참가자 목록 생성
+            targetKeys.forEach(target => {
+                if (target !== myKey) {
+                    createPeerConnection(target);
+                }
+            });
         });
     }
 
-    async function setupPeerConnection() {
-        peerConnection = new RTCPeerConnection({
+    function createPeerConnection(targetKey) {
+        const pc = new RTCPeerConnection({
             iceServers: [
                 {urls: 'stun:stun.l.google.com:19302'},
                 {
                     urls: 'turn:pitch-it.co.kr:3478',
-                    username: 'wrappingwrapping', // ← TURN 사용자 계정 입력
+                    username: 'wrappingwrapping',
                     credential: 'wrapping304'
                 }
             ]
         });
 
-        peerConnection.onicecandidate = event => {
+        pc.onicecandidate = event => {
             if (event.candidate) {
                 stompClient.send(`/app/peer/iceCandidate/${targetKey}/${roomId}`, {}, JSON.stringify({
                     sender: myKey,
@@ -80,36 +87,45 @@
             }
         };
 
-        peerConnection.ontrack = event => {
-            document.getElementById('remoteVideo').srcObject = event.streams[0];
+        pc.ontrack = event => {
+            let remoteVideo = document.getElementById(`remoteVideo-${targetKey}`);
+            if (!remoteVideo) {
+                remoteVideo = document.createElement('video');
+                remoteVideo.id = `remoteVideo-${targetKey}`;
+                remoteVideo.autoplay = true;
+                remoteVideo.playsInline = true;
+                remoteVideo.width = 300;
+                document.body.appendChild(remoteVideo);
+            }
+            remoteVideo.srcObject = event.streams[0];
         };
 
-        localStream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
-        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-        document.getElementById('localVideo').srcObject = localStream;
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        peerConnections[targetKey] = pc;
     }
 
     async function startCall() {
-        if (!roomId || !myKey || !targetKey) {
-            alert("먼저 입력하고 시작 버튼을 눌러주세요.");
-            return;
+        for (let targetKey in peerConnections) {
+            const pc = peerConnections[targetKey];
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            stompClient.send(`/app/peer/offer/${targetKey}/${roomId}`, {}, JSON.stringify({
+                sender: myKey,
+                type: 'offer',
+                data: offer
+            }));
         }
-        await setupPeerConnection();
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-        stompClient.send(`/app/peer/offer/${targetKey}/${roomId}`, {}, JSON.stringify({
-            sender: myKey,
-            type: 'offer',
-            data: offer
-        }));
     }
 
     async function handleOffer(message) {
         const msg = JSON.parse(message.body);
-        await setupPeerConnection();
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.data));
-        const answer = await peerConnection.createAnswer();
-        await peerConnection.setLocalDescription(answer);
+        if (!peerConnections[msg.sender]) {
+            createPeerConnection(msg.sender);
+        }
+        const pc = peerConnections[msg.sender];
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.data));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
         stompClient.send(`/app/peer/answer/${msg.sender}/${roomId}`, {}, JSON.stringify({
             sender: myKey,
             type: 'answer',
@@ -119,12 +135,14 @@
 
     async function handleAnswer(message) {
         const msg = JSON.parse(message.body);
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(msg.data));
+        const pc = peerConnections[msg.sender];
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.data));
     }
 
     async function handleCandidate(message) {
         const msg = JSON.parse(message.body);
-        await peerConnection.addIceCandidate(new RTCIceCandidate(msg.data));
+        const pc = peerConnections[msg.sender];
+        await pc.addIceCandidate(new RTCIceCandidate(msg.data));
     }
 </script>
 </body>
