@@ -19,6 +19,7 @@ const DatePicker: React.FC = () => {
         maxDetail="month"
         minDetail="month"
         calendarType="gregory" // 일요일 시작
+        showFixedNumberOfWeeks={true}
       />
     </div>
   );
