@@ -12,8 +12,9 @@ const NotFound: FC = () => {
       <div className="flex flex-col items-center justify-center h-full">
         <div className="flex flex-col items-center sm:items-start sm:flex-row py-12 gap-2 sm:gap-12 w-full justify-center bg-black/20">
           <img
-            src="/src/assets/icons/404Icon.svg"
+            src={`/src/assets/icons/404Icon.svg?v=${Date.now()}`}
             className="max-w-[200px]"
+            alt="404 Not Found Icon"
           ></img>
           <div className="flex flex-col items-center sm:items-start justify-center">
             <h1 className={`text-6xl font-extrabold text-${theme.primary}`}>
