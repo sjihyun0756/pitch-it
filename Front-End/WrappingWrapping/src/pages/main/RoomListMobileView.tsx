@@ -1,6 +1,7 @@
 import { FC } from 'react';
 import FilledButton from '../../components/common/FilledButton';
 import LinedButton from '../../components/common/LinedButton';
+import { theme } from '../../styles/theme';
 
 interface RoomListMobileViewProps {
   date: string;
@@ -23,25 +24,36 @@ const RoomListMobileView: FC<RoomListMobileViewProps> = ({
 }) => {
   return (
     <div>
-      <div
-        className={`sm:grid sm:grid-cols-[80px_40px_50px_1fr_60px_60px] sm:gap-4
-					justify-center items-center`}
-      >
-        <div className="text-center">{date}</div>
-        <div className="text-center">{time}</div>
-        <div className="text-center">{job}</div>
-        <div className="truncate">{title}</div>
-        <div className="text-center">{participants}</div>
-        {inActive ? (
-          <FilledButton
-            label="예약"
-            onClick={onclick}
-            disabled={false}
-            size="py-1"
-          />
-        ) : (
-          <LinedButton label="예약" disabled={false} size="py-1 px-2" />
-        )}
+      <div className={`hover:bg-${theme.primary} hover:bg-opacity-30 p-3 `}>
+        <div className={`flex gap-6 justify-between items-center`}>
+          <div className={`flex flex-col flex-grow gap-2`}>
+            <div className={`flex justify-between`}>
+              <div className={`flex flex-grow gap-2 text-${theme.myLightGrey}`}>
+                <div className="">{date}</div>
+                <div className="">{time}</div>
+              </div>
+              <div className={`text-${theme.myLightGrey} text-sm`}>
+                {participants}
+              </div>
+            </div>
+            <div className={`grid grid-cols-[1fr_2fr] gap-1`}>
+              <div className="truncate font-bold">{job}</div>
+              <div className="truncate">{title}</div>
+            </div>
+          </div>
+          <div className={`flex-shrink-0`}>
+            {inActive ? (
+              <FilledButton
+                label="예약"
+                onClick={onclick}
+                disabled={false}
+                size="px-3 py-1"
+              />
+            ) : (
+              <LinedButton label="예약" disabled={true} size="py-1 px-3" />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

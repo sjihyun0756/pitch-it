@@ -11,7 +11,6 @@ import RoomReservation from './pages/room/RoomReservation';
 import RoomWaiting from './pages/room/RoomWaiting';
 import RoomPresentation from './pages/room/RoomPresentation';
 
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <OverlayScrollbarsComponent
@@ -25,15 +24,14 @@ createRoot(document.getElementById('root')!).render(
       defer
       style={{ height: '100vh', width: '100vw', overflow: 'hidden' }}
     >
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<MainPage />} />
-        <Route path="/room/reservation" element={<RoomReservation />} />
-        <Route path="/room/waiting" element={<RoomWaiting />} />
-        <Route path="/room/presentation" element={<RoomPresentation />} />
-      </Routes>
-    </BrowserRouter>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<MainPage />} />
+          <Route path="/room/reservation" element={<RoomReservation />} />
+          <Route path="/room/waiting" element={<RoomWaiting />} />
+          <Route path="/room/presentation" element={<RoomPresentation />} />
+        </Routes>
+      </BrowserRouter>
     </OverlayScrollbarsComponent>
-
   </StrictMode>,
 );
