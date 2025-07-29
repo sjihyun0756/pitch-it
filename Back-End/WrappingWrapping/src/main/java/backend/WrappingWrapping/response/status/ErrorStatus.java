@@ -21,7 +21,7 @@ public enum ErrorStatus {
     MEMBER_NOT_EXIST(HttpStatus.BAD_REQUEST, "MEMBER4000", "입력하신 회원이 존재하지 않습니다."),
     MEMBER_DUPLICATE_BY_EMAIL(HttpStatus.BAD_REQUEST, "MEMBER4001", "이메일이 중복됩니다."),
     MEMBER_NOT_REGISTERED_BY_GOOGLE(HttpStatus.BAD_REQUEST, "MEMBER4002", "신규 유저입니다. 회원가입이 필요합니다."),
-
+    MEMBER_DUPLICATE_BY_NICKNAME(HttpStatus.BAD_REQUEST, "MEMBER4003", "닉네임이 중복됩니다."),
     /*
     Auth
      */

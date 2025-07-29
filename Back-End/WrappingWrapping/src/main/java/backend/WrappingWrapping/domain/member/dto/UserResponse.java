@@ -24,5 +24,15 @@ public abstract class UserResponse {
     public static class DetailInfoDTO {
         Long id;
         String email;
+        String name;
+        String nickname;
+    }
+
+    @Builder
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateResponse {
+        String nickname;
     }
 }
