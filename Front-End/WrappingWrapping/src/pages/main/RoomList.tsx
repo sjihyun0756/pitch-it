@@ -11,7 +11,6 @@ interface RoomListProps {
   participants: string;
   inActive: boolean;
   onclick?: () => void;
-  display: string;
 }
 
 const RoomList: FC<RoomListProps> = ({
@@ -22,13 +21,12 @@ const RoomList: FC<RoomListProps> = ({
   participants,
   inActive,
   onclick = () => console.log('Room clicked'),
-  display = '',
 }) => {
   return (
     <div>
       <div
         className={`sm:grid sm:grid-cols-[80px_40px_1fr_3fr_40px_50px] sm:gap-6
-              justify-center items-center ${display} p-3
+              justify-center items-center p-3
               hover:bg-${theme.primary} hover:bg-opacity-20
               `}
       >
