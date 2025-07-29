@@ -31,7 +31,7 @@ const Filters: FC = () => {
   ];
 
   return (
-    <div className="flex flex-col items-center w-[350px] md:w-full md:flex-row lg:flex-col gap-4">
+    <div className="flex flex-col items-center w-[350px] md:w-full md:flex-row lg:flex-col lg:w-[350px] gap-4">
       <div className="">
         <DatePicker />
       </div>
