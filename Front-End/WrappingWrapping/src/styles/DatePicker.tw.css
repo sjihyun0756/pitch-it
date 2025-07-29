@@ -1,6 +1,6 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities; /* react-calendar base */
+@tailwind utilities;
 
 .react-calendar {
   @apply w-[350px] max-w-full bg-my-black text-my-white rounded-2xl p-4;
@@ -15,8 +15,7 @@
   @apply w-10 h-10 bg-transparent text-my-white rounded-full;
 }
 
-.react-calendar__navigation button:enabled:hover,
-.react-calendar__navigation button:enabled:focus {
+.react-calendar__navigation button:enabled:hover {
   @apply bg-watermelon bg-opacity-30 text-my-white;
 }
 
@@ -44,7 +43,7 @@
   @apply bg-watermelon bg-opacity-30;
 }
 
-s.react-calendar__tile:enabled:focus {
+.react-calendar__tile:enabled:focus {
   @apply bg-watermelon;
 }
 
@@ -55,10 +54,38 @@ s.react-calendar__tile:enabled:focus {
 
 /* 선택된 날짜 */
 .react-calendar__tile--active {
-  @apply bg-watermelon;
+  @apply bg-watermelon focus:ring-0;
 }
 
 /* 지난/다음달 이어지는 날짜 흐리게 */
 .react-calendar__month-view__days__day--neighboringMonth {
   @apply text-gray-500;
+}
+
+.react-calendar__month-view__days__day--neighboringMonth:enabled:hover,
+.react-calendar__month-view__days__day--neighboringMonth:enabled:focus,
+.react-calendar__tile--neighboringMonth:enabled:hover,
+.react-calendar__tile--neighboringMonth:enabled:focus {
+  @apply text-my-white !important;
+}
+
+.react-calendar__month-view__days__day--neighboringMonth.react-calendar__tile--active,
+.react-calendar__tile--neighboringMonth.react-calendar__tile--active {
+  @apply text-my-white !important;
+}
+
+.react-calendar button,
+.react-calendar button:focus,
+.react-calendar button:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 50% !important;
+}
+
+.react-calendar__tile--active,
+.react-calendar__tile--active:focus,
+.react-calendar__tile--active:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
 }
