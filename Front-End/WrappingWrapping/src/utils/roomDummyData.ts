@@ -1,14 +1,6 @@
 export const roomDummyData = {
   rooms: [
     {
-      date: '2025-07-28T09:30:15.123Z',
-      job: 'IT',
-      title: '자바 스프링 부트 스터디',
-      host: '코딩마스터',
-      max_participants: 6,
-      participants: 6,
-    },
-    {
       date: '2025-07-28T10:15:42.456Z',
       job: '디자인',
       title: 'UI/UX 디자인 트렌드 토론',
