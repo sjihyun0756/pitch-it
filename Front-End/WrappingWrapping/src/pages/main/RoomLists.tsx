@@ -12,7 +12,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   getSlicedData,
   validatePageNumber,
-} from '../../utils/paginationUtils.ts';
+} from '../../utils/pagenationUtils.ts';
 
 const RoomLists: FC = () => {
   // 페이지네이션 설정
@@ -67,7 +67,7 @@ const RoomLists: FC = () => {
           />
         ))}
       </div>
-      {/* Pagination component */}
+      {/* Pagenation component */}
       <div className="mt-8">
         <Pagenation
           totalItems={totalItems}
