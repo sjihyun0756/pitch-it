@@ -3,32 +3,32 @@ import { Link } from 'react-router-dom';
 import { theme } from '../../styles/theme';
 import {
   generatePageNumbers,
-  calculatePagenationInfo,
-  generatePagenationUrl,
-} from '../../utils/pagenationUtils';
+  calculatePaginationInfo,
+  generatePaginationUrl,
+} from '../../utils/paginationUtils';
 import LinedButton from '../common/LinedButton';
 import FilledButton from '../common/FilledButton';
 
-interface PagenationProps {
+interface PaginationProps {
   totalItems: number; // 아이템 총 개수
   itemsPerPage: number; // 페이지당 아이템 개수
   currentPage: number; // 현재 페이지
   delta?: number; // 현재 페이지 전후로 표시할 페이지 수(페이지네이션 버튼)
 }
 
-const Pagenation: FC<PagenationProps> = ({
+const Pagination: FC<PaginationProps> = ({
   totalItems,
   itemsPerPage,
   currentPage,
   delta = 2,
 }) => {
-  const pagenationInfo = calculatePagenationInfo(
+  const paginationInfo = calculatePaginationInfo(
     currentPage,
     totalItems,
     itemsPerPage,
   );
 
-  const { totalPages, hasNextPage, hasPreviousPage } = pagenationInfo;
+  const { totalPages, hasNextPage, hasPreviousPage } = paginationInfo;
 
   const pageNumbers = generatePageNumbers({
     currentPage,
@@ -42,7 +42,7 @@ const Pagenation: FC<PagenationProps> = ({
         {/* 이전 페이지 버튼 */}
         <li>
           {hasPreviousPage ? (
-            <Link to={generatePagenationUrl(currentPage - 1)}>
+            <Link to={generatePaginationUrl(currentPage - 1)}>
               <LinedButton label="<" size="w-8 h-8"></LinedButton>
             </Link>
           ) : (
@@ -67,7 +67,7 @@ const Pagenation: FC<PagenationProps> = ({
 
           return (
             <li key={`page-${pageNum}`}>
-              <Link to={generatePagenationUrl(pageNum)}>
+              <Link to={generatePaginationUrl(pageNum)}>
                 {isActive ? (
                   <FilledButton
                     label={pageNum.toString()}
@@ -87,7 +87,7 @@ const Pagenation: FC<PagenationProps> = ({
         {/* 다음 페이지 버튼 */}
         <li>
           {hasNextPage ? (
-            <Link to={generatePagenationUrl(currentPage - 1)}>
+            <Link to={generatePaginationUrl(currentPage - 1)}>
               <LinedButton label=">" size="w-8 h-8"></LinedButton>
             </Link>
           ) : (
@@ -99,4 +99,4 @@ const Pagenation: FC<PagenationProps> = ({
   );
 };
 
-export default Pagenation;
+export default Pagination;

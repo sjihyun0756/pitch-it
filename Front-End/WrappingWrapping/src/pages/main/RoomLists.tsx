@@ -7,12 +7,12 @@ import {
   formatToKoreanTime,
 } from '../../utils/dateUtils.ts';
 import RoomListMobileView from './RoomListMobileView.tsx';
-import Pagenation from '../../components/layout/Pagenation.tsx';
+import Pagination from '../../components/layout/Pagination.tsx';
 import { useSearchParams } from 'react-router-dom';
 import {
   getSlicedData,
   validatePageNumber,
-} from '../../utils/pagenationUtils.ts';
+} from '../../utils/paginationUtils.ts';
 
 const RoomLists: FC = () => {
   // 페이지네이션 설정
@@ -67,9 +67,9 @@ const RoomLists: FC = () => {
           />
         ))}
       </div>
-      {/* Pagenation component */}
+      {/* Pagination component */}
       <div className="mt-8">
-        <Pagenation
+        <Pagination
           totalItems={totalItems}
           itemsPerPage={itemsPerPage}
           currentPage={currentPage}
