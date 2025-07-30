@@ -10,6 +10,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import RoomReservation from './pages/room/RoomReservation';
 import RoomWaiting from './pages/room/RoomWaiting';
 import RoomPresentation from './pages/room/RoomPresentation';
+import MyPage from './pages/mypage/MyPage';
 import NotFound from './pages/NotFound';
 
 createRoot(document.getElementById('root')!).render(
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/room/reservation" element={<RoomReservation />} />
           <Route path="/room/waiting" element={<RoomWaiting />} />
           <Route path="/room/presentation" element={<RoomPresentation />} />
+          <Route path="/mypage" element={<MyPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
