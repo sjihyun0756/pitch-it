@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, useState, useEffect } from 'react';
 import RoomListsHeader from './RoomListsHeader';
 import RoomList from './RoomList';
 import { roomDummyData } from '../../utils/roomDummyData.ts';
@@ -7,13 +7,40 @@ import {
   formatToKoreanTime,
 } from '../../utils/dateUtils.ts';
 import RoomListMobileView from './RoomListMobileView.tsx';
+import Pagenation from '../../components/layout/Pagenation.tsx';
+import { useSearchParams } from 'react-router-dom';
+import {
+  getSlicedData,
+  validatePageNumber,
+} from '../../utils/paginationUtils.ts';
 
 const RoomLists: FC = () => {
+  // 페이지네이션 설정
+  const [searchParams] = useSearchParams();
+  const [currentRooms, setCurrentRooms] = useState<any[]>([]);
+
+  const itemsPerPage = 10; // 페이지당 아이템 개수
+  const totalItems = roomDummyData.rooms.length; // 총 아이템 개수
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // 현재 페이지 번호를 URL 파라미터에서 가져옴(기본값 1)
+  const pageParam = parseInt(searchParams.get('page') || '1');
+  const currentPage = validatePageNumber(pageParam, totalPages);
+
+  useEffect(() => {
+    const pagedRooms = getSlicedData(
+      roomDummyData.rooms,
+      currentPage,
+      itemsPerPage,
+    );
+    setCurrentRooms(pagedRooms);
+  }, [currentPage]);
+
   return (
     <div className={`my-5`}>
       <RoomListsHeader display={`hidden sm:block`} />
       <div className="hidden sm:block">
-        {roomDummyData.rooms.map((room, index) => (
+        {currentRooms.map((room, index) => (
           <RoomList
             key={index}
             date={formatToKoreanDate(room.date)}
@@ -27,7 +54,7 @@ const RoomLists: FC = () => {
         ))}
       </div>
       <div className="sm:hidden">
-        {roomDummyData.rooms.map((room, index) => (
+        {currentRooms.map((room, index) => (
           <RoomListMobileView
             key={index}
             date={formatToKoreanDate(room.date)}
@@ -39,6 +66,15 @@ const RoomLists: FC = () => {
             onclick={() => console.log('Room clicked')}
           />
         ))}
+      </div>
+      {/* Pagination component */}
+      <div className="mt-8">
+        <Pagenation
+          totalItems={totalItems}
+          itemsPerPage={itemsPerPage}
+          currentPage={currentPage}
+          delta={2} // Show 2 pages around current page
+        />
       </div>
     </div>
   );
