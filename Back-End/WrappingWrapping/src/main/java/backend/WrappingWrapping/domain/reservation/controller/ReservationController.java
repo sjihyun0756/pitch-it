@@ -2,17 +2,22 @@ package backend.WrappingWrapping.domain.reservation.controller;
 
 import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationRequest;
-import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse;
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.exception.GeneralException;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -22,8 +27,12 @@ public class ReservationController {
     private final ReservationService reservationService;
 
     @GetMapping
-    public ApiResponse<ReservationResponse.DetailInfoList> getReservations() {
-        return ApiResponse.onSuccess(reservationService.getInActiveReservations());
+    public ApiResponse<?> getReservations(
+            @RequestParam(required = false) String job,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @PageableDefault(size = 12, sort = "scheduledTime", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        return ApiResponse.onSuccess(reservationService.search(job, date, pageable));
     }
 
     @PostMapping
