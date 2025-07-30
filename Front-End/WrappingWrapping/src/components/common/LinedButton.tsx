@@ -1,3 +1,5 @@
+import { theme } from '../../styles/theme';
+
 interface LinedButtonProps {
   label: string;
   onClick?: () => void;
@@ -17,10 +19,10 @@ const LinedButton: React.FC<LinedButtonProps> = ({
       disabled={disabled}
       className={`
         ${size}
-        text-watermelon border border-watermelon rounded-full
-        hover:bg-watermelon hover:border-watermelon hover:bg-opacity-10
+        text-${theme.primary} border border-${theme.primary} rounded-full
+        hover:bg-${theme.primary} hover:border-${theme.primary} hover:bg-opacity-20
         focus:outline-none
-      disabled:border-watermelon disabled:border-opacity-50 disabled:text-watermelon disabled:text-opacity-50 disabled:hover:bg-transparent
+        disabled:border-${theme.primary} disabled:border-opacity-50 disabled:text-${theme.primary} disabled:text-opacity-50 disabled:hover:bg-transparent
       `}
     >
       {label}

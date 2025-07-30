@@ -6,6 +6,7 @@ export default {
     'bg-my-white',
     'bg-watermelon',
     'hover:bg-watermelon',
+    'hover:bg-watermelon-light',
     'text-my-light-grey',
 
     'text-my-black',
@@ -25,8 +26,6 @@ export default {
       colors: {
         watermelon: '#FC6C86',
         'watermelon-light': '#FF91A5',
-        'button-bg-disabled': '#40353A',
-        'button-border-disabled': '#8C616D',
         'my-black': '#303030',
         'my-white': '#F0F0F0',
         'my-light-grey': '#cccccc',
