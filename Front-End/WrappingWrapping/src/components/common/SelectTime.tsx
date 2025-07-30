@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { theme } from '../../styles/theme';
 
 interface SelectTimeProps {
   initialTime?: string;
@@ -7,123 +8,220 @@ interface SelectTimeProps {
 
 const ITEM_HEIGHT = 40;
 const VISIBLE_ITEMS = 3;
+const PADDING = Math.floor(VISIBLE_ITEMS / 2);
+
+const hours = Array.from({ length: 12 }, (_, i) =>
+  (i + 1).toString().padStart(2, '0'),
+);
+const minutes = ['00', '30'];
+const ampm = ['AM', 'PM'];
 
 const SelectTime: React.FC<SelectTimeProps> = ({
-  initialTime = '12:00',
+  initialTime = '12:00 AM',
   onSelect,
 }) => {
-  const timeList = Array.from({ length: 48 }, (_, i) => {
-    const h = Math.floor(i / 2)
-      .toString()
-      .padStart(2, '0');
-    const m = i % 2 === 0 ? '00' : '30';
-    return `${h}:${m}`;
-  });
+  const [selectedHour, setSelectedHour] = useState('12');
+  const [selectedMinute, setSelectedMinute] = useState<string | undefined>(
+    undefined,
+  );
+  const [selectedAmPm, setSelectedAmPm] = useState('AM');
 
-  const [selectedTime, setSelectedTime] = useState(initialTime);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const targetScroll = useRef(0); // 목표 스크롤 위치
-  const isAnimating = useRef(false); // 애니메이션 중 여부
+  const hourRef = useRef<HTMLDivElement>(null);
+  const minuteRef = useRef<HTMLDivElement>(null);
+  const ampmRef = useRef<HTMLDivElement>(null);
 
-  /** 초기 위치를 선택 시간 중앙에 맞춤 */
+  const scrollTimeouts = useRef<{ [key: string]: NodeJS.Timeout }>({});
+  const isWheelScrolling = useRef<{ [key: string]: boolean }>({});
+
+  const initialized = useRef(false);
+
   useEffect(() => {
-    const idx = timeList.indexOf(initialTime);
-    if (idx !== -1 && scrollRef.current) {
-      const offset = (idx - 1) * ITEM_HEIGHT;
-      scrollRef.current.scrollTop = offset;
-      targetScroll.current = offset;
-      setSelectedTime(initialTime);
+    if (!initialized.current) {
+      const [time, period] = initialTime.split(' ');
+      const [h, m] = time.split(':');
+      setSelectedHour(h.padStart(2, '0'));
+      setSelectedAmPm(period);
+      initialized.current = true;
     }
-  }, [initialTime]);
+  }, []);
 
-  /** 휠 이벤트 - N번 휠을 빠르게 해도 부드럽게 누적 이동 */
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+  const scrollToItem = (
+    ref: React.RefObject<HTMLDivElement>,
+    index: number,
+  ) => {
+    if (ref.current) {
+      const scrollTop = (index - PADDING) * ITEM_HEIGHT;
+      ref.current.scrollTo({ top: scrollTop, behavior: 'smooth' });
+    }
+  };
+
+  const getCenteredIndex = (scrollTop: number) => {
+    return Math.round(scrollTop / ITEM_HEIGHT) + PADDING;
+  };
+
+  const handleScroll = (
+    key: string,
+    ref: React.RefObject<HTMLDivElement>,
+    options: string[],
+    setter: (val: string) => void,
+  ) => {
+    if (!ref.current || isWheelScrolling.current[key]) return;
+
+    clearTimeout(scrollTimeouts.current[key]);
+    scrollTimeouts.current[key] = setTimeout(() => {
+      const scrollTop = ref.current!.scrollTop;
+      const index = getCenteredIndex(scrollTop);
+      const boundedIndex = Math.max(
+        PADDING,
+        Math.min(options.length + PADDING - 1, index),
+      );
+      const selectedIndex = boundedIndex - PADDING;
+      setter(options[selectedIndex]);
+      scrollToItem(ref, boundedIndex);
+    }, 100);
+  };
+
+  const handleWheelScroll = (
+    e: React.WheelEvent,
+    key: string,
+    items: string[],
+    selected: string | undefined,
+    setter: (val: string) => void,
+    ref: React.RefObject<HTMLDivElement>,
+  ) => {
     e.preventDefault();
-    if (!scrollRef.current) return;
 
+    if (isWheelScrolling.current[key]) return;
+    isWheelScrolling.current[key] = true;
+
+    const currentIndex = selected ? items.indexOf(selected) : 0;
     const direction = e.deltaY > 0 ? 1 : -1;
-    targetScroll.current += direction * ITEM_HEIGHT;
-
-    // 범위 제한
-    const maxScroll = (timeList.length - VISIBLE_ITEMS) * ITEM_HEIGHT;
-    targetScroll.current = Math.max(
+    const newIndex = Math.max(
       0,
-      Math.min(targetScroll.current, maxScroll),
+      Math.min(items.length - 1, currentIndex + direction),
     );
 
-    // 부드러운 스크롤 애니메이션
-    if (!isAnimating.current) {
-      isAnimating.current = true;
-      animateScroll();
-    }
-  };
-
-  /** requestAnimationFrame으로 부드럽게 스크롤 */
-  const animateScroll = () => {
-    if (!scrollRef.current) return;
-    const current = scrollRef.current.scrollTop;
-    const diff = targetScroll.current - current;
-
-    if (Math.abs(diff) < 1) {
-      scrollRef.current.scrollTop = targetScroll.current;
-      isAnimating.current = false;
-      return;
+    if (newIndex !== currentIndex) {
+      setter(items[newIndex]);
+      scrollToItem(ref, newIndex + PADDING);
     }
 
-    scrollRef.current.scrollTop = current + diff * 0.2; // 보간 이동
-    requestAnimationFrame(animateScroll);
+    setTimeout(() => {
+      isWheelScrolling.current[key] = false;
+    }, 150);
   };
 
-  /** 아이템 클릭 시 중앙 정렬 */
-  const handleClick = (idx: number) => {
-    if (!scrollRef.current) return;
+  useEffect(() => {
+    scrollToItem(hourRef, hours.indexOf(selectedHour) + PADDING);
+  }, [selectedHour]);
 
-    const centerOffset = (idx - 1) * ITEM_HEIGHT;
-    targetScroll.current = centerOffset;
-    scrollRef.current.scrollTo({ top: centerOffset, behavior: 'smooth' });
-    setSelectedTime(timeList[idx]);
-    onSelect(timeList[idx]);
-  };
+  useEffect(() => {
+    if (selectedMinute !== undefined) {
+      scrollToItem(minuteRef, minutes.indexOf(selectedMinute) + PADDING);
+    }
+  }, [selectedMinute]);
+
+  useEffect(() => {
+    scrollToItem(ampmRef, ampm.indexOf(selectedAmPm) + PADDING);
+  }, [selectedAmPm]);
+
+  useEffect(() => {
+    if (selectedMinute === undefined) return;
+    const h = parseInt(selectedHour, 10);
+    const hour24 =
+      selectedAmPm === 'PM' && h !== 12
+        ? h + 12
+        : selectedAmPm === 'AM' && h === 12
+          ? 0
+          : h;
+    const timeStr = `${hour24.toString().padStart(2, '0')}:${selectedMinute}`;
+    onSelect(timeStr);
+  }, [selectedHour, selectedMinute, selectedAmPm]);
+
+  const renderColumn = (
+    key: string,
+    items: string[],
+    selected: string | undefined,
+    setter: (val: string) => void,
+    ref: React.RefObject<HTMLDivElement>,
+  ) => (
+    <div
+      className="relative w-1/3 text-center overflow-hidden"
+      style={{ height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px` }}
+    >
+      {/* 중앙선 */}
+      <div
+        className={`absolute top-[40px] left-0 right-0 border-t border-${theme.primary} z-10`}
+      />
+      <div
+        className={`absolute top-[80px] left-0 right-0 border-t border-${theme.primary} z-10`}
+      />
+
+      <div
+        ref={ref}
+        onScroll={() => handleScroll(key, ref, items, setter)}
+        onWheel={(e) => handleWheelScroll(e, key, items, selected, setter, ref)}
+        className="no-scrollbar"
+        style={{
+          height: '100%',
+          overflowY: 'scroll',
+          scrollSnapType: 'y mandatory',
+          scrollbarWidth: 'none',
+        }}
+      >
+        {[...Array(PADDING)].map((_, i) => (
+          <div key={`top-${i}`} style={{ height: ITEM_HEIGHT }} />
+        ))}
+
+        {items.map((item, index) => {
+          const isSelected = selected === item;
+          return (
+            <div
+              key={item}
+              className={`h-[40px] flex items-center justify-center snap-center cursor-pointer ${
+                isSelected
+                  ? `text-${theme.myWhite} font-bold text-lg`
+                  : `text-${theme.myLightGrey} text-base`
+              }`}
+              style={{ scrollSnapAlign: 'center' }}
+              onClick={() => {
+                setter(item);
+                scrollToItem(ref, index + PADDING);
+              }}
+            >
+              {item}
+            </div>
+          );
+        })}
+
+        {[...Array(PADDING)].map((_, i) => (
+          <div key={`bot-${i}`} style={{ height: ITEM_HEIGHT }} />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="bg-my-black p-3 rounded-3xl border border-watermelon w-100">
+    <div
+      className={`flex items-center bg-${theme.myBlack} py-3 px-10 rounded-2xl border border-${theme.primary} w-[400px]`}
+    >
+      {renderColumn('hour', hours, selectedHour, setSelectedHour, hourRef)}
       <div
-        className="relative overflow-hidden"
-        style={{ height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px` }}
+        className={`text-${theme.myWhite} font-bold text-xl w-5 text-center`}
       >
-        {/* 중앙 가이드 라인 */}
-        <div className="absolute top-[40px] left-5 right-10 border-t border-watermelon"></div>
-        <div className="absolute top-[80px] left-5 right-10 border-t border-watermelon"></div>
-
-        {/* 스크롤 영역 */}
-        <div
-          ref={scrollRef}
-          onWheel={handleWheel}
-          style={{
-            height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px`,
-            overflowY: 'auto', // 스크롤바 다시 활성화
-          }}
-        >
-          {timeList.map((t, idx) => (
-            <div
-              key={t}
-              className={`h-[40px] flex items-center justify-center cursor-pointer transition-colors ${
-                selectedTime === t ? 'text-white font-bold' : 'text-gray-400'
-              }`}
-              onClick={() => handleClick(idx)}
-            >
-              {t}
-            </div>
-          ))}
-        </div>
+        :
       </div>
+      {renderColumn(
+        'minute',
+        minutes,
+        selectedMinute,
+        setSelectedMinute,
+        minuteRef,
+      )}
+      <div className="w-5" />
+      {renderColumn('ampm', ampm, selectedAmPm, setSelectedAmPm, ampmRef)}
     </div>
   );
 };
 
 export default SelectTime;
-
-// 문제 1: 스크롤 바를 사용해서 이동해도 선택된 시간으로 되돌아감.
-// 문제 2: 휠을 1번 돌리면 자연스럽게 한칸씩 잘 이동하나, 휠을 N번 돌리면 N칸으로 갈 때 버벅임.
-// 문제 3: 스크롤 바 위로 구분선이 지나감.
-// 문제 4: 전체적으로 길게 디자인 되었으면 좋겠음 가로로.
