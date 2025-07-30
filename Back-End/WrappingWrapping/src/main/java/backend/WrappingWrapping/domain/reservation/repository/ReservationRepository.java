@@ -1,9 +1,13 @@
 package backend.WrappingWrapping.domain.reservation.repository;
 
+import backend.WrappingWrapping.domain.reservation.JobCategory;
 import backend.WrappingWrapping.domain.reservation.Reservation;
 import io.lettuce.core.dynamic.annotation.Param;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -19,4 +23,14 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     @Query("SELECT r FROM Reservation r JOIN r.participantIds p WHERE p = :userId")
     List<Reservation> findAllByParticipantId(@Param("userId") Long userId);
+
+
+    @Query("""
+                SELECT r FROM Reservation r
+                WHERE (:job IS NULL OR r.job = :job)
+                  AND (:date IS NULL OR FUNCTION('DATE', r.scheduledTime) = :date)
+            """)
+    Page<Reservation> findByJobAndDatePaged(@Param("job") JobCategory job,
+                                            @Param("date") LocalDate date,
+                                            Pageable pageable);
 }

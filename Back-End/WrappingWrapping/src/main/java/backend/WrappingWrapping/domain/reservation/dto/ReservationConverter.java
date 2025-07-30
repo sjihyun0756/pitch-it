@@ -8,13 +8,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ReservationConverter {
-    public static ReservationResponse.DetailInfoList toDetailInfoList(List<Reservation> reservations) {
+    public static ReservationResponse.DetailInfoList toDetailInfoList(List<Reservation> reservations, int totalPage) {
         List<ReservationResponse.DetailInfo> detailInfos = reservations.stream()
                 .map(reservation -> ReservationResponse.DetailInfo.builder()
                         .id(reservation.getId())
                         .title(reservation.getTitle())
                         .scheduledTime(reservation.getScheduledTime())
-                        .user(reservation.getCreator())
                         .jobCategory(reservation.getJob().toString())
                         .modeType(reservation.getMode().toString())
                         .isActive(reservation.isActive())
@@ -22,6 +21,7 @@ public class ReservationConverter {
                 .collect(Collectors.toList());
         return ReservationResponse.DetailInfoList.builder()
                 .detailInfoList(detailInfos)
+                .totalPage(totalPage)
                 .build();
     }
 

@@ -1,6 +1,5 @@
 package backend.WrappingWrapping.domain.reservation.dto;
 
-import backend.WrappingWrapping.domain.member.User;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -18,7 +17,6 @@ public class ReservationResponse {
         String title;
         LocalDateTime scheduledTime;
         boolean isActive;
-        User user;
         String jobCategory;
         String modeType;
     }
@@ -38,6 +36,7 @@ public class ReservationResponse {
     @Builder
     public static class DetailInfoList {
         private List<DetailInfo> detailInfoList;
+        private int totalPage;
     }
 
     @Getter
