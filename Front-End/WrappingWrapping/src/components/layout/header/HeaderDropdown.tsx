@@ -3,12 +3,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { theme } from '../../../styles/theme';
 import { headerTexts } from '../../../types/HeaderTexts';
 import HeaderDropdownItem from './HeaderDropdownItem';
+import { useNavigate } from 'react-router-dom';
 
 interface HeaderDropdownProps {
   isVisible: boolean;
 }
 
 const HeaderDropdown: FC<HeaderDropdownProps> = ({ isVisible }) => {
+  const navigate = useNavigate();
+
   return (
     <AnimatePresence>
       {isVisible && (
@@ -37,7 +40,7 @@ const HeaderDropdown: FC<HeaderDropdownProps> = ({ isVisible }) => {
             exit={{ opacity: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <HeaderDropdownItem onClick={() => alert('내 정보')}>
+            <HeaderDropdownItem onClick={() => navigate('/mypage')}>
               <div>{headerTexts.myPage}</div>
             </HeaderDropdownItem>
             <HeaderDropdownItem onClick={() => alert(headerTexts.logout)}>
