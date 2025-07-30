@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { theme } from '../../../styles/Theme';
+import { theme } from '../../../styles/theme';
 
 interface HeaderDropdownItemProps {
   children?: React.ReactNode;

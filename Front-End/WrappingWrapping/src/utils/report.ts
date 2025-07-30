@@ -1,0 +1,51 @@
+export const reportsData = [
+  {
+    id: 1,
+    date: '2025년 7월 25일',
+    job: 'IT',
+    topic: 'React 상태관리 비교 발표',
+    participants: 4,
+  },
+  {
+    id: 2,
+    date: '2025년 7월 26일',
+    job: '디자인',
+    topic: 'UX 관점에서의 면접 전략',
+    participants: 3,
+  },
+  {
+    id: 3,
+    date: '2025년 7월 28일',
+    job: '마케팅',
+    topic: '브랜드 사례 분석 및 발표',
+    participants: 5,
+  },
+  {
+    id: 4,
+    date: '2025년 7월 29일',
+    job: '인사',
+    topic: '경영체계 발표',
+    participants: 3,
+  },
+  {
+    id: 5,
+    date: '2025년 7월 29일',
+    job: '마케팅',
+    topic: '좋아하는 브랜드 분석 및 발표',
+    participants: 4,
+  },
+  {
+    id: 6,
+    date: '2025년 7월 30일',
+    job: '설계',
+    topic: '도시계획에 대해 설명하고 발표',
+    participants: 1,
+  },
+  {
+    id: 7,
+    date: '2025년 7월 31일',
+    job: '회계',
+    topic: '회계 및 재무에 대해 설명하기',
+    participants: 5,
+  },
+];
