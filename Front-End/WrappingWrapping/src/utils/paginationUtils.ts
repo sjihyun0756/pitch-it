@@ -2,13 +2,13 @@
  * 페이지네이션 유틸리티 함수
  */
 
-export interface PagenationConfig {
+export interface PaginationConfig {
   currentPage: number; // 현재 페이지
   totalPages: number; // 페이지 총 개수
   delta?: number; // 현재 페이지를 기준으로 앞뒤로 보여줄 페이지 수
 }
 
-export interface PagenationInfo {
+export interface PaginationInfo {
   currentPage: number;
   totalPages: number;
   totalItems: number;
@@ -22,10 +22,10 @@ export interface PagenationInfo {
 /**
  * 페이지네이션 정보 생성 함수
  * @param config - 페이지네이션 설정
- * @returns PagenationInfo - 페이지네이션 정보 객체
+ * @returns PaginationInfo - 페이지네이션 정보 객체
  */
 export const generatePageNumbers = (
-  config: PagenationConfig,
+  config: PaginationConfig,
 ): (number | string)[] => {
   const { currentPage, totalPages, delta = 2 } = config;
   const pages: (number | string)[] = [];
@@ -71,13 +71,13 @@ export const generatePageNumbers = (
  * @param currentPage - 현재 페이지
  * @param totalItems - 총 아이템 수
  * @param itemsPerPage - 페이지당 아이템 수
- * @returns PagenationInfo - 페이지네이션 정보 객체
+ * @returns PaginationInfo - 페이지네이션 정보 객체
  */
-export const calculatePagenationInfo = (
+export const calculatePaginationInfo = (
   currentPage: number,
   totalItems: number,
   itemsPerPage: number,
-): PagenationInfo => {
+): PaginationInfo => {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage - 1, totalItems - 1);
@@ -137,10 +137,10 @@ export const validatePageNumber = (
  * @description 현재 페이지와 추가 파라미터를 포함한 URL을 생성합니다.
  * @param page - 현재 페이지 번호
  * @param additionalParams - 추가로 포함할 URL 파라미터
- * @example generatePagenationUrl(2, { search: 'test' }) // "?page=2&search=test"
+ * @example generatePaginationUrl(2, { search: 'test' }) // "?page=2&search=test"
  * @returns string - 생성된 URL 문자열
  */
-export const generatePagenationUrl = (
+export const generatePaginationUrl = (
   page: number,
   additionalParams?: Record<string, string>,
 ): string => {
