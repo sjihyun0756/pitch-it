@@ -13,7 +13,7 @@ const MainPage: FC = () => {
       </div>
       <div
         className="mt-6 p-8 grid gap-8 grid-cols-1 lg:grid-cols-[360px_1fr]
-        mx-8 lg:mx-10 lg:gap-16
+        mx-8 mb-8 lg:mx-10 lg:gap-16
       "
       >
         <div className="flex justify-center">

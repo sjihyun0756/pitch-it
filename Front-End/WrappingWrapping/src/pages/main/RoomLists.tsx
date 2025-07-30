@@ -19,7 +19,7 @@ const RoomLists: FC = () => {
   const [searchParams] = useSearchParams();
   const [currentRooms, setCurrentRooms] = useState<any[]>([]);
 
-  const itemsPerPage = 10; // 페이지당 아이템 개수
+  const itemsPerPage = 12; // 페이지당 아이템 개수
   const totalItems = roomDummyData.rooms.length; // 총 아이템 개수
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
@@ -37,21 +37,23 @@ const RoomLists: FC = () => {
   }, [currentPage]);
 
   return (
-    <div className={`my-5`}>
-      <RoomListsHeader display={`hidden sm:block`} />
-      <div className="hidden sm:block">
-        {currentRooms.map((room, index) => (
-          <RoomList
-            key={index}
-            date={formatToKoreanDate(room.date)}
-            time={formatToKoreanTime(room.date)}
-            job={room.job}
-            title={room.title}
-            participants={`${room.participants}/${room.max_participants}`}
-            inActive={room.participants < room.max_participants}
-            onclick={() => console.log('Room clicked')}
-          />
-        ))}
+    <div className={`flex flex-col justify-between h-full`}>
+      <div>
+        <RoomListsHeader display={`hidden sm:block`} />
+        <div className="hidden sm:block">
+          {currentRooms.map((room, index) => (
+            <RoomList
+              key={index}
+              date={formatToKoreanDate(room.date)}
+              time={formatToKoreanTime(room.date)}
+              job={room.job}
+              title={room.title}
+              participants={`${room.participants}/${room.max_participants}`}
+              inActive={room.participants < room.max_participants}
+              onclick={() => console.log('Room clicked')}
+            />
+          ))}
+        </div>
       </div>
       <div className="sm:hidden">
         {currentRooms.map((room, index) => (
@@ -68,7 +70,7 @@ const RoomLists: FC = () => {
         ))}
       </div>
       {/* Pagination component */}
-      <div className="mt-8">
+      <div className="">
         <Pagination
           totalItems={totalItems}
           itemsPerPage={itemsPerPage}
