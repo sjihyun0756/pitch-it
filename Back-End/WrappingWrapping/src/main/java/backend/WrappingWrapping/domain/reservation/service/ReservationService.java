@@ -8,14 +8,18 @@ import backend.WrappingWrapping.domain.reservation.Reservation;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationConverter;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationRequest;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.DetailInfo;
 import backend.WrappingWrapping.domain.reservation.repository.ReservationRepository;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -24,9 +28,21 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
 
-    public ReservationResponse.DetailInfoList getInActiveReservations() {
-        List<Reservation> reservations = reservationRepository.findByIsActive(false);
-        return ReservationConverter.toDetailInfoList(reservations);
+    public ReservationResponse.DetailInfo getReservation(Long id) {
+        Reservation reservation = reservationRepository.findById(id).orElseThrow();
+        return DetailInfo.builder()
+                .id(reservation.getId())
+                .jobCategory(reservation.getJob().toString())
+                .modeType(reservation.getMode().toString())
+                .scheduledTime(reservation.getScheduledTime())
+                .build();
+    }
+
+    public ReservationResponse.DetailInfoList search(String job, LocalDate date, Pageable pageable) {
+        JobCategory jobEnum = (job != null) ? JobCategory.to(job) : null;
+        Page<Reservation> result = reservationRepository.findByJobAndDatePaged(jobEnum, date, pageable);
+
+        return ReservationConverter.toDetailInfoList(result.getContent(), result.getTotalPages());
     }
 
     public void createReservation(ReservationRequest.CreateDTO request, User creator) {
