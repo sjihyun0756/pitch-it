@@ -28,7 +28,7 @@ const Pagination: FC<PaginationProps> = ({
     itemsPerPage,
   );
 
-  const { totalPages, hasNextPage, hasPreviousPage } = paginationInfo;
+  const { totalPages } = paginationInfo;
 
   const pageNumbers = generatePageNumbers({
     currentPage,
@@ -39,17 +39,6 @@ const Pagination: FC<PaginationProps> = ({
   return (
     <nav className="flex justify-center mt-4">
       <ul className="flex items-center space-x-1">
-        {/* 이전 페이지 버튼 */}
-        <li>
-          {hasPreviousPage ? (
-            <Link to={generatePaginationUrl(currentPage - 1)}>
-              <LinedButton label="<" size="w-8 h-8"></LinedButton>
-            </Link>
-          ) : (
-            <LinedButton label="<" disabled={true} size="w-8 h-8"></LinedButton>
-          )}
-        </li>
-
         {/* 페이지 번호 버튼 */}
         {pageNumbers.map((page, index) => {
           if (page === '...') {
@@ -83,17 +72,6 @@ const Pagination: FC<PaginationProps> = ({
             </li>
           );
         })}
-
-        {/* 다음 페이지 버튼 */}
-        <li>
-          {hasNextPage ? (
-            <Link to={generatePaginationUrl(currentPage - 1)}>
-              <LinedButton label=">" size="w-8 h-8"></LinedButton>
-            </Link>
-          ) : (
-            <LinedButton label=">" disabled={true} size="w-8 h-8"></LinedButton>
-          )}
-        </li>
       </ul>
     </nav>
   );

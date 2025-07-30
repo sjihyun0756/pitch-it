@@ -1,3 +1,5 @@
+import { theme } from '../../styles/theme';
+
 interface FilledButtonProps {
   label: string;
   onClick?: () => void;
@@ -17,10 +19,10 @@ const FilledButton: React.FC<FilledButtonProps> = ({
       disabled={disabled}
       className={`
         ${size}
-        bg-watermelon text-my-white rounded-full border-none
-        hover:bg-watermelon-light hover:border-none
+        bg-${theme.primary} text-${theme.myWhite} rounded-full border border-transparent
+        hover:bg-${theme.primaryLight} hover:border-transparent
         focus:outline-none
-        disabled:opacity-50 disabled:hover:bg-watermelon disabled:hover:opacity-50
+        disabled:opacity-50 disabled:hover:bg-${theme.primary} disabled:hover:opacity-50
       `}
     >
       {label}
