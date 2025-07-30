@@ -30,8 +30,24 @@ public enum ErrorStatus {
     /*
     Report
      */
-    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT4040", "해당 리포트를 찾을 수 없습니다.");
+    REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "REPORT4040", "해당 리포트를 찾을 수 없습니다."),
 
+
+    /*
+    Reservation
+     */
+    RESERVATION_LIMITED(HttpStatus.BAD_REQUEST, "RESERVATION4004", "이미 3개의 미팅에 신청을 했습니다."),
+    RESERVATION_TIME_DUPLICATED(HttpStatus.BAD_REQUEST, "RESERVATION4002", "이전에 예약환 미팅과 시간이 겹칩니다"),
+    RESERVATION_NOT_FOUND(HttpStatus.BAD_REQUEST, "RESERVATION403", "회의를 찾지 못하였습니다."),
+    OPPOSITE_NOT_FOUND(HttpStatus.BAD_REQUEST, "MEETING4001", "상대방을 찾지 못하였습니다."),
+
+
+    /*
+    Enums
+     */
+
+    MODE_TYPE_INVALID_DATA(HttpStatus.BAD_REQUEST, "MODE40001", "올바르지 않은 회의 모드입니다."),
+    JOB_CATEGORY_INVALID_DATA(HttpStatus.BAD_REQUEST, "JOB40001", "올바르지 않은 직업 구분입니다.");
     private final HttpStatus httpStatus;
     private final String code;
     private final String message;

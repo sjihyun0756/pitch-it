@@ -1,0 +1,115 @@
+package backend.WrappingWrapping.domain.reservation.service;
+
+import backend.WrappingWrapping.domain.member.User;
+import backend.WrappingWrapping.domain.member.repository.UserRepository;
+import backend.WrappingWrapping.domain.reservation.JobCategory;
+import backend.WrappingWrapping.domain.reservation.ModeType;
+import backend.WrappingWrapping.domain.reservation.Reservation;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationConverter;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationRequest;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse;
+import backend.WrappingWrapping.domain.reservation.repository.ReservationRepository;
+import backend.WrappingWrapping.response.exception.GeneralException;
+import backend.WrappingWrapping.response.status.ErrorStatus;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class ReservationService {
+    private final ReservationRepository reservationRepository;
+    private final UserRepository userRepository;
+
+    public ReservationResponse.DetailInfoList getInActiveReservations() {
+        List<Reservation> reservations = reservationRepository.findByIsActive(false);
+        return ReservationConverter.toDetailInfoList(reservations);
+    }
+
+    public void createReservation(ReservationRequest.CreateDTO request, User creator) {
+        List<Reservation> reservations = reservationRepository.findAllByParticipantId(creator.getId());
+        Reservation reservation = Reservation.builder()
+                .title(request.getTitle())
+                .scheduledTime(request.getScheduledTime())
+                .creator(creator)
+                .job(JobCategory.to(request.getJob()))
+                .mode(ModeType.to(request.getMode()))
+                .build();
+        reservation.getParticipantIds().add(creator.getId());
+        reservationValidate(reservations, reservation);
+        reservation.setActive(false);
+        reservationRepository.save(reservation);
+    }
+
+    public void applyToReservation(Long reservationId, Long userId) {
+        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
+        reservation.getParticipantIds().add(userId);
+
+        List<Reservation> reservations = reservationRepository.findAllByParticipantId(userId);
+        reservationValidate(reservations, reservation);
+
+        reservationRepository.save(reservation);
+    }
+
+    public List<Reservation> getUpcomingReservations() {
+        return reservationRepository.findByScheduledTimeBetween(LocalDateTime.now(), LocalDateTime.now().plusDays(1));
+    }
+
+    public void activateReservation(Long reservationId) {
+        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
+        reservation.setActive(true);
+        reservationRepository.save(reservation);
+    }
+
+    public List<Reservation> getReservationsToActivateSoon() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime tenMinutesLater = now.plusMinutes(10);
+        return reservationRepository.findByScheduledTimeBetween(now, tenMinutesLater)
+                .stream()
+                .filter(m -> !m.isActive())
+                .collect(Collectors.toList());
+    }
+
+    public ReservationResponse.SimpleParticipantsList getParticipants(Long reservationId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+
+        return ReservationConverter.toSimpleParticipantsList(reservation.getParticipantIds());
+    }
+
+    public ReservationResponse.DetailParticipantsList getDetailParticipants(Long reservationId) {
+        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
+
+        List<User> userList = new ArrayList<>();
+        for (Long userId : reservation.getParticipantIds()) {
+            userList.add(userRepository.findById(userId)
+                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_EXIST)));
+        }
+
+        return ReservationConverter.toDetailParticipantsList(userList);
+    }
+
+    public ReservationResponse.SimpleInfoList userReservation(Long userId) {
+        return ReservationConverter.toSimpleInfoList(reservationRepository.findAllByParticipantId(userId));
+    }
+
+
+    private static void reservationValidate(List<Reservation> reservations, Reservation newReservation) {
+        if (reservations.size() >= 3) {
+            throw new GeneralException(ErrorStatus.RESERVATION_LIMITED);
+        }
+        for (Reservation reservation : reservations) {
+            LocalDateTime reservedTime = reservation.getScheduledTime();
+            LocalDateTime newTime = newReservation.getScheduledTime();
+            long minutesDiff = Math.abs(java.time.Duration.between(reservedTime, newTime).toMinutes());
+            if (minutesDiff < 90) {
+                throw new GeneralException(ErrorStatus.RESERVATION_TIME_DUPLICATED);
+            }
+        }
+    }
+
+
+}
