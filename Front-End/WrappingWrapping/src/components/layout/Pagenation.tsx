@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { theme } from '../../styles/theme';
 import {
   generatePageNumbers,
-  calculatePaginationInfo,
-  generatePaginationUrl,
-} from '../../utils/paginationUtils';
+  calculatePagenationInfo,
+  generatePagenationUrl,
+} from '../../utils/pagenationUtils';
 import LinedButton from '../common/LinedButton';
 import FilledButton from '../common/FilledButton';
 
@@ -22,13 +22,13 @@ const Pagenation: FC<PagenationProps> = ({
   currentPage,
   delta = 2,
 }) => {
-  const paginationInfo = calculatePaginationInfo(
+  const pagenationInfo = calculatePagenationInfo(
     currentPage,
     totalItems,
     itemsPerPage,
   );
 
-  const { totalPages, hasNextPage, hasPreviousPage } = paginationInfo;
+  const { totalPages, hasNextPage, hasPreviousPage } = pagenationInfo;
 
   const pageNumbers = generatePageNumbers({
     currentPage,
@@ -42,7 +42,7 @@ const Pagenation: FC<PagenationProps> = ({
         {/* 이전 페이지 버튼 */}
         <li>
           {hasPreviousPage ? (
-            <Link to={generatePaginationUrl(currentPage - 1)}>
+            <Link to={generatePagenationUrl(currentPage - 1)}>
               <LinedButton label="<" size="w-8 h-8"></LinedButton>
             </Link>
           ) : (
@@ -67,7 +67,7 @@ const Pagenation: FC<PagenationProps> = ({
 
           return (
             <li key={`page-${pageNum}`}>
-              <Link to={generatePaginationUrl(pageNum)}>
+              <Link to={generatePagenationUrl(pageNum)}>
                 {isActive ? (
                   <FilledButton
                     label={pageNum.toString()}
@@ -87,7 +87,7 @@ const Pagenation: FC<PagenationProps> = ({
         {/* 다음 페이지 버튼 */}
         <li>
           {hasNextPage ? (
-            <Link to={generatePaginationUrl(currentPage - 1)}>
+            <Link to={generatePagenationUrl(currentPage - 1)}>
               <LinedButton label=">" size="w-8 h-8"></LinedButton>
             </Link>
           ) : (
