@@ -70,3 +70,4 @@ deploy:
           -e TZ=Asia/Seoul \
           $IMAGE_NAME:$DATE_TAG
       "
+      
