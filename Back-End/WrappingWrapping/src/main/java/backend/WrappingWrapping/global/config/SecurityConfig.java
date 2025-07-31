@@ -23,20 +23,17 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
+                        /*
+                        swagger
+                         */
+                        .requestMatchers("/swagger", "/swagger-ui.html", "/swagger-ui/**", "/api-docs", "/api-docs/**",
+                                "/v3/api-docs/**")
+                        .permitAll()
                         .requestMatchers(
                                 "/login/**", "/css/**", "/js/**",
                                 "/api/v1/users/join",
                                 "/ws/**",
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**",
-                                "/api/v1/auth/google/**",
-                                "/swagger-ui/**",
-                                "/v3/api-docs",
-                                "/v3/api-docs/",
-                                "/v3/api-docs/**",
-                                "/swagger-resources/**",
-                                "/swagger-ui.html",
-                                "/webjars/**").permitAll()
+                                "/api/v1/auth/google/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

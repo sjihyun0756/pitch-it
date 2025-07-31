@@ -34,17 +34,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/login",
             "/css",
             "/js",
-            "/swagger-ui",
-            "/swagger-ui/",
-            "/swagger-ui/index.html",
-            "/swagger-ui/",
-            "/swagger-resources",
-            "/swagger-resources/",
-            "/swagger-resources/**",
-            "/webjars/",
-            "/v3/api-docs",
-            "/v3/api-docs/",
-            "/v3/api-docs/**",
             "/api/v1/users/join",
             "/api/v1/auth/google"
     );
