@@ -24,9 +24,11 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/", "/login/**", "/css/**", "/js/**",
+                                "/login/**", "/css/**", "/js/**",
                                 "/api/v1/users/join",
                                 "/ws/**",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
                                 "/api/v1/auth/google/**").permitAll()
                         .anyRequest().authenticated()
                 )
