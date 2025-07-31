@@ -4,6 +4,7 @@ import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.dto.UserRequest;
 import backend.WrappingWrapping.domain.member.dto.UserResponse;
 import backend.WrappingWrapping.domain.member.service.UserService;
+import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.exception.GeneralException;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class UserController {
     private final UserService userService;
+    private final ReservationService reservationService;
 
     @GetMapping
     public ApiResponse<UserResponse.DetailInfoDTO> getMyInfo(@LoginMember User user) {
@@ -60,5 +62,13 @@ public class UserController {
         }
         UserResponse.UpdateResponse updateResponse = userService.updateUser(user.getId(), request);
         return ApiResponse.onSuccess(updateResponse);
+    }
+
+    @GetMapping("/reservations")
+    public ApiResponse<?> getReservations(@LoginMember User user) {
+        if (user == null) {
+            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
+        }
+        return ApiResponse.onSuccess(reservationService.userReservation(user.getId()));
     }
 }

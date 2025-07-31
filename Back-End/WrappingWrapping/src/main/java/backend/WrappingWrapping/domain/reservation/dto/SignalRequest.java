@@ -1,4 +1,4 @@
-package backend.WrappingWrapping.domain.meeting.dto;
+package backend.WrappingWrapping.domain.reservation.dto;
 
 import lombok.Getter;
 import lombok.Setter;

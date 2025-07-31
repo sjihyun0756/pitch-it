@@ -1,6 +1,9 @@
-package backend.WrappingWrapping.domain.meeting.controller;
+package backend.WrappingWrapping.domain.reservation.controller;
 
-import backend.WrappingWrapping.domain.meeting.dto.SignalRequest.SignalMessage;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.DetailInfo;
+import backend.WrappingWrapping.domain.reservation.dto.SignalRequest.SignalMessage;
+import backend.WrappingWrapping.domain.reservation.service.ReservationService;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -13,11 +16,21 @@ import org.springframework.stereotype.Controller;
 public class SignalController {
 
     private final SimpMessagingTemplate messagingTemplate;
+    private final ReservationService reservationService;
 
     @MessageMapping("/peer/offer/{targetKey}/{roomId}")
     public void offer(@DestinationVariable String targetKey,
                       @DestinationVariable String roomId,
                       @Payload SignalMessage message) {
+        DetailInfo reservation = reservationService.getReservation(Long.parseLong(roomId));
+        if (LocalDateTime.now().isAfter(reservation.getScheduledTime().plusMinutes(10))) {
+            messagingTemplate.convertAndSend(
+                    "/user/" + message.getSender() + "/queue/errors",
+                    "입장 가능 시간이 지났습니다."
+            );
+            return;
+        }
+
         messagingTemplate.convertAndSend(
                 "/topic/peer/offer/" + targetKey + "/" + roomId,
                 message

@@ -1,0 +1,77 @@
+package backend.WrappingWrapping.domain.reservation.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+public class ReservationResponse {
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class DetailInfo {
+        Long id;
+        String title;
+        LocalDateTime scheduledTime;
+        boolean isActive;
+        String jobCategory;
+        String modeType;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class DetailParticipantInfo {
+        Long id;
+        String nickname;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class DetailInfoList {
+        private List<DetailInfo> detailInfoList;
+        private int totalPage;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class SimpleParticipantsList {
+        private List<Long> participantIds;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class DetailParticipantsList {
+        private List<DetailParticipantInfo> participants;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class SimpleInfo {
+        Long id;
+        String title;
+        LocalDateTime scheduledTime;
+        String jobCategory;
+        String modeType;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    public static class SimpleInfoList {
+        private List<SimpleInfo> simpleInfoList;
+    }
+}
