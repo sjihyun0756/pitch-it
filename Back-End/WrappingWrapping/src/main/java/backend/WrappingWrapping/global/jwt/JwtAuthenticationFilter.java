@@ -35,7 +35,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/css",
             "/js",
             "/api/v1/users/join",
-            "/api/v1/auth/google"
+            "/api/v1/auth/google",
+            "/api/v1/auth/google/login",
+            "/api/v1/auth/google/callback"
     );
 
     @Override
