@@ -31,10 +31,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     // 인증 예외 경로
     private static final List<String> EXCLUDE_URL_PATTERN_LIST = List.of(
-            "/",
             "/login",
             "/css",
             "/js",
+            "/swagger-ui",
             "/api/v1/users/join",
             "/api/v1/auth/google"
     );
