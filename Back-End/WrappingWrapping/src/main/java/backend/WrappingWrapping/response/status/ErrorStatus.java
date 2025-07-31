@@ -40,7 +40,12 @@ public enum ErrorStatus {
     RESERVATION_TIME_DUPLICATED(HttpStatus.BAD_REQUEST, "RESERVATION4002", "이전에 예약환 미팅과 시간이 겹칩니다"),
     RESERVATION_NOT_FOUND(HttpStatus.BAD_REQUEST, "RESERVATION403", "회의를 찾지 못하였습니다."),
     OPPOSITE_NOT_FOUND(HttpStatus.BAD_REQUEST, "MEETING4001", "상대방을 찾지 못하였습니다."),
+    NOT_RESERVATION_CREATOR(HttpStatus.BAD_REQUEST, "MEETING4005", "작성자만 삭제할 수 있습니다."),
 
+    /*
+    mail
+     */
+    MAIL_SEND_FAIL(HttpStatus.BAD_REQUEST, "MAIL4000", "메일 전송에 실패했습니다. "),
 
     /*
     Enums
