@@ -23,7 +23,6 @@ public class OAuthController {
     @GetMapping("/login")
     public ApiResponse<String> getGoogleLoginUrl() {
         String url = googleOAuthService.getGoogleLoginUrl();
-        System.out.println("Google Login Url: " + url);
         return ApiResponse.onSuccess(url);
     }
 
@@ -31,7 +30,6 @@ public class OAuthController {
     @GetMapping("/callback")
     public ApiResponse<TokenDto> googleCallback(@RequestParam String code) {
         TokenDto jwtTokens = googleOAuthService.processGoogleLogin(code);
-        System.out.println("Google Login Tokens: " + jwtTokens);
         return ApiResponse.onSuccess(jwtTokens);
     }
 

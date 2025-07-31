@@ -43,6 +43,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         String path = request.getRequestURI();
+        boolean result = EXCLUDE_URL_PATTERN_LIST.stream().anyMatch(path::startsWith);
+        log.info("Request path: {}, shouldNotFilter: {}", path, result);  // 추가
         return EXCLUDE_URL_PATTERN_LIST.stream()
                 .anyMatch(path::startsWith);
     }
