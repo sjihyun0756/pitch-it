@@ -8,6 +8,7 @@ public class ReservationRequest {
     public static class CreateDTO {
         String title;
         LocalDateTime scheduledTime;
+        int maxParticipant;
         String job;
         String mode;
     }

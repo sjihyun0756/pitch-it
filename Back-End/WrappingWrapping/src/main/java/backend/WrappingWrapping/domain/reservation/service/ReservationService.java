@@ -15,12 +15,14 @@ import backend.WrappingWrapping.response.status.ErrorStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -51,6 +53,7 @@ public class ReservationService {
                 .title(request.getTitle())
                 .scheduledTime(request.getScheduledTime())
                 .creator(creator)
+                .max_participant(request.getMaxParticipant())
                 .job(JobCategory.to(request.getJob()))
                 .mode(ModeType.to(request.getMode()))
                 .build();
@@ -74,9 +77,14 @@ public class ReservationService {
         return reservationRepository.findByScheduledTimeBetween(LocalDateTime.now(), LocalDateTime.now().plusDays(1));
     }
 
+    @Transactional
     public void activateReservation(Long reservationId) {
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
-        reservation.setActive(true);
+        List<Long> shuffled = new ArrayList<>(reservation.getParticipantIds());
+        Collections.shuffle(shuffled);
+
+        reservation.setOrder(shuffled);
+
         reservationRepository.save(reservation);
     }
 
