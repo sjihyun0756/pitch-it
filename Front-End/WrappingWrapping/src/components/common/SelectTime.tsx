@@ -20,17 +20,16 @@ const SelectTime: React.FC<SelectTimeProps> = ({
   initialTime = '12:00 AM',
   onSelect,
 }) => {
-  const [selectedHour, setSelectedHour] = useState('12');
-  const [selectedMinute, setSelectedMinute] = useState<string | undefined>(
-    undefined,
-  );
+  const [selectedHour, setSelectedHour] = useState('01');
+  const [selectedMinute, setSelectedMinute] = useState('00');
+  
   const [selectedAmPm, setSelectedAmPm] = useState('AM');
 
   const hourRef = useRef<HTMLDivElement>(null);
   const minuteRef = useRef<HTMLDivElement>(null);
   const ampmRef = useRef<HTMLDivElement>(null);
 
-  const scrollTimeouts = useRef<{ [key: string]: NodeJS.Timeout }>({});
+  const scrollTimeouts = useRef<Record<string, number>>({});
   const isWheelScrolling = useRef<{ [key: string]: boolean }>({});
 
   const initialized = useRef(false);
@@ -39,8 +38,9 @@ const SelectTime: React.FC<SelectTimeProps> = ({
     if (!initialized.current) {
       const [time, period] = initialTime.split(' ');
       const [h, m] = time.split(':');
-      setSelectedHour(h.padStart(2, '0'));
-      setSelectedAmPm(period);
+      // setSelectedHour(h.padStart(2, '0'));
+      // setSelectedMinute(m.padStart(2, '0'));
+      // setSelectedAmPm(period);
       initialized.current = true;
     }
   }, []);
@@ -183,7 +183,7 @@ const SelectTime: React.FC<SelectTimeProps> = ({
                   ? `text-${theme.myWhite} font-bold text-lg`
                   : `text-${theme.myLightGrey} text-base`
               }`}
-              style={{ scrollSnapAlign: 'center' }}
+              // style={{ scrollSnapAlign: 'center' }}
               onClick={() => {
                 setter(item);
                 scrollToItem(ref, index + PADDING);
