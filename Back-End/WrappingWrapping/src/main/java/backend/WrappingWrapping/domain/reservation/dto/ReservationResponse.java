@@ -17,6 +17,7 @@ public class ReservationResponse {
         String title;
         LocalDateTime scheduledTime;
         boolean isActive;
+        Long creatorId;
         String jobCategory;
         String modeType;
     }
