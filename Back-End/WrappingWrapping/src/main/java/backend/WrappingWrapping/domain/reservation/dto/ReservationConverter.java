@@ -14,6 +14,7 @@ public class ReservationConverter {
                         .id(reservation.getId())
                         .title(reservation.getTitle())
                         .scheduledTime(reservation.getScheduledTime())
+                        .creatorId(reservation.getCreator().getId())
                         .jobCategory(reservation.getJob().toString())
                         .modeType(reservation.getMode().toString())
                         .isActive(reservation.isActive())
