@@ -24,8 +24,8 @@ build:
   stage: build
   tags:
     - wrapping
-  only:
-    - develop
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deploy/backend"'
   script:
     - cd Back-End/WrappingWrapping
     - ./gradlew clean build -x test --no-parallel -Dorg.gradle.jvmargs="-Xmx512m"
@@ -39,7 +39,7 @@ build:
     - docker push $IMAGE_NAME:$DATE_TAG
     - docker push $IMAGE_NAME:latest
     - echo "DATE_TAG=$DATE_TAG" >> build_env_vars.txt
-    - docker rm -f wrapping-back || true  # 🔒 Runner 지우지 않도록 안전하게 수정
+    - docker rm -f wrapping-back || true
   artifacts:
     reports:
       dotenv: build_env_vars.txt
@@ -50,8 +50,8 @@ deploy:
   stage: deploy
   tags:
     - wrapping
-  only:
-    - develop
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deploy/backend"'
   dependencies:
     - build
   script:
@@ -65,7 +65,7 @@ deploy:
         docker rm wrapping-back || true &&
         docker pull $IMAGE_NAME:$DATE_TAG &&
         docker run --name wrapping-back -d \
-          --network="host" \
+          --network='host' \
           -e SPRING_PROFILES_ACTIVE=dev \
           -e TZ=Asia/Seoul \
           $IMAGE_NAME:$DATE_TAG
