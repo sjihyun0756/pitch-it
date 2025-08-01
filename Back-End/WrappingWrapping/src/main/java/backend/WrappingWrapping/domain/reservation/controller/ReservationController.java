@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,10 +40,20 @@ public class ReservationController {
     public ApiResponse<?> create(@RequestBody ReservationRequest.CreateDTO reservation, @LoginMember User user) {
         try {
             reservationService.createReservation(reservation, user);
+            return ApiResponse.OK;
         } catch (GeneralException e) {
             return ApiResponse.onFailure(e.getErrorStatus(), e.getMessage());
         }
-        return ApiResponse.OK;
+    }
+
+    @DeleteMapping("/delete/{reservation_id}")
+    public ApiResponse<?> delete(@PathVariable("reservation_id") Long reservation_id, @LoginMember User user) {
+        try {
+            reservationService.delete(reservation_id, user.getId());
+            return ApiResponse.OK;
+        } catch (GeneralException e) {
+            return ApiResponse.onFailure(e.getErrorStatus(), e.getMessage());
+        }
     }
 
     @PostMapping("/{reservation_id}")

@@ -80,6 +80,16 @@ public class ReservationService {
         reservationRepository.save(reservation);
     }
 
+    public void delete(Long reservationId, Long userId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+        if (!reservation.getCreator().getId().equals(userId)) {
+            throw new GeneralException(ErrorStatus.NOT_RESERVATION_CREATOR);
+        }
+
+        reservationRepository.deleteById(reservationId);
+    }
+
     public List<Reservation> getReservationsToActivateSoon() {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime tenMinutesLater = now.plusMinutes(10);
