@@ -11,6 +11,8 @@ import RoomReservation from './pages/room/RoomReservation';
 import RoomWaiting from './pages/room/RoomWaiting';
 import RoomPresentation from './pages/room/RoomPresentation';
 import MyPage from './pages/mypage/MyPage';
+import Login from './pages/login/Login';
+import SignUp from './pages/login/SignUp';
 import NotFound from './pages/NotFound';
 
 createRoot(document.getElementById('root')!).render(
@@ -33,6 +35,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/room/waiting" element={<RoomWaiting />} />
           <Route path="/room/presentation" element={<RoomPresentation />} />
           <Route path="/mypage" element={<MyPage />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<SignUp />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

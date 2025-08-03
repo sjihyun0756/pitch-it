@@ -1,4 +1,3 @@
-import { FC } from 'react';
 import FilledButton from '../../components/common/FilledButton';
 import LinedButton from '../../components/common/LinedButton';
 import { theme } from '../../styles/theme';
@@ -13,7 +12,7 @@ interface RoomListProps {
   onclick?: () => void;
 }
 
-const RoomList: FC<RoomListProps> = ({
+const RoomList = ({
   date,
   time,
   job,
@@ -21,7 +20,7 @@ const RoomList: FC<RoomListProps> = ({
   participants,
   inActive,
   onclick = () => console.log('Room clicked'),
-}) => {
+}: RoomListProps) => {
   return (
     <div>
       <div
