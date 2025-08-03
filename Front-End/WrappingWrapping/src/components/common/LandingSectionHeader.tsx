@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import logoImage from '../../assets/images/logo_text.png';
 
 interface SectionHeaderProps {
   title: string;
@@ -15,7 +16,7 @@ const LandingSectionHeader: FC<SectionHeaderProps> = ({
   const renderLogo = () => (
     <div className="m-6">
       <img 
-        src="src/assets/images/logo_text.png" 
+        src={logoImage} 
         alt="Pitch:It 로고" 
         className="mx-auto h-6"
       />
