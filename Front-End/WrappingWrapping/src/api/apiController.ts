@@ -4,16 +4,14 @@ import type {
   AxiosResponse,
   AxiosError,
   InternalAxiosRequestConfig,
-  AxiosRequestConfig,
 } from 'axios';
 import {
   ApiResponse,
-  ApiErrorResponse,
-  ReissueTokenResponse,
-  ReissueRequestData,
+  TokenResponse,
   API_BASE_URL,
 } from '../types/interfaces/api';
 import navigationService from '../utils/MyNavigation';
+import { AuthUtils } from '../utils/authUtils';
 
 // Axios 인스턴스 생성
 const apiController: AxiosInstance = axios.create({
@@ -23,13 +21,12 @@ const apiController: AxiosInstance = axios.create({
 // 요청 인터셉터 추가하기
 apiController.interceptors.request.use(
   (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-    const accessToken: string | null = localStorage.getItem('accessToken');
+    const accessToken: string | null = AuthUtils.getAccessToken();
 
     // 토큰이 존재할 경우 헤더에 추가
     if (accessToken !== null && config.headers) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
-
     return config;
   },
   async (error: AxiosError): Promise<never> => {
@@ -53,29 +50,28 @@ apiController.interceptors.response.use(
 
     const { config, data, status } = error.response;
 
+    // TODO: 401 안 던질 것 같아서 지워도 될 듯
     if (status === 401) {
       // 401 토큰 만료
-      localStorage.removeItem('accessToken');
 
-      const refreshToken: string | null = localStorage.getItem('refreshToken');
+      const refreshToken: string | null = AuthUtils.getRefreshToken();
 
       if (!refreshToken) {
         // 리프레시 토큰이 없으면 로그인 페이지로 이동
+        AuthUtils.clearAuth();
         navigationService.goToLogin();
-
         return Promise.reject(error.response);
       }
 
       try {
-        const response: AxiosResponse<ApiResponse<ReissueTokenResponse>> =
-          await apiController.post('/jwt/reissue', {
+        const response: AxiosResponse<ApiResponse<TokenResponse>> =
+          await apiController.post('/auth/google/reissue', {
             refresh: refreshToken,
           });
 
         const { result } = response.data;
-        const { accessToken } = result;
 
-        localStorage.setItem('accessToken', accessToken);
+        AuthUtils.saveTokens(result);
 
         // 원래 요청 재시도
         if (config) {
@@ -83,14 +79,13 @@ apiController.interceptors.response.use(
         }
       } catch (reissueError) {
         // 토큰 재발급 실패 시 로그인 페이지로 이동
-        localStorage.removeItem('refreshToken');
+        AuthUtils.clearAuth();
         navigationService.goToLogin();
         return Promise.reject(reissueError);
       }
     } else if (status === 403) {
       // 토큰 없이 main 진입
       navigationService.goToLogin();
-
       return Promise.reject(error.response);
     }
 

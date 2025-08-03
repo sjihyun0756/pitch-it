@@ -1,3 +1,9 @@
+// src/types/interfaces/api.ts
+
+// API 기본 URL
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+
 // API 응답 타입 정의
 export interface ApiResponse<T = any> {
   isSuccess: true;
@@ -14,15 +20,10 @@ export interface ApiErrorResponse {
   result?: null;
 }
 
-// 토큰 재발급 응답 타입
-export interface ReissueTokenResponse {
+// 토큰 발급 응답 타입
+export interface TokenResponse {
   accessToken: string;
   refreshToken?: string;
-}
-
-// 토큰 재발급 요청 데이터 타입
-export interface ReissueRequestData {
-  refresh: string | null;
 }
 
 export interface UseApiReturn<T> {
@@ -31,5 +32,3 @@ export interface UseApiReturn<T> {
   loading: boolean; // 로딩 상태 (UI 표시용)
   error: string | null; // 에러 메시지 (에러 표시용)
 }
-
-export const API_BASE_URL = 'http://localhost:8080/api/v1';
