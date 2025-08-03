@@ -1,5 +1,5 @@
 import { theme } from '../../styles/theme';
-import { roomListTexts } from '../../types/MainTexts';
+import { roomListTexts } from '../../types/texts/MainTexts';
 
 interface RoomListsHeaderProps {
   display: string;

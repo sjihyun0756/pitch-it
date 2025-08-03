@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { theme } from '../../../styles/theme';
-import { headerTexts } from '../../../types/HeaderTexts';
+import { headerTexts } from '../../../types/texts/HeaderTexts';
 import HeaderDropdownItem from './HeaderDropdownItem';
 import { useNavigate } from 'react-router-dom';
 

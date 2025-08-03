@@ -1,5 +1,5 @@
 import { title } from 'framer-motion/client';
-import { theme } from '../styles/theme';
+import { theme } from '../../styles/theme';
 
 export const bannerTexts = {
   bannerMessage: (
