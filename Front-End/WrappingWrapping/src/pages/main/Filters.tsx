@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { filterTexts } from '../../types/MainTexts';
+import { filterTexts } from '../../types/texts/MainTexts';
 import { theme } from '../../styles/theme';
 import Checkbox from '../../components/common/Checkbox';
 import { useFilterStore } from '../../stores/useFilterStore';

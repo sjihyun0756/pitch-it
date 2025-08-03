@@ -1,4 +1,4 @@
-import { loginText } from '../../types/LoginTexts';
+import { loginText } from '../../types/texts/LoginTexts';
 import '../../styles/googleLogin.css';
 
 const Login = () => {

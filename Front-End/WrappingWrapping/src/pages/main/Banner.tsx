@@ -1,4 +1,4 @@
-import { bannerTexts } from '../../types/MainTexts';
+import { bannerTexts } from '../../types/texts/MainTexts';
 import FilledButton from '../../components/common/FilledButton';
 
 const Banner = () => {
