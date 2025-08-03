@@ -1,4 +1,3 @@
-import { FC } from 'react';
 import { theme } from '../../styles/theme';
 import { roomListTexts } from '../../types/MainTexts';
 
@@ -6,7 +5,7 @@ interface RoomListsHeaderProps {
   display: string;
 }
 
-const RoomListsHeader: FC<RoomListsHeaderProps> = ({ display }) => {
+const RoomListsHeader = ({ display }: RoomListsHeaderProps) => {
   return (
     <div className={display}>
       <div

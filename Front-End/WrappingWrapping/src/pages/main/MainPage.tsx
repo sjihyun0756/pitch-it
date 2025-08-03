@@ -1,10 +1,9 @@
-import { FC } from 'react';
 import Header from '../../components/layout/header/Header';
 import Banner from './Banner';
 import Filters from './Filters';
 import RoomLists from './RoomLists';
 
-const MainPage: FC = () => {
+const MainPage = () => {
   return (
     <div>
       <Header nickname="jindoll2" />
