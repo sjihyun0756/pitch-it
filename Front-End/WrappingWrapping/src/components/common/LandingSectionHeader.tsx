@@ -1,8 +1,8 @@
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 import logoImage from '../../assets/images/logo_text.png';
 
 interface SectionHeaderProps {
-  title: string;
+  title: ReactNode;
   text?: string;
   showLogo?: boolean;
 }
@@ -24,7 +24,7 @@ const LandingSectionHeader: FC<SectionHeaderProps> = ({
   );
 
   const renderTitle = () => (
-    <h2 className="text-5xl font-bold leading-relaxed">
+    <h2 className="text-5xl font-bold leading-tight">
       {title}
     </h2>
   );
