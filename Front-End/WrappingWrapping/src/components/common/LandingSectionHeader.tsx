@@ -1,0 +1,48 @@
+import { FC } from 'react';
+
+interface SectionHeaderProps {
+  title: string;
+  text?: string;
+  showLogo?: boolean;
+}
+
+const LandingSectionHeader: FC<SectionHeaderProps> = ({ 
+  title, 
+  text, 
+  showLogo = true 
+}) => {
+  
+  const renderLogo = () => (
+    <div className="m-6">
+      <img 
+        src="src/assets/images/logo_text.png" 
+        alt="Pitch:It 로고" 
+        className="mx-auto h-6"
+      />
+    </div>
+  );
+
+  const renderTitle = () => (
+    <h2 className="text-5xl font-bold leading-relaxed">
+      {title}
+    </h2>
+  );
+
+  const renderText = () => (
+    <p className="m-8 text-2xl font-bold">
+      {text}
+    </p>
+  );
+
+  return (
+    <section>
+      <div className="max-w-5xl mx-auto text-center">
+        {showLogo && renderLogo()}
+        {renderTitle()}
+        {text && renderText()}
+      </div>
+    </section>
+  );
+};
+
+export default LandingSectionHeader;
