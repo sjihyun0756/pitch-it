@@ -46,6 +46,12 @@ public class ReservationConverter {
                 .build();
     }
 
+    public static ReservationResponse.OrderList toOrderList(List<Long> ids) {
+        return ReservationResponse.OrderList.builder()
+                .order(ids)
+                .build();
+    }
+
     public static ReservationResponse.DetailParticipantsList toDetailParticipantsList(List<User> users) {
         List<ReservationResponse.DetailParticipantInfo> participants = users.stream()
                 .map(user -> ReservationResponse.DetailParticipantInfo.builder()

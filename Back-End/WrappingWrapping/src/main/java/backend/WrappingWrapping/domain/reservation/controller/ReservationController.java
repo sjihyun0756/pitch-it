@@ -73,6 +73,11 @@ public class ReservationController {
         return ApiResponse.onSuccess(reservationService.getUpcomingReservations());
     }
 
+    @GetMapping("/order/{reservation_id}")
+    public ApiResponse<?> getOrder(@PathVariable Long reservation_id) {
+        return ApiResponse.onSuccess(reservationService.getOrder(reservation_id));
+    }
+
     @GetMapping("{reservation_id}")
     public ApiResponse<?> getParticipants(@PathVariable Long reservation_id, @LoginMember User user) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
