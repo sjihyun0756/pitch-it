@@ -12,6 +12,7 @@ import RoomWaiting from './pages/room/RoomWaiting';
 import RoomPresentation from './pages/room/RoomPresentation';
 import MyPage from './pages/mypage/MyPage';
 import NotFound from './pages/NotFound';
+import LandingPage from './pages/landing/LandingPage';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<MainPage />} />
+          <Route path="/landing" element={<LandingPage />} />
           <Route path="/room/reservation" element={<RoomReservation />} />
           <Route path="/room/waiting" element={<RoomWaiting />} />
           <Route path="/room/presentation" element={<RoomPresentation />} />
