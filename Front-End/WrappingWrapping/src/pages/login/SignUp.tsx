@@ -1,10 +1,20 @@
+// src/pages/login/SignUp.tsx
+
 import React from 'react';
 import Input from '../../components/common/Input';
 import FilledButton from '../../components/common/FilledButton';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+interface LocationState {
+  email: string;
+}
 
 const SignUp = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // navigate를 통해 전달된 이메일 가져오기
+  const email = (location.state as LocationState)?.email || '';
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,7 +94,7 @@ const SignUp = () => {
               name="email"
               id="email"
               type="email"
-              value="email@google.com"
+              value={email}
               disabled
             />
 

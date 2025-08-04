@@ -1,10 +1,8 @@
-import React from 'react';
+import { AuthUtils } from '../../utils/authUtils';
 
-interface Props {
-  name: string;
-}
+const RoomPresentation = () => {
+  const name = AuthUtils.getUser()?.name || '사용자';
 
-const RoomPresentation: React.FC<Props> = ({ name }) => {
   return (
     <div>
       <h1>{name}님의 발표 페이지</h1>

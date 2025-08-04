@@ -13,6 +13,7 @@ import Login from './pages/login/Login';
 import SignUp from './pages/login/SignUp';
 import NotFound from './pages/NotFound';
 import NavigationProvider from './components/layout/NavigationProvider';
+import AuthCallback from './pages/login/AuthCallback';
 
 const App: React.FC = () => {
   return (
@@ -37,6 +38,8 @@ const App: React.FC = () => {
             <Route path="/mypage" element={<MyPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            {/* 404 Not Found */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </NavigationProvider>

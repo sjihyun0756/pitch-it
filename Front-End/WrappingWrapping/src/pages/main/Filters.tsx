@@ -7,8 +7,7 @@ import DatePicker from '../../components/common/DatePicker';
 
 const Filters = () => {
   // Zustand store로 직무 필터 상태 관리
-  const { selectedJobs, toggleJob, isJobSelected, clearAllJobs } =
-    useFilterStore();
+  const { selectedJobs, toggleJob, isJobSelected } = useFilterStore();
 
   useEffect(() => {
     console.log('Selected jobs:', selectedJobs);

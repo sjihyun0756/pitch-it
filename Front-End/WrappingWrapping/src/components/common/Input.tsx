@@ -1,5 +1,4 @@
 import React from 'react';
-import { theme } from '../../styles/theme';
 
 interface IconInputProps {
   icon?: React.ReactNode;
