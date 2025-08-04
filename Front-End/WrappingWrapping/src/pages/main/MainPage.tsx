@@ -4,28 +4,34 @@ import Header from '../../components/layout/header/Header';
 import Banner from './Banner';
 import Filters from './Filters';
 import RoomLists from './RoomLists';
-// import { useApi } from '../../hooks/useApi';
-// import { UserData } from '../../types/interfaces/mainPage';
+import { useApi } from '../../hooks/useApi';
+import { UserData } from '../../types/interfaces/mainPage';
+import { AuthUtils } from '../../utils/authUtils';
 
 const MainPage = () => {
   // API 호출: 사용자 정보 가져오기
-  // const config = {
-  //   method: 'GET' as const,
-  //   url: '/users',
-  // };
+  const config = {
+    method: 'GET' as const,
+    url: '/users',
+  };
 
-  // const { data: userData, loading, error, response } = useApi<UserData>(config);
+  const { data: userData, loading, error, response } = useApi<UserData>(config);
 
-  // // !TODO: 로딩 페이지 만들기
-  // if (loading) return <div>Loading...</div>;
+  AuthUtils.setUserData({
+    email: userData?.email || '',
+    nickname: userData?.nickname || '',
+  });
 
-  // // !TODO: 에러 페이지 만들기
-  // if (error) return <div>Error: {response?.message}</div>;
+  // !TODO: 로딩 페이지 만들기
+  if (loading) return <div>Loading...</div>;
+
+  // !TODO: 에러 페이지 만들기
+  if (error) return <div>Error: {response?.message}</div>;
 
   return (
     <div>
-      {/* <Header nickname={userData?.nickname || '사용자'} /> */}
-      <Header nickname={'사용자'} />
+      <Header nickname={userData?.nickname || '사용자'} />
+      {/* <Header nickname={'사용자'} /> */}
       <div>
         <Banner />
       </div>
