@@ -2,7 +2,7 @@ package backend.WrappingWrapping.global.oauth.controller;
 
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
-import backend.WrappingWrapping.global.oauth.dto.GoogleAuthResponse;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.global.oauth.service.GoogleOAuthService;
 import backend.WrappingWrapping.response.ApiResponse;
@@ -32,7 +32,7 @@ public class OAuthController {
 
     @GetMapping("/callback")
     public ApiResponse<Object> googleCallback(@RequestParam String code) {
-        GoogleAuthResponse response = googleOAuthService.processGoogleLogin(code);
+        GoogleResponse.Auth response = googleOAuthService.processGoogleLogin(code);
 
         if (response.getTokenDto() != null) {
             return ApiResponse.onSuccess(response.getTokenDto());

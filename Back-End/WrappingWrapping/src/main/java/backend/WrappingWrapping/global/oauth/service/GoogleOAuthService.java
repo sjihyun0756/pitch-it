@@ -4,7 +4,7 @@ import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.global.jwt.JwtTokenProvider;
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
-import backend.WrappingWrapping.global.oauth.dto.GoogleAuthResponse;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleTokenResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import lombok.RequiredArgsConstructor;
@@ -85,7 +85,7 @@ public class GoogleOAuthService {
     }
 
 
-    public GoogleAuthResponse processGoogleLogin(String code) {
+    public GoogleResponse.Auth processGoogleLogin(String code) {
         // 1. code -> accessToken 받기
         GoogleTokenResponse tokenResponse = requestAccessToken(code);
 
@@ -93,8 +93,14 @@ public class GoogleOAuthService {
         GoogleUserInfo userInfo = requestUserInfo(tokenResponse.getAccessToken());
 
         return userRepository.findByEmail(userInfo.getEmail())
-                .map(user -> new GoogleAuthResponse(userInfo, jwtTokenProvider.generateToken(user.getId())))
-                .orElse(new GoogleAuthResponse(userInfo, null));
+                .map(user -> GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(jwtTokenProvider.generateToken(user.getId()))
+                        .build())
+                .orElse(GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(null)
+                        .build());
     }
 
     public TokenDto reissueAccessToken(TokenReissueRequest request) {
