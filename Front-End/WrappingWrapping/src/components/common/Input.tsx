@@ -11,6 +11,7 @@ interface IconInputProps {
   id?: string;
   required?: boolean;
   disabled?: boolean;
+  readonly?: boolean;
 }
 
 const IconInput: React.FC<IconInputProps> = ({
@@ -24,6 +25,7 @@ const IconInput: React.FC<IconInputProps> = ({
   id,
   required = false,
   disabled = false,
+  readonly = false,
 }) => {
   return (
     <div
@@ -46,6 +48,7 @@ const IconInput: React.FC<IconInputProps> = ({
         id={id}
         required={required}
         disabled={disabled}
+        readOnly={readonly}
         type={type}
         placeholder={placeholder}
         value={value}
@@ -53,7 +56,7 @@ const IconInput: React.FC<IconInputProps> = ({
         className={`
           input-field flex-1 border-none outline-none p-3 bg-transparent placeholder-gray-500
           ${icon ? 'pl-2' : ''}
-          ${disabled ? 'opacity-50' : ''}
+          ${disabled || readonly ? 'opacity-50' : ''}
         `}
       />
     </div>

@@ -4,6 +4,8 @@ import React from 'react';
 import Input from '../../components/common/Input';
 import FilledButton from '../../components/common/FilledButton';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { AuthUtils } from '../../utils/authUtils';
+import apiController from '../../api/apiController';
 
 interface LocationState {
   email: string;
@@ -11,27 +13,63 @@ interface LocationState {
 
 const SignUp = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // navigate를 통해 전달된 이메일 가져오기
+  const location = useLocation(); // navigate를 통해 전달된 상태 가져오기
   const email = (location.state as LocationState)?.email || '';
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     // 폼 데이터 가져오기
     const formData = new FormData(e.currentTarget);
-    const data = {
+    const formDataConfig = {
       name: formData.get('name') as string,
       nickname: formData.get('nickname') as string,
       email: formData.get('email') as string,
     };
 
-    console.log('Sign up data:', data);
+    console.log('Sign up data:', formDataConfig);
 
-    // TODO: API
+    const config = {
+      method: 'POST' as const,
+      url: '/auth/google/join',
+      data: {
+        name: formDataConfig.name,
+        nickname: formDataConfig.nickname,
+        email: formDataConfig.email,
+      },
+    };
 
-    alert('회원가입이 완료되었습니다!');
+    // API 호출
+    try {
+      const response = await apiController(config);
+      console.log('API response:', response);
+
+      const responseData = response.data;
+
+      // 성공
+      if (responseData.isSuccess) {
+        console.log('회원가입 성공:', responseData);
+        AuthUtils.setUserData({
+          email: email,
+          nickname: responseData.result.nickname,
+        });
+
+        console.log('tokenDto:', responseData);
+
+        AuthUtils.setTokens(responseData.result.tokenDto);
+      }
+
+      navigate('/');
+    } catch (e: any) {
+      console.log('API error:', e);
+
+      if (e.response && e.response.data) {
+        const errorData = e.response.data;
+        console.error('Error data:', errorData);
+
+        // TODO: 에러 처리
+      }
+    }
   };
 
   return (
@@ -95,7 +133,7 @@ const SignUp = () => {
               id="email"
               type="email"
               value={email}
-              disabled
+              readonly
             />
 
             {/* Submit Button */}

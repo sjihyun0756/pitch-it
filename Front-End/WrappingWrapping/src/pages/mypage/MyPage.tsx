@@ -7,7 +7,7 @@ import ReportList from './ReportList';
 import { AuthUtils } from '../../utils/authUtils';
 
 export default function MyPage() {
-  const user = AuthUtils.getUser();
+  const user = AuthUtils.getUserData();
   const [nickname, setNickname] = useState(user?.nickname || 'jindoll2');
   const email = user?.email || 'jindoll2@gmail.com';
 

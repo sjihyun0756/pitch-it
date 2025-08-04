@@ -72,7 +72,7 @@ apiController.interceptors.response.use(
 
         const { result } = response.data;
 
-        AuthUtils.saveTokens(result);
+        AuthUtils.setTokens(result);
 
         // 원래 요청 재시도
         if (config) {

@@ -1,7 +1,7 @@
 // src/utils/authUtils.ts
 
 import type { TokenResponse } from '../types/interfaces/api';
-import type { UserData } from '../types/interfaces/mainPage';
+import type { UserDataSimple } from '../types/interfaces/mainPage';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -9,7 +9,7 @@ const USER_KEY = 'user';
 
 export class AuthUtils {
   // Token 저장
-  static saveTokens(tokens: TokenResponse): void {
+  static setTokens(tokens: TokenResponse): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
     if (tokens.refreshToken) {
       localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
@@ -26,12 +26,12 @@ export class AuthUtils {
   }
 
   // 사용자 정보 저장
-  static saveUser(user: UserData): void {
+  static setUserData(user: UserDataSimple): void {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 
   // 사용자 정보 가져오기
-  static getUser(): UserData | null {
+  static getUserData(): UserDataSimple | null {
     const user = localStorage.getItem(USER_KEY);
     return user ? JSON.parse(user) : null;
   }

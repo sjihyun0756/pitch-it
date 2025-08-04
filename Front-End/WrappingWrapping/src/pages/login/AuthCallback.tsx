@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiController from '../../api/apiController';
+import { AuthUtils } from '../../utils/authUtils';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ const AuthCallback = () => {
           return;
         }
 
+        console.log('------------------------------');
+
         // 서버에 코드 전송
         const response = await apiController({
           method: 'GET' as const,
@@ -36,6 +39,24 @@ const AuthCallback = () => {
         });
 
         const result = response.data;
+
+        // 회원가입이 필요한 경우
+        if (result.code === 'MEMBER4002') {
+          navigate('/signup', {
+            state: {
+              email: result.result?.email,
+            },
+          });
+          return;
+        }
+
+        // 토큰 저장
+        if (result.result.accessToken && result.result.refreshToken) {
+          AuthUtils.setTokens({
+            accessToken: result.result.accessToken,
+            refreshToken: result.result.refreshToken,
+          });
+        }
 
         // 로그인 성공
         if (result.isSuccess) {
@@ -47,22 +68,6 @@ const AuthCallback = () => {
         setError(result.message || '로그인에 실패했습니다.');
         navigate('/login');
       } catch (e: any) {
-        // 회원가입이 필요한 경우
-        if (e.status === 400 && e.data) {
-          const errorData = e.data;
-          console.log('400:', errorData);
-
-          // 회원가입이 필요한 경우 (400이지만 정상적인 응답)
-          if (errorData.code === 'MEMBER4002') {
-            navigate('/signup', {
-              state: {
-                email: errorData.result?.email || errorData.result?.email,
-              },
-            });
-            return;
-          }
-        }
-
         console.error('인증 콜백 처리 중 오류 발생:', e);
         setError('인증 처리 실패: ' + (e as Error).message);
         navigate('/login');
