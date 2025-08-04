@@ -1,14 +1,29 @@
-import { useState } from 'react';
+// NicknameBox.tsx
+import { useState, useEffect } from 'react';
 import { PencilSquareIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 
 interface NicknameBoxProps {
   nickname: string;
+  setNickname: (nickname: string) => void;
   email: string;
 }
 
-export default function NicknameBox({ nickname, email }: NicknameBoxProps) {
+export default function NicknameBox({
+  nickname,
+  setNickname,
+  email,
+}: NicknameBoxProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [newNickname, setNewNickname] = useState(nickname);
+
+  useEffect(() => {
+    setNewNickname(nickname);
+  }, [nickname]);
+
+  const handleSave = () => {
+    setNickname(newNickname.trim() || nickname); // 빈 문자열 방지
+    setIsEditing(false);
+  };
 
   return (
     <div className="bg-black bg-opacity-15 rounded-xl p-6 flex justify-between items-center mb-10 min-h-[100px]">
@@ -26,7 +41,7 @@ export default function NicknameBox({ nickname, email }: NicknameBoxProps) {
         ) : (
           <>
             <h1 className="text-xl font-bold">
-              <span className="text-watermelon">{newNickname}</span>
+              <span className="text-watermelon">{nickname}</span>
               <span className="text-my-white">님 환영합니다!</span>
             </h1>
             <p className="text-my-white text-sm">{email}</p>
@@ -35,7 +50,7 @@ export default function NicknameBox({ nickname, email }: NicknameBoxProps) {
       </div>
 
       <button
-        onClick={() => setIsEditing(!isEditing)}
+        onClick={isEditing ? handleSave : () => setIsEditing(true)}
         className="text-my-white"
       >
         {isEditing ? (

@@ -5,18 +5,21 @@ interface FilledButtonProps {
   onClick?: () => void;
   disabled?: boolean;
   size?: string;
+  type?: 'button' | 'submit' | 'reset';
 }
 
-const FilledButton: React.FC<FilledButtonProps> = ({
+const FilledButton = ({
   label,
   onClick,
   disabled = false,
-  size = null,
-}) => {
+  size = '',
+  type = 'button',
+}: FilledButtonProps) => {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
+      type={type}
       className={`
         ${size}
         bg-${theme.primary} text-${theme.myWhite} rounded-full border border-transparent

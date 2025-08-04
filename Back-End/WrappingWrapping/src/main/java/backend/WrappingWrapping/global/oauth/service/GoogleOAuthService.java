@@ -1,16 +1,17 @@
 package backend.WrappingWrapping.global.oauth.service;
 
+import backend.WrappingWrapping.domain.member.RoleType;
 import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.global.jwt.JwtTokenProvider;
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleTokenResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
-import java.util.Map;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -89,29 +90,23 @@ public class GoogleOAuthService {
     }
 
 
-    public TokenDto processGoogleLogin(String code) {
+    public GoogleResponse.Auth processGoogleLogin(String code) {
         // 1. code -> accessToken 받기
         GoogleTokenResponse tokenResponse = requestAccessToken(code);
 
         // 2. accessToken -> 유저 정보 받기
         GoogleUserInfo userInfo = requestUserInfo(tokenResponse.getAccessToken());
 
-        Optional<User> optionalUser = userRepository.findByEmail(userInfo.getEmail());
-
-        // 3. 존재하는 회원이면 token 발급
-        if (optionalUser.isPresent()) {
-            return jwtTokenProvider.generateToken(optionalUser.get().getId());
-        }
-
-        // 존재하지 않는 회원이면 예외 던지면서 사용자 정보도 result로 넘김
-        Map<String, Object> result = Map.of(
-                "email", userInfo.getEmail(),
-                "name", userInfo.getName()
-        );
-
-        throw new GeneralException(ErrorStatus.MEMBER_NOT_REGISTERED_BY_GOOGLE, result);
+        return userRepository.findByEmail(userInfo.getEmail())
+                .map(user -> GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(jwtTokenProvider.generateToken(user.getId()))
+                        .build())
+                .orElse(GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(null)
+                        .build());
     }
-
 
     public TokenDto reissueAccessToken(TokenReissueRequest request) {
         return jwtTokenProvider.reissue(request.getRefreshToken());
@@ -120,4 +115,32 @@ public class GoogleOAuthService {
     public void logout(String accessToken) {
         jwtTokenProvider.logout(accessToken);
     }
+
+    public GoogleResponse.Join joinFromGoogle(GoogleRequest.Join request) {
+        // 이메일 중복 체크
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_EMAIL);
+        }
+
+        // 닉네임 중복 체크
+        if (userRepository.existsByNickname(request.getNickname())) {
+            throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_NICKNAME);
+        }
+
+        // 유저 생성
+        User user = User.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .nickname(request.getNickname())
+                .role(RoleType.ROLE_USER)
+                .build();
+        userRepository.save(user);
+
+        // 토큰 발급
+        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId());
+
+        // 응답 객체 생성 (토큰 + 닉네임)
+        return new GoogleResponse.Join(tokenDto, user.getNickname());
+    }
+
 }

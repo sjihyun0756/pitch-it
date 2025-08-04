@@ -85,6 +85,8 @@ public class ReservationService {
 
         reservation.setOrder(shuffled);
 
+        reservation.setActive(true);
+
         reservationRepository.save(reservation);
     }
 
@@ -112,6 +114,13 @@ public class ReservationService {
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
         return ReservationConverter.toSimpleParticipantsList(reservation.getParticipantIds());
+    }
+
+    public ReservationResponse.OrderList getOrder(Long reservationId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+
+        return ReservationConverter.toOrderList(reservation.getOrder());
     }
 
     public ReservationResponse.DetailParticipantsList getDetailParticipants(Long reservationId) {

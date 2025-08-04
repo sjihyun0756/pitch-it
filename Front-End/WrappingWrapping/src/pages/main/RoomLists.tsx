@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import RoomListsHeader from './RoomListsHeader';
 import RoomList from './RoomList';
 import { roomDummyData } from '../../utils/roomDummyData.ts';
@@ -14,7 +14,7 @@ import {
   validatePageNumber,
 } from '../../utils/paginationUtils.ts';
 
-const RoomLists: FC = () => {
+const RoomLists = () => {
   // 페이지네이션 설정
   const [searchParams] = useSearchParams();
   const [currentRooms, setCurrentRooms] = useState<any[]>([]);

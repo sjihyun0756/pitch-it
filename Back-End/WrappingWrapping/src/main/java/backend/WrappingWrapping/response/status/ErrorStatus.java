@@ -26,6 +26,7 @@ public enum ErrorStatus {
     Auth
      */
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4010", "유효하지 않은 토큰입니다."),
+    GOOGLE_USERINFO_FETCH_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4011", "Google 사용자 정보를 가져오는 데 실패했습니다."),
 
     /*
     Report

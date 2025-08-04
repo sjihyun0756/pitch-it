@@ -70,3 +70,45 @@ deploy:
           -e TZ=Asia/Seoul \
           $IMAGE_NAME:$DATE_TAG
       "
+
+build-frontend:
+  stage: build
+  tags:
+    - wrapping
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deploy/frontend"'
+  script:
+    - cd Front-End/WrappingWrapping
+    - export DATE_TAG=$(date +"%Y%m%d-%H%M")
+    - echo "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+    - docker build -t $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG -t $DOCKERHUB_USERNAME/wrapping-front:latest .
+    - docker push $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG
+    - docker push $DOCKERHUB_USERNAME/wrapping-front:latest
+    - echo "FRONT_DATE_TAG=$DATE_TAG" > ../../front_env_vars.txt 
+  artifacts:
+    reports:
+      dotenv: front_env_vars.txt
+    paths:
+      - front_env_vars.txt
+
+deploy-frontend:
+  stage: deploy
+  tags:
+    - wrapping
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deploy/frontend"'
+  dependencies:
+    - build-frontend
+  script:
+    - if [ -f front_env_vars.txt ]; then source front_env_vars.txt; else exit 1; fi
+    - mkdir -p ~/.ssh
+    - echo "$RELEASE_SSH_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - >
+      ssh -o StrictHostKeyChecking=no ubuntu@$RELEASE_EC2_HOST "
+        docker stop wrapping-front || true &&
+        docker rm wrapping-front || true &&
+        docker pull $DOCKERHUB_USERNAME/wrapping-front:$FRONT_DATE_TAG &&
+        docker run -d --name wrapping-front -p 3000:80 $DOCKERHUB_USERNAME/wrapping-front:$FRONT_DATE_TAG
+      "
+      

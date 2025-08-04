@@ -2,7 +2,7 @@ import { FC } from 'react';
 import { createPortal } from 'react-dom';
 import Dropdown from './HeaderDropdown';
 import { theme } from '../../../styles/theme';
-import { headerTexts } from '../../../types/HeaderTexts';
+import { headerTexts } from '../../../types/texts/HeaderTexts';
 import { useDropdown } from '../../../hooks/useHeaderDropdown';
 import { useNavigate } from 'react-router-dom';
 

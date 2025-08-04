@@ -1,8 +1,7 @@
-import { FC } from 'react';
-import { bannerTexts } from '../../types/MainTexts';
+import { bannerTexts } from '../../types/texts/MainTexts';
 import FilledButton from '../../components/common/FilledButton';
 
-const Banner: FC = () => {
+const Banner = () => {
   return (
     <div
       className={`flex flex-col justify-center items-center bg-black bg-opacity-15 px-16 py-8`}

@@ -26,6 +26,14 @@ public class ReservationResponse {
     @AllArgsConstructor
     @NoArgsConstructor
     @Builder
+    public static class OrderList {
+        private List<Long> order;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
     public static class DetailParticipantInfo {
         Long id;
         String nickname;

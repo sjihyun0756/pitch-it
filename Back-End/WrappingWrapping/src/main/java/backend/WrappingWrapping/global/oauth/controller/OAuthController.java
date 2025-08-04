@@ -2,10 +2,15 @@ package backend.WrappingWrapping.global.oauth.controller;
 
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
+import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.global.oauth.service.GoogleOAuthService;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,11 +31,34 @@ public class OAuthController {
         return ApiResponse.onSuccess(url);
     }
 
+    @PostMapping("/join")
+    public ApiResponse<GoogleResponse.Join> signupFromGoogle(@RequestBody @Valid GoogleRequest.Join request) {
+        GoogleResponse.Join response = googleOAuthService.joinFromGoogle(request);
+        return ApiResponse.onSuccess(response);
+    }
+
 
     @GetMapping("/callback")
-    public ApiResponse<TokenDto> googleCallback(@RequestParam String code) {
-        TokenDto jwtTokens = googleOAuthService.processGoogleLogin(code);
-        return ApiResponse.onSuccess(jwtTokens);
+    public ApiResponse<Object> googleCallback(@RequestParam String code) {
+        GoogleResponse.Auth response = googleOAuthService.processGoogleLogin(code);
+
+        if (response.getTokenDto() != null) {
+            return ApiResponse.onSuccess(response.getTokenDto());
+        }
+
+        GoogleUserInfo userInfo = response.getUserInfo();
+        if (userInfo == null || userInfo.getEmail() == null || userInfo.getName() == null) {
+            return ApiResponse.onFailure(ErrorStatus.GOOGLE_USERINFO_FETCH_FAILED, null);
+        }
+
+        // 신규 유저인 경우 유저 정보 반환
+        return ApiResponse.onFailure(
+                ErrorStatus.MEMBER_NOT_REGISTERED_BY_GOOGLE,
+                Map.of(
+                        "email", response.getUserInfo().getEmail(),
+                        "name", response.getUserInfo().getName()
+                )
+        );
     }
 
     @PostMapping("/reissue")

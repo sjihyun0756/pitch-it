@@ -10,9 +10,9 @@ export default function ReservationList() {
   };
 
   return (
-    <>
+    <div className="flex flex-col h-full">
       <h2 className="text-xl font-semibold mb-4">내 예약</h2>
-      <div className="overflow-y-auto pr-2 space-y-4">
+      <div className="flex-1 overflow-y-auto pr-2 space-y-4">
         {reservations.map((res) => (
           <ReservationCard
             key={res.id}
@@ -24,6 +24,6 @@ export default function ReservationList() {
           />
         ))}
       </div>
-    </>
+    </div>
   );
 }
