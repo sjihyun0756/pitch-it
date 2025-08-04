@@ -15,20 +15,20 @@ const CallToActionSection: FC = () => {
               실전처럼 연습하고, AI 피드백으로 성장하세요
             </>
           }
-          text="여러분의 떨리는 첫 한마디, 그 용기 있는 시작을 Pitch:It이 옆에서 응원할게요"
+          text="여러분의 떨리는 첫 한마디, 그 용기 있는 시작을 Pitch:It이 옆에서 응원할게요!"
           showLogo={false}/>
 
         <div className="mt-16">
           <FilledButton
               label="바로 시작하기"
               onClick={() => alert('바로시작하기 버튼 누름 확인용 : 추후 링크 수정')}
-              size="px-12 py-6 text-2xl font-bold"
+              size="px-8 py-4 text-xl font-bold"
             />
         </div>
       </div>
 
 
-      <div className="text-center">
+      <div className="text-center mt-16">
         <div className="flex items-center justify-center gap-2 mb-4">
           <img src={logoImage} alt="Pitch:It 로고" className="w-6 h-6" />
           <img src={logoText} alt="Pitch:It" className="h-5" />
