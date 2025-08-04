@@ -1,16 +1,12 @@
 package backend.WrappingWrapping.global.oauth.service;
 
-import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.global.jwt.JwtTokenProvider;
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleTokenResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
-import backend.WrappingWrapping.response.exception.GeneralException;
-import backend.WrappingWrapping.response.status.ErrorStatus;
-import java.util.Map;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -89,29 +85,23 @@ public class GoogleOAuthService {
     }
 
 
-    public TokenDto processGoogleLogin(String code) {
+    public GoogleResponse.Auth processGoogleLogin(String code) {
         // 1. code -> accessToken 받기
         GoogleTokenResponse tokenResponse = requestAccessToken(code);
 
         // 2. accessToken -> 유저 정보 받기
         GoogleUserInfo userInfo = requestUserInfo(tokenResponse.getAccessToken());
 
-        Optional<User> optionalUser = userRepository.findByEmail(userInfo.getEmail());
-
-        // 3. 존재하는 회원이면 token 발급
-        if (optionalUser.isPresent()) {
-            return jwtTokenProvider.generateToken(optionalUser.get().getId());
-        }
-
-        // 존재하지 않는 회원이면 예외 던지면서 사용자 정보도 result로 넘김
-        Map<String, Object> result = Map.of(
-                "email", userInfo.getEmail(),
-                "name", userInfo.getName()
-        );
-
-        throw new GeneralException(ErrorStatus.MEMBER_NOT_REGISTERED_BY_GOOGLE, result);
+        return userRepository.findByEmail(userInfo.getEmail())
+                .map(user -> GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(jwtTokenProvider.generateToken(user.getId()))
+                        .build())
+                .orElse(GoogleResponse.Auth.builder()
+                        .userInfo(userInfo)
+                        .tokenDto(null)
+                        .build());
     }
-
 
     public TokenDto reissueAccessToken(TokenReissueRequest request) {
         return jwtTokenProvider.reissue(request.getRefreshToken());
