@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public abstract class ReportResponse {
 
@@ -30,5 +31,14 @@ public abstract class ReportResponse {
         private String content;
         private LocalDateTime createdAt;
 //        private LocalDateTime updatedAt;
+    }
+
+    @Builder
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class DetailListResponse {
+        private List<DetailListDTO> reports;
+        private int totalPages;
     }
 }
