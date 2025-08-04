@@ -1,4 +1,5 @@
 // components/GoogleLoginButton.tsx
+
 import React, { useState } from 'react';
 import { loginText } from '../../types/texts/LoginTexts';
 import '../../styles/googleLogin.css';
@@ -30,12 +31,15 @@ const GoogleLoginButton: React.FC = () => {
         // 구글 로그인 페이지로 리다이렉트
         window.location.href = googleUrl;
       } else {
-        setError(apiResponse.message);
+        // API 응답은 받았지만 실패
+        setError(
+          apiResponse.message || '구글 로그인 URL을 가져올 수 없습니다.',
+        );
+        setLoading(false);
       }
     } catch (error: any) {
       console.error('구글 로그인 요청 실패:', error);
       setError('구글 로그인 요청에 실패했습니다.');
-    } finally {
       setLoading(false);
     }
   };
@@ -90,6 +94,7 @@ const GoogleLoginButton: React.FC = () => {
       </button>
 
       {/* TODO: 에러 발생 시 alert 띄우기,, */}
+      {error && <div>{error}</div>}
     </div>
   );
 };

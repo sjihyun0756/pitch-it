@@ -2,14 +2,13 @@ import Header from '../../components/layout/header/Header';
 import NicknameBox from './NickNameBox';
 import ReservationList from './ReservationList';
 import ReportList from './ReportList';
+import { AuthUtils } from '../../utils/authUtils';
 
-export default function MyPage({
-  nickname,
-  email,
-}: {
-  nickname: string;
-  email: string;
-}) {
+export default function MyPage() {
+  const user = AuthUtils.getUser();
+  const nickname = user?.nickname || '사용자';
+  const email = user?.email || '';
+
   return (
     <>
       <Header nickname="jindoll2" />

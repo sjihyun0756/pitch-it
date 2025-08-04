@@ -48,7 +48,8 @@ apiController.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const { config, data, status } = error.response;
+    const { config, status } = error.response;
+    console.log('Error response:', error.response);
 
     // TODO: 401 안 던질 것 같아서 지워도 될 듯
     if (status === 401) {

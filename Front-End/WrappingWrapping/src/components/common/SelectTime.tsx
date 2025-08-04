@@ -17,17 +17,23 @@ const minutes = ['00', '30'];
 const ampm = ['AM', 'PM'];
 
 const SelectTime: React.FC<SelectTimeProps> = ({
-  initialTime = '12:00 AM',
+  // initialTime = '12:00 AM',
   onSelect,
 }) => {
   const [selectedHour, setSelectedHour] = useState('01');
   const [selectedMinute, setSelectedMinute] = useState('00');
-  
+
   const [selectedAmPm, setSelectedAmPm] = useState('AM');
 
-  const hourRef = useRef<HTMLDivElement>(null);
-  const minuteRef = useRef<HTMLDivElement>(null);
-  const ampmRef = useRef<HTMLDivElement>(null);
+  const hourRef = useRef<HTMLDivElement>(
+    null,
+  ) as React.RefObject<HTMLDivElement>;
+  const minuteRef = useRef<HTMLDivElement>(
+    null,
+  ) as React.RefObject<HTMLDivElement>;
+  const ampmRef = useRef<HTMLDivElement>(
+    null,
+  ) as React.RefObject<HTMLDivElement>;
 
   const scrollTimeouts = useRef<Record<string, number>>({});
   const isWheelScrolling = useRef<{ [key: string]: boolean }>({});
@@ -36,8 +42,8 @@ const SelectTime: React.FC<SelectTimeProps> = ({
 
   useEffect(() => {
     if (!initialized.current) {
-      const [time, period] = initialTime.split(' ');
-      const [h, m] = time.split(':');
+      // const [time, period] = initialTime.split(' ');
+      // const [h, m] = time.split(':');
       // setSelectedHour(h.padStart(2, '0'));
       // setSelectedMinute(m.padStart(2, '0'));
       // setSelectedAmPm(period);
@@ -89,7 +95,7 @@ const SelectTime: React.FC<SelectTimeProps> = ({
     setter: (val: string) => void,
     ref: React.RefObject<HTMLDivElement>,
   ) => {
-    e.preventDefault();
+    // e.preventDefault(); // 스크롤 필요한데 왜 막았나요? 에러나서 주석처리 했어요
 
     if (isWheelScrolling.current[key]) return;
     isWheelScrolling.current[key] = true;

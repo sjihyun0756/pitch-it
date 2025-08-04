@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MicOff, VideoOff, LogOut, User } from 'lucide-react';
 import { theme } from '../../styles/theme';
@@ -61,8 +60,9 @@ const RoomWaiting = () => {
         {/* 우측: 메인 비디오 + 컨트롤 */}
         <div className="flex-1 flex flex-col justify-center order-1 md:order-1 h-auto">
           <p className="mb-5 text-xl md:text-2xl font-light text-center md:text-center">
-            <span className={`text-${theme.primary} font-medium`}>카메라</span> /{' '}
-            <span className={`text-${theme.primary} font-medium`}>음성</span> 상태를 점검하세요.
+            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
+            / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
+            상태를 점검하세요.
           </p>
             {/* 고정 비율 비디오 박스 */}
             <div
