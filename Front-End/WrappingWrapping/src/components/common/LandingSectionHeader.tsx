@@ -18,13 +18,13 @@ const LandingSectionHeader: FC<SectionHeaderProps> = ({
       <img 
         src={logoImage} 
         alt="Pitch:It 로고" 
-        className="mx-auto h-6"
+        className="mx-auto h-5"
       />
     </div>
   );
 
   const renderTitle = () => (
-    <h2 className="text-5xl font-bold leading-tight">
+    <h2 className="text-4xl font-bold leading-tight">
       {title}
     </h2>
   );
