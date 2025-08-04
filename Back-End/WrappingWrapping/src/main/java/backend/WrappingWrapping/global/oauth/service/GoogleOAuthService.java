@@ -1,12 +1,17 @@
 package backend.WrappingWrapping.global.oauth.service;
 
+import backend.WrappingWrapping.domain.member.RoleType;
+import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.global.jwt.JwtTokenProvider;
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.global.oauth.dto.GoogleRequest.GoogleJoinRequest;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleTokenResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
+import backend.WrappingWrapping.response.exception.GeneralException;
+import backend.WrappingWrapping.response.status.ErrorStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -109,5 +114,29 @@ public class GoogleOAuthService {
 
     public void logout(String accessToken) {
         jwtTokenProvider.logout(accessToken);
+    }
+
+    public TokenDto joinFromGoogle(GoogleJoinRequest request) {
+        // 이메일 중복 체크
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_EMAIL);
+        }
+
+        // 닉네임 중복 체크 (선택사항)
+        if (userRepository.existsByNickname(request.getNickname())) {
+            throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_NICKNAME);
+        }
+
+        // 유저 생성
+        User user = User.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .nickname(request.getNickname())
+                .role(RoleType.ROLE_USER)
+                .build();
+        userRepository.save(user);
+
+        // 토큰 발급
+        return jwtTokenProvider.generateToken(user.getId());
     }
 }
