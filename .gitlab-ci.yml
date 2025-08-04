@@ -80,7 +80,7 @@ build-frontend:
   script:
     - cd Front-End/WrappingWrapping
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
-    - echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+    - echo "$DOCKERHUB_PASSWORD" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
     - docker build -t $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG -t $DOCKERHUB_USERNAME/wrapping-front:latest .
     - docker push $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG
     - docker push $DOCKERHUB_USERNAME/wrapping-front:latest
