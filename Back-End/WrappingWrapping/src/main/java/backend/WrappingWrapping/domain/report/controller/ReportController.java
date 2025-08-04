@@ -8,6 +8,9 @@ import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,15 +20,16 @@ import org.springframework.web.bind.annotation.*;
 public class ReportController {
     private final ReportService reportService;
 
-
     @GetMapping
-    public ApiResponse<?> getReportList(@LoginMember User user) {
+    public ApiResponse<?> getReportList(
+            @LoginMember User user,
+            @PageableDefault(size = 5, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
         if (user == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
-        
         Long userId = user.getId();
-        return ApiResponse.onSuccess(reportService.getReportList(userId));
+        return ApiResponse.onSuccess(reportService.getReportList(userId, pageable));
     }
 
     @GetMapping("/{id}")
