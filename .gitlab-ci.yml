@@ -84,7 +84,7 @@ build-frontend:
     - docker build -t $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG -t $DOCKERHUB_USERNAME/wrapping-front:latest .
     - docker push $DOCKERHUB_USERNAME/wrapping-front:$DATE_TAG
     - docker push $DOCKERHUB_USERNAME/wrapping-front:latest
-    - echo "FRONT_DATE_TAG=$DATE_TAG" >> front_env_vars.txt
+    - echo "FRONT_DATE_TAG=$DATE_TAG" > ../../front_env_vars.txt 
   artifacts:
     reports:
       dotenv: front_env_vars.txt
