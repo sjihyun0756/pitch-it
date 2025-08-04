@@ -5,10 +5,13 @@ export default {
     'bg-my-black',
     'bg-my-white',
     'bg-watermelon',
+    'bg-my-light-grey',
+    'bg-google-neutral',
+    'bg-google-dark',
     'hover:bg-watermelon',
     'hover:bg-watermelon-light',
-    'text-my-light-grey',
 
+    'text-my-light-grey',
     'text-my-black',
     'text-my-white',
     'text-watermelon',
@@ -16,7 +19,6 @@ export default {
     'border-my-black',
     'border-my-white',
     'border-my-light-grey',
-    'bg-my-light-grey',
   ],
   theme: {
     extend: {
@@ -29,6 +31,8 @@ export default {
         'my-black': '#303030',
         'my-white': '#F0F0F0',
         'my-light-grey': '#cccccc',
+        'google-neutral': '#F2F2F2',
+        'google-dark': '#131314',
       },
     },
   },

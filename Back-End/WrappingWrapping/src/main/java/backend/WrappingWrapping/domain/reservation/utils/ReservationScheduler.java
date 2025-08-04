@@ -27,6 +27,7 @@ public class ReservationScheduler {
             log.info("Activated reservation: {}", reservation.getId());
 
             String meetingUrl = "https://pitch-it.co.kr/meeting/" + reservation.getId();
+
             for (Long participantId : reservation.getParticipantIds()) {
                 DetailInfoDTO participant = userService.getUser(participantId);
                 mailService.sendMeetingInvitation(

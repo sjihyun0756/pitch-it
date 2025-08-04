@@ -1,4 +1,3 @@
-import { FC } from 'react';
 import FilledButton from '../../components/common/FilledButton';
 import LinedButton from '../../components/common/LinedButton';
 import { theme } from '../../styles/theme';
@@ -13,7 +12,7 @@ interface RoomListMobileViewProps {
   onclick?: () => void;
 }
 
-const RoomListMobileView: FC<RoomListMobileViewProps> = ({
+const RoomListMobileView = ({
   date,
   time,
   job,
@@ -21,7 +20,7 @@ const RoomListMobileView: FC<RoomListMobileViewProps> = ({
   participants,
   inActive,
   onclick = () => console.log('Room clicked'),
-}) => {
+}: RoomListMobileViewProps) => {
   return (
     <div>
       <div className={`hover:bg-${theme.primary} hover:bg-opacity-30 p-3 `}>

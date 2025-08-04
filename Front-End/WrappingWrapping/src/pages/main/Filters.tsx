@@ -1,14 +1,13 @@
-import { FC, useEffect } from 'react';
-import { filterTexts } from '../../types/MainTexts';
+import { useEffect } from 'react';
+import { filterTexts } from '../../types/texts/MainTexts';
 import { theme } from '../../styles/theme';
 import Checkbox from '../../components/common/Checkbox';
 import { useFilterStore } from '../../stores/useFilterStore';
 import DatePicker from '../../components/common/DatePicker';
 
-const Filters: FC = () => {
+const Filters = () => {
   // Zustand store로 직무 필터 상태 관리
-  const { selectedJobs, toggleJob, isJobSelected, clearAllJobs } =
-    useFilterStore();
+  const { selectedJobs, toggleJob, isJobSelected } = useFilterStore();
 
   useEffect(() => {
     console.log('Selected jobs:', selectedJobs);

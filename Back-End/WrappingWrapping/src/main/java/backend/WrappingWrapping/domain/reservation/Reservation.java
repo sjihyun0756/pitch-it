@@ -47,6 +47,7 @@ public class Reservation extends BaseRDBEntity {
             joinColumns = @JoinColumn(name = "reservation_id")
     )
     @Column(name = "participant_id")
+    @Setter
     private List<Long> participantIds = new ArrayList<>();
 
     @Getter
@@ -59,12 +60,28 @@ public class Reservation extends BaseRDBEntity {
     @Enumerated(STRING)
     private ModeType mode;
 
+    @Getter
+    @Column(nullable = false)
+    private int max_participant;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "reservation_order",
+            joinColumns = @JoinColumn(name = "reservation_id")
+    )
+    @Column(name = "order_value")
+    @Setter
+    private List<Long> order = new ArrayList<>();
+
+
     @Builder
-    public Reservation(String title, LocalDateTime scheduledTime, User creator, JobCategory job, ModeType mode) {
+    public Reservation(String title, LocalDateTime scheduledTime, User creator, JobCategory job, ModeType mode,
+                       int max_participant) {
         this.title = title;
         this.scheduledTime = scheduledTime;
         this.creator = creator;
         this.job = job;
+        this.max_participant = max_participant;
         this.mode = mode;
     }
 }

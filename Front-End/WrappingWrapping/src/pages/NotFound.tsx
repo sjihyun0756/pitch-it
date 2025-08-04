@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { theme } from '../styles/theme';
-import { notFoundTexts } from '../types/404Texts';
+import { notFoundTexts } from '../types/texts/404Texts';
 import LinedButton from '../components/common/LinedButton';
 import { useNavigate } from 'react-router-dom';
 
