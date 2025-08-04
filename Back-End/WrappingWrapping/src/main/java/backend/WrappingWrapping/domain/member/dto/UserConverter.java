@@ -18,6 +18,7 @@ public class UserConverter {
 
     public UserResponse.JoinResponse toJoinResponse(User user) {
         return UserResponse.JoinResponse.builder()
+                .nickname(user.getNickname())
                 .email(user.getEmail())
                 .joinDate(user.getCreatedAt())
                 .build();

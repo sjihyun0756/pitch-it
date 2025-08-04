@@ -13,7 +13,7 @@ public abstract class UserResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class JoinResponse {
-
+        String nickname;
         String email;
         LocalDateTime joinDate;
     }
