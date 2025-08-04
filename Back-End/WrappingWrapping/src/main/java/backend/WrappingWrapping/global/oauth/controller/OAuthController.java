@@ -32,10 +32,11 @@ public class OAuthController {
     }
 
     @PostMapping("/join")
-    public ApiResponse<TokenDto> joinFromGoogle(@RequestBody @Valid GoogleRequest.GoogleJoinRequest request) {
-        TokenDto token = googleOAuthService.joinFromGoogle(request);
-        return ApiResponse.onSuccess(token);
+    public ApiResponse<GoogleResponse.Join> signupFromGoogle(@RequestBody @Valid GoogleRequest.Join request) {
+        GoogleResponse.Join response = googleOAuthService.joinFromGoogle(request);
+        return ApiResponse.onSuccess(response);
     }
+
 
     @GetMapping("/callback")
     public ApiResponse<Object> googleCallback(@RequestParam String code) {

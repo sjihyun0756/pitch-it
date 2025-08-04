@@ -10,7 +10,7 @@ public class GoogleRequest {
     @Getter
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class GoogleJoinRequest {
+    public static class Join {
         @Email
         @NotNull
         private String email;

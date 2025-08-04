@@ -6,7 +6,7 @@ import backend.WrappingWrapping.domain.member.repository.UserRepository;
 import backend.WrappingWrapping.global.jwt.JwtTokenProvider;
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
-import backend.WrappingWrapping.global.oauth.dto.GoogleRequest.GoogleJoinRequest;
+import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleTokenResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
@@ -116,13 +116,13 @@ public class GoogleOAuthService {
         jwtTokenProvider.logout(accessToken);
     }
 
-    public TokenDto joinFromGoogle(GoogleJoinRequest request) {
+    public GoogleResponse.Join joinFromGoogle(GoogleRequest.Join request) {
         // 이메일 중복 체크
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_EMAIL);
         }
 
-        // 닉네임 중복 체크 (선택사항)
+        // 닉네임 중복 체크
         if (userRepository.existsByNickname(request.getNickname())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_NICKNAME);
         }
@@ -137,6 +137,10 @@ public class GoogleOAuthService {
         userRepository.save(user);
 
         // 토큰 발급
-        return jwtTokenProvider.generateToken(user.getId());
+        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId());
+
+        // 응답 객체 생성 (토큰 + 닉네임)
+        return new GoogleResponse.Join(tokenDto, user.getNickname());
     }
+
 }
