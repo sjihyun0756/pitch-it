@@ -36,7 +36,7 @@ const SpeechBubble: FC<{
         <p className="text-xl font-bold leading-relaxed mb-4">
           {message}
         </p>
-        <div className="text-sm text-my-light-gray">
+        <div className="text-sm text-my-light-grey">
           {position}
         </div>
       </div>
