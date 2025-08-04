@@ -111,3 +111,4 @@ deploy-frontend:
         docker pull $DOCKERHUB_USERNAME/wrapping-front:$FRONT_DATE_TAG &&
         docker run -d --name wrapping-front -p 3000:80 $DOCKERHUB_USERNAME/wrapping-front:$FRONT_DATE_TAG
       "
+      
