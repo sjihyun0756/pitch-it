@@ -2,12 +2,14 @@ package backend.WrappingWrapping.global.oauth.controller;
 
 import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.global.oauth.service.GoogleOAuthService;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +29,12 @@ public class OAuthController {
     public ApiResponse<String> getGoogleLoginUrl() {
         String url = googleOAuthService.getGoogleLoginUrl();
         return ApiResponse.onSuccess(url);
+    }
+
+    @PostMapping("/join")
+    public ApiResponse<GoogleResponse.Join> signupFromGoogle(@RequestBody @Valid GoogleRequest.Join request) {
+        GoogleResponse.Join response = googleOAuthService.joinFromGoogle(request);
+        return ApiResponse.onSuccess(response);
     }
 
 
