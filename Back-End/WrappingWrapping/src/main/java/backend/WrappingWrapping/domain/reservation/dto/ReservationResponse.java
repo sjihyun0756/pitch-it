@@ -34,15 +34,6 @@ public class ReservationResponse {
     @AllArgsConstructor
     @NoArgsConstructor
     @Builder
-    public static class DetailParticipantInfo {
-        Long id;
-        String nickname;
-    }
-
-    @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
     public static class DetailInfoList {
         private List<DetailInfo> detailInfoList;
         private int totalPage;
@@ -54,14 +45,6 @@ public class ReservationResponse {
     @Builder
     public static class SimpleParticipantsList {
         private List<Long> participantIds;
-    }
-
-    @Getter
-    @AllArgsConstructor
-    @NoArgsConstructor
-    @Builder
-    public static class DetailParticipantsList {
-        private List<DetailParticipantInfo> participants;
     }
 
     @Getter

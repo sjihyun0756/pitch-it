@@ -1,6 +1,5 @@
 package backend.WrappingWrapping.domain.reservation.dto;
 
-import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.reservation.Reservation;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,6 +13,7 @@ public class ReservationConverter {
                         .id(reservation.getId())
                         .title(reservation.getTitle())
                         .scheduledTime(reservation.getScheduledTime())
+                        .creatorId(reservation.getCreator().getId())
                         .jobCategory(reservation.getJob().toString())
                         .modeType(reservation.getMode().toString())
                         .isActive(reservation.isActive())
@@ -49,18 +49,6 @@ public class ReservationConverter {
     public static ReservationResponse.OrderList toOrderList(List<Long> ids) {
         return ReservationResponse.OrderList.builder()
                 .order(ids)
-                .build();
-    }
-
-    public static ReservationResponse.DetailParticipantsList toDetailParticipantsList(List<User> users) {
-        List<ReservationResponse.DetailParticipantInfo> participants = users.stream()
-                .map(user -> ReservationResponse.DetailParticipantInfo.builder()
-                        .id(user.getId())
-                        .nickname(user.getNickname())
-                        .build())
-                .collect(Collectors.toList());
-        return ReservationResponse.DetailParticipantsList.builder()
-                .participants(participants)
                 .build();
     }
 }

@@ -41,7 +41,7 @@ public class Reservation extends BaseRDBEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private User creator;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "reservation_participant_ids",
             joinColumns = @JoinColumn(name = "reservation_id")
@@ -64,7 +64,7 @@ public class Reservation extends BaseRDBEntity {
     @Column(nullable = false)
     private int max_participant;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "reservation_order",
             joinColumns = @JoinColumn(name = "reservation_id")
