@@ -1,5 +1,5 @@
 // NicknameBox.tsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { PencilSquareIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 
 interface NicknameBoxProps {
@@ -15,6 +15,7 @@ export default function NicknameBox({
 }: NicknameBoxProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [newNickname, setNewNickname] = useState(nickname);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNewNickname(nickname);
@@ -25,6 +26,14 @@ export default function NicknameBox({
     setIsEditing(false);
   };
 
+  const handleEdit = () => {
+    setIsEditing(true);
+    // 다음 렌더링 후에 포커스
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 0);
+  };
+
   return (
     <div className="bg-black bg-opacity-15 rounded-xl p-6 flex justify-between items-center mb-10 min-h-[100px]">
       <div className="flex flex-col gap-1 justify-center">
@@ -32,9 +41,15 @@ export default function NicknameBox({
           <div className="flex items-center gap-4">
             <label className="text-watermelon font-semibold">닉네임</label>
             <input
+              ref={inputRef}
               type="text"
               value={newNickname}
               onChange={(e) => setNewNickname(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleSave();
+                }
+              }}
               className="border border-my-white rounded-full px-4 py-1 text-center text-my-white bg-transparent"
             />
           </div>
@@ -50,7 +65,7 @@ export default function NicknameBox({
       </div>
 
       <button
-        onClick={isEditing ? handleSave : () => setIsEditing(true)}
+        onClick={isEditing ? handleSave : handleEdit}
         className="text-my-white"
       >
         {isEditing ? (
