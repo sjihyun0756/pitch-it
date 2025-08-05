@@ -67,7 +67,9 @@ export default function ReportModal({
           </button>
         </div>
 
-        <ReportDetail selectedReport={selectedReport} />
+        <div className="pb-8">
+          <ReportDetail selectedReport={selectedReport} />
+        </div>
       </OverlayScrollbarsComponent>
     </div>
   );

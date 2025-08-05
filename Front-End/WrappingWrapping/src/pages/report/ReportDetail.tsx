@@ -43,7 +43,7 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
       </div>
 
       {/* 하단 추가 예상 질문 카드 - 전체 너비 */}
-      <div className="bg-my-black bg-opacity-30 p-8 rounded-xl mt-8 mb-4">
+      <div className="bg-black bg-opacity-30 p-8 rounded-xl mt-8 mb-8">
         <h3 className="font-semibold text-base mb-4">추가 예상 질문</h3>
         <ul className="text-sm space-y-3">
           {data.expectedQuestions.map((question, index) => (

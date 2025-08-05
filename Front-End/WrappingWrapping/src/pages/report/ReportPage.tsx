@@ -5,7 +5,7 @@ import { AuthUtils } from '../../utils/authUtils';
 
 export default function ReportPage() {
   const [isModalOpen, setIsModalOpen] = useState(true);
-  const user = AuthUtils.getUser();
+  const user = AuthUtils.getUserData();
   const nickname = user?.nickname || 'jindoll2';
 
   const handleCloseModal = () => {
