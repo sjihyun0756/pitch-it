@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import UserStoryCard from '../../components/common/UserStoryCard';
 import LandingSectionHeader from '../../components/common/LandingSectionHeader';
-import { landingTexts } from '../../types/LandingTexts';
+import { landingTexts } from '../../types/texts/LandingTexts';
 
 const UserStorySection: FC = () => {
 

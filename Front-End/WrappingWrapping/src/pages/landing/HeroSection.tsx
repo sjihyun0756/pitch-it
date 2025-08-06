@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { landingTexts } from '../../types/LandingTexts';
+import { landingTexts } from '../../types/texts/LandingTexts';
 import FilledButton from '../../components/common/FilledButton';
 
 const HeroSection: FC = () => {
