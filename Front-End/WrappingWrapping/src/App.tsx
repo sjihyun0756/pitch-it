@@ -15,6 +15,7 @@ import SignUp from './pages/login/SignUp';
 import NotFound from './pages/NotFound';
 import NavigationProvider from './components/layout/NavigationProvider';
 import AuthCallback from './pages/login/AuthCallback';
+import PrivateRoute from './components/layout/PrivateRoute';
 
 const App: React.FC = () => {
   return (
@@ -32,15 +33,54 @@ const App: React.FC = () => {
       <BrowserRouter>
         <NavigationProvider>
           <Routes>
+            {/* 공개 페이지 (로그인 불필요) */}
             <Route path="/" element={<LandingPage />} />
-            <Route path="/main" element={<MainPage />} />
-            <Route path="/room/reservation" element={<RoomReservation />} />
-            <Route path="/room/waiting" element={<RoomWaiting />} />
-            <Route path="/room/presentation" element={<RoomPresentation />} />
-            <Route path="/mypage" element={<MyPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+
+            {/* 보호된 페이지 (로그인 필요) */}
+            <Route
+              path="/main"
+              element={
+                <PrivateRoute>
+                  <MainPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/room/reservation"
+              element={
+                <PrivateRoute>
+                  <RoomReservation />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/room/waiting"
+              element={
+                <PrivateRoute>
+                  <RoomWaiting />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/room/presentation"
+              element={
+                <PrivateRoute>
+                  <RoomPresentation />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/mypage"
+              element={
+                <PrivateRoute>
+                  <MyPage />
+                </PrivateRoute>
+              }
+            />
+
             {/* 404 Not Found */}
             <Route path="*" element={<NotFound />} />
           </Routes>

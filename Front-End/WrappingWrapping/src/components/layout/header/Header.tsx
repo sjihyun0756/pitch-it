@@ -5,6 +5,7 @@ import { theme } from '../../../styles/theme';
 import { headerTexts } from '../../../types/texts/HeaderTexts';
 import { useDropdown } from '../../../hooks/useHeaderDropdown';
 import { useNavigate } from 'react-router-dom';
+import { AuthUtils } from '../../../utils/authUtils';
 
 interface HeaderProps {
   nickname: string;
@@ -19,7 +20,18 @@ const Header: FC<HeaderProps> = ({ nickname }) => {
       className={`sticky top-0 left-0 right-0 px-6 py-4 z-50 bg-${theme.myBlack} flex gap-14 justify-between items-center`}
     >
       {/* 로고 이미지 */}
-      <div className="hover:cursor-pointer" onClick={() => navigate('/')}>
+      <div
+        className="hover:cursor-pointer"
+        onClick={() => {
+          if (AuthUtils.isLoggedIn()) {
+            // 로그인 상태인 경우 로고 클릭하면 메인으로
+            navigate('/main');
+          } else {
+            // 비로그인 상태인 경우 로고 클릭하면 랜딩 페이지로
+            navigate('/');
+          }
+        }}
+      >
         <img
           src={headerTexts.logoSrc}
           className="w-20 min-w-20"
