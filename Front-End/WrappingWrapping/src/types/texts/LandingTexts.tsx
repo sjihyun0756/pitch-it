@@ -1,10 +1,10 @@
-import { theme } from '../styles/theme';
-import userImage1 from '../assets/images/userstory_user1.png';
-import userImage2 from '../assets/images/userstory_user2.png';
-import userImage3 from '../assets/images/userstory_user3.png';
-import iconChart from '../assets/images/icon_chart.png';
-import iconFilm from '../assets/images/icon_film.png';
-import iconGraph from '../assets/images/icon_graph.png';
+import { theme } from '../../styles/theme';
+import userImage1 from '../../assets/images/userstory_user1.png';
+import userImage2 from '../../assets/images/userstory_user2.png';
+import userImage3 from '../../assets/images/userstory_user3.png';
+import iconChart from '../../assets/images/icon_chart.png';
+import iconFilm from '../../assets/images/icon_film.png';
+import iconGraph from '../../assets/images/icon_graph.png';
 
 export const landingTexts = {
   heroName: (

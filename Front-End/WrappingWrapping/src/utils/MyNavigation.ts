@@ -21,9 +21,9 @@ class MyNavigation {
   // 메인 페이지로 이동
   public static goToMain(): void {
     if (this.navigate) {
-      this.navigate('/');
+      this.navigate('/main');
     } else {
-      window.location.href = '/';
+      window.location.href = '/main';
     }
   }
 

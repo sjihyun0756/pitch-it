@@ -1,10 +1,13 @@
 import { FC } from 'react';
+import { useNavigate } from 'react-router-dom';
 import LandingSectionHeader from '../../components/common/LandingSectionHeader';
 import FilledButton from '../../components/common/FilledButton';
 import logoImage from '../../assets/images/logo_image.png';
 import logoText from '../../assets/images/logo_text.png';
 
 const CallToActionSection: FC = () => {
+  const navigate = useNavigate();
+
   return (
     <section className="min-h-screen flex flex-col justify-between py-20">
       <div className="bg-black bg-opacity-15 py-32 text-center">
@@ -21,7 +24,7 @@ const CallToActionSection: FC = () => {
         <div className="mt-16">
           <FilledButton
               label="바로 시작하기"
-              onClick={() => alert('바로시작하기 버튼 누름 확인용 : 추후 링크 수정')}
+              onClick={() => navigate('/login')}
               size="px-8 py-4 text-xl font-bold"
             />
         </div>

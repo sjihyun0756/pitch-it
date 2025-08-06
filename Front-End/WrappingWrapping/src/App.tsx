@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
 
+import LandingPage from './pages/landing/LandingPage';
 import MainPage from './pages/main/MainPage';
 import RoomReservation from './pages/room/RoomReservation';
 import RoomWaiting from './pages/room/RoomWaiting';
@@ -31,7 +32,8 @@ const App: React.FC = () => {
       <BrowserRouter>
         <NavigationProvider>
           <Routes>
-            <Route path="/" element={<MainPage />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/main" element={<MainPage />} />
             <Route path="/room/reservation" element={<RoomReservation />} />
             <Route path="/room/waiting" element={<RoomWaiting />} />
             <Route path="/room/presentation" element={<RoomPresentation />} />

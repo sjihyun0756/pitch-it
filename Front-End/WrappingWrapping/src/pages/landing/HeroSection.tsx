@@ -1,9 +1,12 @@
 import { FC } from 'react';
 import { motion } from 'framer-motion';
-import { landingTexts } from '../../types/LandingTexts';
+import { useNavigate } from 'react-router-dom';
+import { landingTexts } from '../../types/texts/LandingTexts';
 import FilledButton from '../../components/common/FilledButton';
 
 const HeroSection: FC = () => {
+  const navigate = useNavigate();
+
   return (
     <div className="min-h-screen flex justify-center pt-24">
       <div className="max-w-6xl w-full flex gap-16">
@@ -27,7 +30,7 @@ const HeroSection: FC = () => {
           
           <FilledButton
             label="지금 연습하러 가기"
-            onClick={() => alert('지금 연습하러 가기 버튼 누름 확인용 : 추후 링크 수정')}
+            onClick={() => navigate('/login')}
             size="px-8 py-4 text-xl font-bold"
           />
         </div>
