@@ -74,14 +74,20 @@ public class ReservationController {
         return ApiResponse.OK;
     }
 
+    @Transactional
     @GetMapping("/upcoming")
     public ApiResponse<List<Reservation>> getUpcomingReservations() {
         return ApiResponse.onSuccess(reservationService.getUpcomingReservations());
     }
 
     @GetMapping("/order/{reservation_id}")
-    public ApiResponse<OrderList> getOrder(@PathVariable Long reservation_id) {
-        return ApiResponse.onSuccess(reservationService.getOrder(reservation_id));
+    public ApiResponse<?> getOrder(@PathVariable Long reservation_id) {
+        try {
+            OrderList order = reservationService.getOrder(reservation_id);
+            return ApiResponse.onSuccess(order);
+        } catch (GeneralException e) {
+            return ApiResponse.onFailure(e.getErrorStatus(), e.getMessage());
+        }
     }
 
     @Transactional
