@@ -4,6 +4,7 @@ import backend.WrappingWrapping.global.jwt.dto.TokenReissueRequest;
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
 import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
+import backend.WrappingWrapping.global.oauth.dto.GoogleResponse.Join;
 import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.global.oauth.service.GoogleOAuthService;
 import backend.WrappingWrapping.response.ApiResponse;
@@ -32,8 +33,8 @@ public class OAuthController {
     }
 
     @PostMapping("/join")
-    public ApiResponse<GoogleResponse.Join> signupFromGoogle(@RequestBody @Valid GoogleRequest.Join request) {
-        GoogleResponse.Join response = googleOAuthService.joinFromGoogle(request);
+    public ApiResponse<Join> signupFromGoogle(@RequestBody @Valid GoogleRequest.Join request) {
+        Join response = googleOAuthService.joinFromGoogle(request);
         return ApiResponse.onSuccess(response);
     }
 

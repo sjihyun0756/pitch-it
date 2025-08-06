@@ -1,12 +1,17 @@
 package backend.WrappingWrapping.domain.reservation.controller;
 
 import backend.WrappingWrapping.domain.member.User;
+import backend.WrappingWrapping.domain.reservation.Reservation;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationRequest;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.DetailInfoList;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.OrderList;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.SimpleParticipantsList;
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -29,7 +34,7 @@ public class ReservationController {
     private final ReservationService reservationService;
 
     @GetMapping
-    public ApiResponse<?> getReservations(
+    public ApiResponse<DetailInfoList> getReservations(
             @RequestParam(required = false) String job,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @PageableDefault(size = 12, sort = "scheduledTime", direction = Sort.Direction.ASC) Pageable pageable
@@ -38,7 +43,7 @@ public class ReservationController {
     }
 
     @GetMapping("/test/{reservation_id}")
-    public ApiResponse<?> test(@PathVariable("reservation_id") Long reservationId) {
+    public ApiResponse<Long> test(@PathVariable("reservation_id") Long reservationId) {
         reservationService.activateReservation(reservationId);
         return ApiResponse.onSuccess(reservationId);
     }
@@ -64,24 +69,25 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservation_id}")
-    public ApiResponse<?> apply(@PathVariable Long reservation_id, @LoginMember User user) {
+    public ApiResponse<Void> apply(@PathVariable Long reservation_id, @LoginMember User user) {
         reservationService.applyToReservation(reservation_id, user.getId());
         return ApiResponse.OK;
     }
 
     @GetMapping("/upcoming")
-    public ApiResponse<?> getUpcomingReservations() {
+    public ApiResponse<List<Reservation>> getUpcomingReservations() {
         return ApiResponse.onSuccess(reservationService.getUpcomingReservations());
     }
 
     @GetMapping("/order/{reservation_id}")
-    public ApiResponse<?> getOrder(@PathVariable Long reservation_id) {
+    public ApiResponse<OrderList> getOrder(@PathVariable Long reservation_id) {
         return ApiResponse.onSuccess(reservationService.getOrder(reservation_id));
     }
 
     @Transactional
     @GetMapping("/{reservation_id}")
-    public ApiResponse<?> getParticipants(@PathVariable Long reservation_id, @LoginMember User user) {
+    public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id,
+                                                               @LoginMember User user) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
     }
 }
