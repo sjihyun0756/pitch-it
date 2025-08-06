@@ -60,7 +60,7 @@ const AuthCallback = () => {
 
         // 로그인 성공
         if (result.isSuccess) {
-          navigate('/');
+          navigate('/main');
           return;
         }
 
