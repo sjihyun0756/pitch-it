@@ -22,7 +22,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findByCreatorId(Long creatorId);
 
-    @Query("SELECT r FROM Reservation r JOIN r.participantIds p WHERE p = :userId")
+    @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds p WHERE p = :userId")
     List<Reservation> findAllByParticipantId(@Param("userId") Long userId);
 
     @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds WHERE r.id = :id")
@@ -32,7 +32,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     Optional<Reservation> findByIdWithOrder(@Param("id") Long id);
 
     @Query("""
-                SELECT r FROM Reservation r
+                SELECT r FROM Reservation r JOIN FETCH r.participantIds
                 WHERE (:job IS NULL OR r.job = :job)
                   AND (:date IS NULL OR FUNCTION('DATE', r.scheduledTime) = :date)
             """)
