@@ -37,11 +37,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/api/v1/users/join",
             "/api/v1/auth/google",
             "/api/v1/auth/google/login",
-            "/api/v1/auth/google/callback"
+            "/api/v1/auth/google/callback",
+            "/api/v1/subject"
     );
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+    protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
         boolean result = EXCLUDE_URL_PATTERN_LIST.stream().anyMatch(path::startsWith);
         log.info("Request path: {}, shouldNotFilter: {}", path, result);  // 추가
@@ -92,7 +93,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } else {
-                log.warn("userId가 null입니다.");
+                log.warn("userId가 null 입니다.");
             }
         } catch (Exception e) {
             log.warn("JWT 토큰 검증 실패: " + e.getMessage()); // 토큰이 유효하지 않으면 무시 (인증되지 않은 상태로 진행)
