@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -78,13 +79,9 @@ public class ReservationController {
         return ApiResponse.onSuccess(reservationService.getOrder(reservation_id));
     }
 
-    @GetMapping("{reservation_id}")
+    @Transactional
+    @GetMapping("/{reservation_id}")
     public ApiResponse<?> getParticipants(@PathVariable Long reservation_id, @LoginMember User user) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
-    }
-
-    @GetMapping("detail/{reservation_id}")
-    public ApiResponse<?> getDetailParticipants(@PathVariable Long reservation_id, @LoginMember User user) {
-        return ApiResponse.onSuccess(reservationService.getDetailParticipants(reservation_id));
     }
 }

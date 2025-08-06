@@ -110,29 +110,17 @@ public class ReservationService {
     }
 
     public ReservationResponse.SimpleParticipantsList getParticipants(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
+        Reservation reservation = reservationRepository.findByIdWithParticipantIds(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
         return ReservationConverter.toSimpleParticipantsList(reservation.getParticipantIds());
     }
 
     public ReservationResponse.OrderList getOrder(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
+        Reservation reservation = reservationRepository.findByIdWithOrder(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
         return ReservationConverter.toOrderList(reservation.getOrder());
-    }
-
-    public ReservationResponse.DetailParticipantsList getDetailParticipants(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
-
-        List<User> userList = new ArrayList<>();
-        for (Long userId : reservation.getParticipantIds()) {
-            userList.add(userRepository.findById(userId)
-                    .orElseThrow(() -> new GeneralException(ErrorStatus.MEMBER_NOT_EXIST)));
-        }
-
-        return ReservationConverter.toDetailParticipantsList(userList);
     }
 
     public ReservationResponse.SimpleInfoList userReservation(Long userId) {
