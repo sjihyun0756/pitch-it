@@ -1,11 +1,11 @@
 package backend.WrappingWrapping.global.subject.service;
 
 import backend.WrappingWrapping.global.openai.OpenAiClient;
+import backend.WrappingWrapping.global.openai.dto.OpenAiRequest.Message;
 import backend.WrappingWrapping.global.subject.dto.SubjectConverter;
 import backend.WrappingWrapping.global.subject.dto.SubjectRequest;
 import backend.WrappingWrapping.global.subject.dto.SubjectResponse;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,9 +18,9 @@ public class SubjectService {
     public SubjectResponse.GenerateResult getSubject(SubjectRequest.Request request) {
         String prompt = buildPrompt(request.getJobCategory());
 
-        List<Map<String, String>> messages = List.of(
-                Map.of("role", "system", "content", "너는 실제 기업의 면접관이다."),
-                Map.of("role", "user", "content", prompt)
+        List<Message> messages = List.of(
+                new Message("system", "너는 실제 기업의 면접관이다."),
+                new Message("user", prompt)
         );
 
         String subject = openAiClient.sendChatRequest(messages, 0.7);
