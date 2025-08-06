@@ -1,9 +1,9 @@
 package backend.WrappingWrapping.global.openai;
 
 import backend.WrappingWrapping.global.openai.dto.OpenAiRequest;
-import backend.WrappingWrapping.global.openai.dto.OpenAiResponse;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -16,7 +16,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OpenAiClient {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
 
     @Value("${openai.api.key}")
     private String apiKey;
@@ -24,34 +25,35 @@ public class OpenAiClient {
     @Value("${openai.api.model}")
     private String model;
 
-    public String sendChatRequest(List<OpenAiRequest.Message> messages, double temperature) {
-        String url = "https://api.openai.com/v1/chat/completions";
+    public String sendChatRequest(String prompt) {
+        String url = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions";
 
         HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(apiKey);
+        headers.set("Authorization", "Bearer " + apiKey);
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        OpenAiRequest.ChatCompletion request = new OpenAiRequest.ChatCompletion(model, messages, temperature);
-        HttpEntity<OpenAiRequest.ChatCompletion> entity = new HttpEntity<>(request, headers);
+        // 객체로 요청 바디 구성
+        OpenAiRequest requestBody = new OpenAiRequest(
+                model,
+                List.of(
+                        new OpenAiRequest.Message("developer", "너는 실제 기업의 면접관이다."),
+                        new OpenAiRequest.Message("user", prompt)
+                )
+        );
 
         try {
-            ResponseEntity<OpenAiResponse.ChatCompletion> response = restTemplate.exchange(
+            String json = objectMapper.writeValueAsString(requestBody);
+            HttpEntity<String> entity = new HttpEntity<>(json, headers);
+
+            ResponseEntity<String> response = restTemplate.exchange(
                     url,
                     HttpMethod.POST,
                     entity,
-                    OpenAiResponse.ChatCompletion.class
+                    String.class
             );
-
-            return response.getBody()
-                    .getChoices()
-                    .get(0)
-                    .getMessage()
-                    .getContent()
-                    .trim();
-
+            return response.getBody();
         } catch (Exception e) {
             throw new GeneralException(ErrorStatus.INTERNAL_SERVER_ERROR, "OpenAI API 호출 실패", e);
         }
     }
-
 }
