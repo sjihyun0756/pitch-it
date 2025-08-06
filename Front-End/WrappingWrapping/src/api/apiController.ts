@@ -84,10 +84,6 @@ apiController.interceptors.response.use(
         navigationService.goToLogin();
         return Promise.reject(reissueError);
       }
-    } else if (status === 403) {
-      // 토큰 없이 main 진입
-      navigationService.goToLogin();
-      return Promise.reject(error.response);
     }
 
     return Promise.reject(error.response);
