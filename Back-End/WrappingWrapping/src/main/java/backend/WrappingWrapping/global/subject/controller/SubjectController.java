@@ -18,7 +18,7 @@ public class SubjectController {
     private final SubjectService subjectService;
 
     @PostMapping
-    public ApiResponse<SubjectResponse.GenerateResult> makeSubject(@RequestBody SubjectRequest.Request request) {
+    public ApiResponse<SubjectResponse.GenerateResult> createSubject(@RequestBody SubjectRequest.Request request) {
         return ApiResponse.onSuccess(subjectService.getSubject(request));
     }
 }
