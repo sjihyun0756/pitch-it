@@ -2,8 +2,11 @@ package backend.WrappingWrapping.domain.member.controller;
 
 import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.dto.UserRequest;
-import backend.WrappingWrapping.domain.member.dto.UserResponse;
+import backend.WrappingWrapping.domain.member.dto.UserResponse.DetailInfoDTO;
+import backend.WrappingWrapping.domain.member.dto.UserResponse.JoinResponse;
+import backend.WrappingWrapping.domain.member.dto.UserResponse.UpdateResponse;
 import backend.WrappingWrapping.domain.member.service.UserService;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.SimpleInfoList;
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
@@ -29,23 +32,23 @@ public class UserController {
     private final ReservationService reservationService;
 
     @GetMapping
-    public ApiResponse<UserResponse.DetailInfoDTO> getMyInfo(@LoginMember User user) {
+    public ApiResponse<DetailInfoDTO> getMyInfo(@LoginMember User user) {
         if (user == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
-        UserResponse.DetailInfoDTO response = userService.getUser(user.getId());
+        DetailInfoDTO response = userService.getUser(user.getId());
         return ApiResponse.onSuccess(response);
     }
 
     @PostMapping("/join")
-    public ApiResponse<UserResponse.JoinResponse> join(@RequestBody @Valid UserRequest.JoinDTO request) {
-        UserResponse.JoinResponse joinResponse = userService.join(request);
+    public ApiResponse<JoinResponse> join(@RequestBody @Valid UserRequest.JoinDTO request) {
+        JoinResponse joinResponse = userService.join(request);
         System.out.println("here\n" + request.getName() + " " + request.getEmail() + " " + request.getNickname());
         return ApiResponse.onSuccess(joinResponse);
     }
 
     @DeleteMapping
-    public ApiResponse<?> deleteUser(@LoginMember User user) {
+    public ApiResponse<Void> deleteUser(@LoginMember User user) {
         if (user == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
@@ -54,18 +57,18 @@ public class UserController {
     }
 
     @PatchMapping
-    public ApiResponse<?> updateUser(
+    public ApiResponse<UpdateResponse> updateUser(
             @LoginMember User user,
             @RequestBody @Valid UserRequest.updateDTO request) {
         if (user == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
-        UserResponse.UpdateResponse updateResponse = userService.updateUser(user.getId(), request);
+        UpdateResponse updateResponse = userService.updateUser(user.getId(), request);
         return ApiResponse.onSuccess(updateResponse);
     }
 
     @GetMapping("/reservations")
-    public ApiResponse<?> getReservations(@LoginMember User user) {
+    public ApiResponse<SimpleInfoList> getReservations(@LoginMember User user) {
         if (user == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
