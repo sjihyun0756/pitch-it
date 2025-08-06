@@ -1,5 +1,7 @@
 package backend.WrappingWrapping.global.subject.dto;
 
+import backend.WrappingWrapping.domain.reservation.JobCategory;
+import backend.WrappingWrapping.domain.reservation.ModeType;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,6 +13,8 @@ public abstract class SubjectRequest {
     @AllArgsConstructor
     public static class Request {
         @NotBlank
-        private String jobCategory;
+        private JobCategory jobCategory;
+        @NotBlank
+        private ModeType modeType;
     }
 }
