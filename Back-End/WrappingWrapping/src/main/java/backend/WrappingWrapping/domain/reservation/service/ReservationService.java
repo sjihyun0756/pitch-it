@@ -40,9 +40,11 @@ public class ReservationService {
                 .build();
     }
 
-    public ReservationResponse.DetailInfoList search(String job, LocalDate date, Pageable pageable) {
-        JobCategory jobEnum = (job != null) ? JobCategory.to(job) : null;
-        Page<Reservation> result = reservationRepository.findByJobAndDatePaged(jobEnum, date, pageable);
+    public ReservationResponse.DetailInfoList search(List<String> jobList, LocalDate date, Pageable pageable) {
+        List<JobCategory> jobEnums =
+                (jobList != null && !jobList.isEmpty()) ? jobList.stream().map(JobCategory::to).toList() : null;
+
+        Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, pageable);
 
         return ReservationConverter.toDetailInfoList(result.getContent(), result.getTotalPages());
     }
