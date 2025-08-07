@@ -1,4 +1,5 @@
 // MyPage.tsx
+import { useState, useEffect } from 'react';
 import Header from '../../components/layout/header/Header';
 import NicknameBox from './NickNameBox';
 import ReservationList from './ReservationList';
@@ -6,15 +7,59 @@ import ReportList from './ReportList';
 import WithdrawModal from '../../components/common/WithdrawModal';
 import { AuthUtils } from '../../utils/authUtils';
 import { useNicknameStore } from '../../stores/useNicknameStore';
+import apiController from '../../api/apiController';
+import type { UserInfo } from '../../types/interfaces/mypage';
 
 export default function MyPage() {
-  const user = AuthUtils.getUserData();
-  const { nickname, setNickname } = useNicknameStore();
-  const email = user?.email || 'jindoll2@gmail.com';
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
-  const handleSetNickname = (newNickname: string) => {
-    setNickname(newNickname);
-    // localStorage는 setNickname 내부에서 자동으로 처리됨
+  const { nickname, setNickname } = useNicknameStore();
+  const email = userInfo?.email || '';
+
+  // 사용자 정보 조회
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const response = await apiController({
+          method: 'GET' as const,
+          url: '/users',
+        });
+
+        const userData = response.data.result;
+        setUserInfo(userData);
+        setNickname(userData.nickname);
+      } catch (err) {
+        console.error('사용자 정보 조회 실패:', err);
+        setError('사용자 정보를 불러오는데 실패했습니다.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUserInfo();
+  }, [setNickname]);
+
+  const handleSetNickname = async (newNickname: string) => {
+    try {
+      const response = await apiController({
+        method: 'PATCH' as const,
+        url: '/users',
+        data: { nickname: newNickname },
+      });
+
+      const updatedUser = response.data.result;
+      setUserInfo(updatedUser);
+      setNickname(updatedUser.nickname);
+    } catch (err) {
+      console.error('닉네임 수정 실패:', err);
+      setError('닉네임 수정에 실패했습니다.');
+    }
   };
 
   const handleWithdraw = () => {
@@ -32,6 +77,22 @@ export default function MyPage() {
     setIsWithdrawModalOpen(false);
   };
 
+  if (isLoading) {
+    return (
+      <div className="bg-my-black min-h-screen flex items-center justify-center">
+        <div className="text-my-white">로딩 중...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-my-black min-h-screen flex items-center justify-center">
+        <div className="text-my-white">{error}</div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Header nickname={nickname} />
@@ -43,7 +104,7 @@ export default function MyPage() {
             email={email}
             onWithdraw={handleWithdraw}
           />
-          <div className="flex flex-col md:flex-row gap-8 w-full h-full">
+          <div className="flex flex-col md:flex-row gap-8 w-full h-full mt-8">
             <div className="w-full md:max-w-[300px] flex flex-col h-full">
               <ReservationList />
             </div>
