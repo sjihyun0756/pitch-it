@@ -52,9 +52,15 @@ public enum ErrorStatus {
     /*
     Enums
      */
-
     MODE_TYPE_INVALID_DATA(HttpStatus.BAD_REQUEST, "MODE40001", "올바르지 않은 회의 모드입니다."),
-    JOB_CATEGORY_INVALID_DATA(HttpStatus.BAD_REQUEST, "JOB40001", "올바르지 않은 직업 구분입니다.");
+    JOB_CATEGORY_INVALID_DATA(HttpStatus.BAD_REQUEST, "JOB40001", "올바르지 않은 직업 구분입니다."),
+
+    /*
+    OpenAI
+     */
+    OPENAI_RESPONSE_PARSING_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAI5001", "OpenAI 응답 파싱에 실패했습니다."),
+    OPENAI_EMPTY_RESPONSE(HttpStatus.INTERNAL_SERVER_ERROR, "OPENAI5002", "OpenAI 응답이 비어 있습니다.");
+
     private final HttpStatus httpStatus;
     private final String code;
     private final String message;

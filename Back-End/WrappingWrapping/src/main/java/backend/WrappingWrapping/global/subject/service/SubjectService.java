@@ -7,6 +7,8 @@ import backend.WrappingWrapping.global.openai.dto.OpenAiResponse;
 import backend.WrappingWrapping.global.subject.dto.SubjectConverter;
 import backend.WrappingWrapping.global.subject.dto.SubjectRequest;
 import backend.WrappingWrapping.global.subject.dto.SubjectResponse;
+import backend.WrappingWrapping.response.exception.GeneralException;
+import backend.WrappingWrapping.response.status.ErrorStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,11 +31,11 @@ public class SubjectService {
         try {
             response = objectMapper.readValue(raw, OpenAiResponse.class);
         } catch (Exception e) {
-            throw new RuntimeException("subject 파싱 실패", e);
+            throw new GeneralException(ErrorStatus.OPENAI_RESPONSE_PARSING_FAILED, e);
         }
 
         if (response.getChoices() == null || response.getChoices().isEmpty()) {
-            throw new RuntimeException("OpenAI 응답이 비어 있습니다.");
+            throw new GeneralException(ErrorStatus.OPENAI_EMPTY_RESPONSE);
         }
 
         String subject = response.getChoices().getFirst().getMessage().getContent();
@@ -43,8 +45,6 @@ public class SubjectService {
         return subjectConverter.toResponse(parsed.situation(), parsed.constraints(), parsed.subject());
 
     }
-
-
 
     private ParsedSubject parseSubjectText(String subjectText) {
         String situation, constraints, subject;
@@ -56,7 +56,7 @@ public class SubjectService {
             constraints = parts[2].trim();
             subject = parts[3].trim();
         } else {
-            throw new IllegalArgumentException("응답 포맷이 예상과 다릅니다.");
+            throw new GeneralException(ErrorStatus.BAD_REQUEST, "응답 포맷이 예상과 다릅니다.");
         }
 
         return new ParsedSubject(situation, constraints, subject);
