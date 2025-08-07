@@ -4,6 +4,8 @@ import { theme } from '../../../styles/theme';
 import { headerTexts } from '../../../types/texts/HeaderTexts';
 import HeaderDropdownItem from './HeaderDropdownItem';
 import { useNavigate } from 'react-router-dom';
+import apiController from '../../../api/apiController';
+import { AuthUtils } from '../../../utils/authUtils';
 
 interface HeaderDropdownProps {
   isVisible: boolean;
@@ -11,6 +13,16 @@ interface HeaderDropdownProps {
 
 const HeaderDropdown: FC<HeaderDropdownProps> = ({ isVisible }) => {
   const navigate = useNavigate();
+
+  const logout = async () => {
+    await apiController({
+      method: 'POST' as const,
+      url: '/auth/google/logout',
+    });
+
+    AuthUtils.clearAuth();
+    navigate('/');
+  };
 
   return (
     <AnimatePresence>
@@ -43,7 +55,7 @@ const HeaderDropdown: FC<HeaderDropdownProps> = ({ isVisible }) => {
             <HeaderDropdownItem onClick={() => navigate('/mypage')}>
               <div>{headerTexts.myPage}</div>
             </HeaderDropdownItem>
-            <HeaderDropdownItem onClick={() => alert(headerTexts.logout)}>
+            <HeaderDropdownItem onClick={() => logout()}>
               {headerTexts.logout}
             </HeaderDropdownItem>
           </motion.div>

@@ -7,10 +7,11 @@ import RoomLists from './RoomLists';
 import { useApi } from '../../hooks/useApi';
 import { useNicknameStore } from '../../stores/useNicknameStore';
 import { UserData } from '../../types/interfaces/mainPage';
+import { useEffect } from 'react';
 
 const MainPage = () => {
   // Zustand store 사용
-  const { nickname } = useNicknameStore();
+  const { nickname, setNickname } = useNicknameStore();
 
   // API 호출: 사용자 정보 가져오기
   const config = {
@@ -19,6 +20,13 @@ const MainPage = () => {
   };
 
   const { data: userData } = useApi<UserData>(config);
+
+  // 사용자 정보가 있다면 nickname 설정
+  useEffect(() => {
+    if (userData) {
+      setNickname(userData.nickname);
+    }
+  }, [userData]);
 
   // AuthUtils.setUserData({
   //   email: userData?.email || '',
