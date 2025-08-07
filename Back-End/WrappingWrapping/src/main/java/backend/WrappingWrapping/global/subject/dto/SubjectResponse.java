@@ -11,6 +11,8 @@ public abstract class SubjectResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class GenerateResult {
+        private String situation;
+        private String constraints;
         private String subject;
     }
 }
