@@ -11,8 +11,7 @@ export default {
     
     'hover:bg-watermelon',
     'hover:bg-watermelon-light',
-    
-    'focus:ring-watermelon',
+    'ring-watermelon',
 
     'text-my-light-grey',
     'text-my-black',
