@@ -5,6 +5,7 @@ import FilledButton from '../../components/common/FilledButton';
 import LinedButton from '../../components/common/LinedButton';
 import SelectTime from '../../components/common/SelectTime';
 import Header from '../../components/layout/header/Header';
+import { useNicknameStore } from '../../stores/useNicknameStore';
 import { theme } from '../../styles/theme';
 
 const jobs = [
@@ -27,6 +28,7 @@ const participantOptions = [1, 2, 3, 4, 5];
 const RoomReservation: React.FC = () => {
   const [selectedTime, setSelectedTime] = useState('00:00');
   const navigate = useNavigate();
+  const { nickname } = useNicknameStore();
 
   const handleCreate = () => {
     console.log('회의 만들기', { selectedTime });
@@ -40,7 +42,7 @@ const RoomReservation: React.FC = () => {
 
   return (
     <div className={`min-h-screen bg-${theme.myBlack} text-${theme.myWhite}`}>
-      <Header nickname="jindoll2" />
+      <Header nickname={nickname} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <h1 className="text-2xl sm:text-3xl font-bold mb-6">회의 생성하기</h1>

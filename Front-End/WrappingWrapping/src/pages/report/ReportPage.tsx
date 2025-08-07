@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import Header from '../../components/layout/header/Header';
 import ReportModal from './ReportModal';
-import { AuthUtils } from '../../utils/authUtils';
+import { useNicknameStore } from '../../stores/useNicknameStore';
 
 export default function ReportPage() {
   const [isModalOpen, setIsModalOpen] = useState(true);
-  const user = AuthUtils.getUserData();
-  const nickname = user?.nickname || 'jindoll2';
+  const { nickname } = useNicknameStore();
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
