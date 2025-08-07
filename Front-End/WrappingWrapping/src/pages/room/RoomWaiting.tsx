@@ -1,40 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MicOff, Mic, VideoOff, Video, LogOut } from 'lucide-react';
-import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
-import 'overlayscrollbars/overlayscrollbars.css';
 import { theme } from '../../styles/theme';
+import FilledButton from '../../components/common/FilledButton';
+import { AuthUtils } from '../../utils/authUtils';
+import { useMediaStore } from '../../stores/useMediaStore';
+
 
 const RoomWaiting = () => {
   const navigate = useNavigate();
-  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+
+  const initializeStream = useMediaStore((state) => state.initializeStream);
+  const localStream = useMediaStore((state) => state.localStreamRef.current);
+
   const [videoOn, setVideoOn] = useState(true);
   const [audioOn, setAudioOn] = useState(true);
+
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const myKey = 'user1';
-  const [speakingVolumes, setSpeakingVolumes] = useState<
-    Record<string, number>
-  >({});
+  const [speakingVolumes, setSpeakingVolumes] = useState<Record<string, number>>({});
 
-  const participants = [
-    { id: 'user2', name: '2번 지원자' },
-    { id: 'user3', name: '3번 지원자' },
-    { id: 'user4', name: '4번 지원자' },
-    { id: 'user5', name: '5번 지원자' },
-  ];
+  const user = AuthUtils.getUserData();
+  const myKey = user?.nickname || 'unknown';
+  const nickname = user?.nickname || '사용자';
 
   useEffect(() => {
-    navigator.mediaDevices
-      .getUserMedia({ video: true, audio: true })
-      .then((stream) => {
-        setLocalStream(stream);
+    const setup = async () => {
+      try {
+        const stream = await initializeStream();
         setupVoiceDetection(stream, myKey);
-      })
-      .catch((error) => {
+      } catch (error) {
         console.error('미디어 장치 접근 실패:', error);
-      });
+      }
+    };
+
+    setup();
   }, []);
+
 
   const setupVoiceDetection = (stream: MediaStream, userId: string) => {
     const audioContext = new AudioContext();
@@ -66,7 +68,17 @@ const RoomWaiting = () => {
     return `ring-8 ring-${theme.primary}`;
   };
 
-  const handleExit = () => navigate('/mypage');
+  const handleExit = () => {
+    navigate('/mypage');
+  };
+
+  const handleStart = () => {
+    if (!localStream) {
+      alert('카메라 또는 마이크가 비활성화되어 있습니다.');
+      return;
+    }
+    navigate('/room/test');
+  };
 
   const toggleAudio = () => {
     if (!localStream) return;
@@ -77,6 +89,7 @@ const RoomWaiting = () => {
 
   const toggleVideo = async () => {
     if (!localStream) return;
+
     if (videoOn) {
       localStream.getVideoTracks().forEach((track) => track.stop());
       setVideoOn(false);
@@ -86,13 +99,11 @@ const RoomWaiting = () => {
           video: true,
         });
         const newVideoTrack = newStream.getVideoTracks()[0];
-        const updatedStream = new MediaStream([
-          ...localStream.getAudioTracks(),
-          newVideoTrack,
-        ]);
-        setLocalStream(updatedStream);
-        if (localVideoRef.current)
+        const updatedStream = new MediaStream([...localStream.getAudioTracks(), newVideoTrack]);
+        useMediaStore.getState().localStreamRef.current = updatedStream;
+        if (localVideoRef.current) {
           localVideoRef.current.srcObject = updatedStream;
+        }
         setVideoOn(true);
         setupVoiceDetection(updatedStream, myKey);
       } catch (error) {
@@ -102,9 +113,7 @@ const RoomWaiting = () => {
   };
 
   return (
-    <div
-      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}
-    >
+    <div className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}>
       {/* 타이머 & 종료 버튼 */}
       <div className="flex justify-between items-center mb-8">
         <div
@@ -124,36 +133,11 @@ const RoomWaiting = () => {
       </div>
 
       {/* 전체 레이아웃 */}
-      <div className="flex flex-col lg:flex-row flex-1">
-        {/* 참가자 목록 */}
-        <div className="w-full lg:w-[25%] order-2 lg:order-1 flex justify-center items-center">
-          <OverlayScrollbarsComponent className="w-full overflow-x-auto">
-            <div className="flex flex-row lg:flex-col gap-4 px-1 pb-2 justify-center">
-              {participants.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-col items-center flex-shrink-0"
-                >
-                  <div
-                    className={`border border-${theme.primary} rounded-2xl w-[150px] h-[90px] flex items-center justify-center ${getRingClass(speakingVolumes[p.id])}`}
-                  >
-                    <video
-                      autoPlay
-                      playsInline
-                      className="w-full h-full object-cover rounded-2xl"
-                    />
-                  </div>
-                  <span className="text-xs mt-2">{p.name}</span>
-                </div>
-              ))}
-            </div>
-          </OverlayScrollbarsComponent>
-        </div>
-
-        {/* 본인 비디오 */}
+      <div className="flex flex-col flex-1">
         <div className="flex-1 flex flex-col justify-center order-1">
-          <p className="mb-5 text-xl md:text-2xl font-light text-center">
-            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
+          <p className="mb-5 text-xl font-light text-center">
+            <span className={`text-${theme.primary} font-medium`}>{nickname}</span>{' '}
+            님, <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
             / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
             상태를 점검하세요.
           </p>
@@ -183,23 +167,9 @@ const RoomWaiting = () => {
             )}
           </div>
 
-          {/* 컨트롤 버튼 */}
-          <div className="flex justify-center mt-6 space-x-5 md:space-x-7">
-            <button
-              onClick={toggleAudio}
-              className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
-            >
-              {audioOn ? (
-                <Mic
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
-              ) : (
-                <MicOff
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
-              )}
+          <div className="flex justify-center mt-6 space-x-5">
+            <button onClick={toggleAudio} className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}>
+              {audioOn ? <Mic className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} /> : <MicOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />}
             </button>
             <button
               onClick={toggleVideo}
@@ -217,6 +187,7 @@ const RoomWaiting = () => {
                 />
               )}
             </button>
+            <FilledButton label="회의 참여" onClick={handleStart} size="pl-2 pr-2 pt-2 pb-2" />
           </div>
         </div>
       </div>
