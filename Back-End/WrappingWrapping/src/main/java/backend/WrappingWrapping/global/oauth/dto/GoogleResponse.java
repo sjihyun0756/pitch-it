@@ -14,9 +14,10 @@ public class GoogleResponse {
     }
 
     @Getter
+    @Builder
     @AllArgsConstructor
     public static class Join {
-        private TokenDto tokenDto;
-        private String nickname;
+        private final TokenDto tokenDto;
+        private final String nickname;
     }
 }

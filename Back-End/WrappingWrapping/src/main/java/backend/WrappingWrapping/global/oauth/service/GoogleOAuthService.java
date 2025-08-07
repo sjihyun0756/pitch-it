@@ -117,6 +117,16 @@ public class GoogleOAuthService {
     }
 
     public GoogleResponse.Join joinFromGoogle(GoogleRequest.Join request) {
+        validateDuplicate(request); // 입력값 중복 검사
+        User user = createUser(request); // 유저 객체 생성
+        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId()); // 토큰 발급
+        return GoogleResponse.Join.builder()
+                .tokenDto(tokenDto)
+                .nickname(user.getNickname())
+                .build();
+    }
+
+    private void validateDuplicate(GoogleRequest.Join request) {
         // 이메일 중복 체크
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_EMAIL);
@@ -126,21 +136,15 @@ public class GoogleOAuthService {
         if (userRepository.existsByNickname(request.getNickname())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_NICKNAME);
         }
+    }
 
-        // 유저 생성
+    private User createUser(GoogleRequest.Join request) {
         User user = User.builder()
                 .email(request.getEmail())
                 .name(request.getName())
                 .nickname(request.getNickname())
                 .role(RoleType.ROLE_USER)
                 .build();
-        userRepository.save(user);
-
-        // 토큰 발급
-        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId());
-
-        // 응답 객체 생성 (토큰 + 닉네임)
-        return new GoogleResponse.Join(tokenDto, user.getNickname());
+        return userRepository.save(user);
     }
-
 }
