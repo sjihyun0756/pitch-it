@@ -3,7 +3,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AuthUtils } from '../../utils/authUtils';
-import { AuthContext } from '../../contexts/AuthContext';
+// import { AuthContext } from '../../contexts/AuthContext';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
@@ -11,14 +11,19 @@ interface PrivateRouteProps {
 
 const PrivateRoute = ({ children }: PrivateRouteProps) => {
   const location = useLocation();
-  const token = AuthUtils.getAccessToken();
+  // const token = AuthUtils.getAccessToken();
 
-  if (!token) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
+  
+  return AuthUtils.isLoggedIn() ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/login" state={{ from: location }} replace />
+  // if (!token) {
+  //   return <Navigate to="/login" state={{ from: location }} replace />;
+  // }
 
-  return (
-    <AuthContext.Provider value={{ token }}>{children}</AuthContext.Provider>
+  // return (
+  //   <AuthContext.Provider value={{ token }}>{children}</AuthContext.Provider>
   );
 };
 
