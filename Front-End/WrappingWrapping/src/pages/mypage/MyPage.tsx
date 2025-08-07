@@ -1,21 +1,20 @@
 // MyPage.tsx
-import { useState } from 'react';
 import Header from '../../components/layout/header/Header';
 import NicknameBox from './NickNameBox';
 import ReservationList from './ReservationList';
 import ReportList from './ReportList';
 import WithdrawModal from '../../components/common/WithdrawModal';
 import { AuthUtils } from '../../utils/authUtils';
+import { useNicknameStore } from '../../stores/useNicknameStore';
 
 export default function MyPage() {
   const user = AuthUtils.getUserData();
-  const [nickname, setNickname] = useState(user?.nickname || 'jindoll2');
-  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const { nickname, setNickname } = useNicknameStore();
   const email = user?.email || 'jindoll2@gmail.com';
 
   const handleSetNickname = (newNickname: string) => {
     setNickname(newNickname);
-    // localStorage 업데이트 로직이 필요하다면 여기에 추가
+    // localStorage는 setNickname 내부에서 자동으로 처리됨
   };
 
   const handleWithdraw = () => {

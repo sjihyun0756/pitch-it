@@ -65,11 +65,11 @@ export const reportDataByTopic: Record<string, ReportData> = {
     logic:
       '클라우드 아키텍처를 체계적으로 설계하고 구현하는 능력이 부족합니다. 각 클라우드 서비스의 특징과 사용 사례를 명확히 구분하여 설명하는 연습이 필요합니다.',
     problems:
-      '클라우드 개념을 추상적으로만 설명하고 실제 구현 경험이 부족합니다. 구체적인 아키텍처 설계와 비용 최적화 사례를 바탕으로 한 설명이 필요합니다. fasdfefadfedfasfsadfdddddddddddddd dddasdfefadfdfefadfefefgadfadfefa dfadsfefadfdfefaefefeadfefeadfadfefad assdwdadasdwdasdasdazdadasdasdasdasdasdada  safefadsfdfdads;lfkejighasdlfjeijfa;dlkfjeij',
+      '클라우드 개념을 추상적으로만 설명하고 실제 구현 경험이 부족합니다. 구체적인 아키텍처 설계와 비용 최적화 사례를 바탕으로 한 설명이 필요합니다.',
     starMethod:
       'STAR 기법으로 클라우드 프로젝트 경험을 설명하세요. 어떤 인프라 문제를 해결했는지, 어떤 클라우드 서비스를 선택했는지, 어떻게 구현했는지, 어떤 성과를 얻었는지 구체적으로 설명해보세요.',
     improvements:
-      '클라우드 아키텍처 설계 능력을 기르세요. 비용 최적화와 보안 고려사항을 포함한 실무적 접근을 연습하세요. ㅇ니ㅏ얼댬이ㅏㅗㅁ;ㅣㅇㄴ러댜ㅓㄻ이ㅏㅓㄹ댜ㅓㄻ;ㅣㅇ나러   밍나러ㅑ더;ㅣㅓㅁㅇ널;이라ㅓ댜ㅓ ㅁㅇ;ㅣㄹ댜러홈이ㅏ러댜럼;ㅣㄴ아ㅓ럴;미아 ',
+      '클라우드 아키텍처 설계 능력을 기르세요. 비용 최적화와 보안 고려사항을 포함한 실무적 접근을 연습하세요.',
     expectedQuestions: [
       '클라우드 서비스 선택 기준은 무엇인가요?',
       '비용 최적화는 어떻게 했나요?',

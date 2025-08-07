@@ -9,7 +9,7 @@ import { AuthUtils } from '../../utils/authUtils';
 
 const RoomPresentation = () => {
   const navigate = useNavigate();
-  const name = AuthUtils.getUser()?.name || '사용자';
+  const name = AuthUtils.getUserData()?.name || '사용자';
 
   const participants = [
     { id: 2, name: '2번 지원자' },

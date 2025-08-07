@@ -4,16 +4,19 @@ import HeroSection from './HeroSection';
 import UserStorySection from './UserStorySection';
 import FeatureSection from './FeatureSection';
 import CallToActionSection from './CallToActionSection';
+import { useNicknameStore } from '../../stores/useNicknameStore';
 
 const LandingPage: FC = () => {
+  const { nickname } = useNicknameStore();
+
   return (
     <div>
-      <Header nickname="jindoll2" />
+      <Header nickname={nickname} />
       <div>
         <HeroSection />
-        <UserStorySection/>
-        <FeatureSection/>
-        <CallToActionSection/>
+        <UserStorySection />
+        <FeatureSection />
+        <CallToActionSection />
       </div>
     </div>
   );
