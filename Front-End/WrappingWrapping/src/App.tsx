@@ -57,7 +57,7 @@ const App: React.FC = () => {
               }
             />
             <Route
-              path="/room/waiting/:roomId"
+              path="/waiting/:roomId"
               element={
                 <PrivateRoute>
                   <RoomWaiting2 />

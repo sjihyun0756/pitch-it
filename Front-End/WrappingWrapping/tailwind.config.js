@@ -11,6 +11,7 @@ export default {
     
     'hover:bg-watermelon',
     'hover:bg-watermelon-light',
+
     'ring-watermelon',
 
     'text-my-light-grey',
@@ -21,6 +22,8 @@ export default {
     'border-my-black',
     'border-my-white',
     'border-my-light-grey',
+
+    'focus:ring-watermelon'
   ],
   theme: {
     extend: {
