@@ -8,8 +8,11 @@ export default {
     'bg-my-light-grey',
     'bg-google-neutral',
     'bg-google-dark',
+    
     'hover:bg-watermelon',
     'hover:bg-watermelon-light',
+    
+    'focus:ring-watermelon',
 
     'text-my-light-grey',
     'text-my-black',
