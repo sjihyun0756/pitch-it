@@ -23,7 +23,7 @@ const NotFound: FC = () => {
             <div className={`text-xl my-4 text-${theme.primary}`}>
               {notFoundTexts.title}
             </div>
-            <div className={`font-thin`}>
+            <div className={`font-thin text-center md:text-left`}>
               {notFoundTexts.content.split('\n').map((line, index) => (
                 <p key={index}>{line}</p>
               ))}
