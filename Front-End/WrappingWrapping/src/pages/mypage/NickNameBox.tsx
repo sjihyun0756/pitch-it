@@ -6,12 +6,14 @@ interface NicknameBoxProps {
   nickname: string;
   setNickname: (nickname: string) => void;
   email: string;
+  onWithdraw: () => void;
 }
 
 export default function NicknameBox({
   nickname,
   setNickname,
   email,
+  onWithdraw,
 }: NicknameBoxProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [newNickname, setNewNickname] = useState(nickname);
@@ -64,16 +66,27 @@ export default function NicknameBox({
         )}
       </div>
 
-      <button
-        onClick={isEditing ? handleSave : handleEdit}
-        className="text-my-white"
-      >
-        {isEditing ? (
-          <CheckCircleIcon className="w-6 h-6 text-white" />
-        ) : (
-          <PencilSquareIcon className="w-6 h-6 text-white" />
-        )}
-      </button>
+      <div className="flex items-center gap-4">
+        {/* 탈퇴하기 버튼 */}
+        <button
+          onClick={onWithdraw}
+          className="text-my-white underline text-sm hover:text-watermelon transition-colors"
+        >
+          탈퇴하기
+        </button>
+
+        {/* 닉네임 편집 버튼 */}
+        <button
+          onClick={isEditing ? handleSave : handleEdit}
+          className="text-my-white"
+        >
+          {isEditing ? (
+            <CheckCircleIcon className="w-6 h-6 text-white" />
+          ) : (
+            <PencilSquareIcon className="w-6 h-6 text-white" />
+          )}
+        </button>
+      </div>
     </div>
   );
 }
