@@ -9,11 +9,11 @@ import { RoomAPIService } from '../../services/RoomAPIServices';
 import { VideoGrid } from '../../components/layout/videos/VideoGrid';
 import { LocalVideo } from '../../components/layout/videos/LocalVideo';
 import { RoomHeader } from '../../components/layout/videos/RoomHeader';
-import { LoadingScreen } from '../Loading';
 import { ErrorScreen } from '../Error';
 import { theme } from '../../styles/theme';
 import { useMediaControl } from '../../hooks/useMediaControl';
 import { DebugPanel } from '../../components/DebugPanel';
+import Loading from '../Loading';
 
 interface DecodedToken {
   sub: string;
@@ -203,9 +203,9 @@ const RoomWaiting2: React.FC = () => {
   if (loading || !streamInitialized) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-white">
-        <LoadingScreen />
+        <Loading />
         {!streamInitialized && (
-          <div className="mt-4 text-yellow-400">
+          <div className={`mt-4 text-${theme.primary}`}>
             카메라/마이크 접근 권한을 요청 중입니다...
           </div>
         )}

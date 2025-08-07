@@ -8,6 +8,7 @@ import { useApi } from '../../hooks/useApi';
 import { useNicknameStore } from '../../stores/useNicknameStore';
 import { UserData } from '../../types/interfaces/mainPage';
 import { useEffect } from 'react';
+import Loading from '../Loading';
 
 const MainPage = () => {
   // Zustand store 사용
@@ -19,7 +20,7 @@ const MainPage = () => {
     url: '/users',
   };
 
-  const { data: userData } = useApi<UserData>(config);
+  const { data: userData, loading } = useApi<UserData>(config);
 
   // 사용자 정보가 있다면 nickname 설정
   useEffect(() => {
@@ -33,8 +34,8 @@ const MainPage = () => {
   //   nickname: userData?.nickname || '',
   // });
 
-  // // !TODO: 로딩 페이지 만들기
-  // if (loading) return <div>Loading...</div>;
+  // !TODO: 로딩 페이지 만들기
+  if (loading) return <Loading />;
 
   // // !TODO: 에러 페이지 만들기
   // if (error) return <div>Error: {response?.message}</div>;
