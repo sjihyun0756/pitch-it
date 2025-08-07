@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 // MeetingRepository
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+    @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds p WHERE r.scheduledTime BETWEEN :start AND :end")
     List<Reservation> findByScheduledTimeBetween(LocalDateTime start, LocalDateTime end);
 
     List<Reservation> findByIsActive(boolean isActive);
