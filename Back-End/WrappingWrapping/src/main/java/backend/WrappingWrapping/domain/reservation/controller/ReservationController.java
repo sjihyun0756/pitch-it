@@ -35,11 +35,11 @@ public class ReservationController {
 
     @GetMapping
     public ApiResponse<DetailInfoList> getReservations(
-            @RequestParam(required = false) String job,
+            @RequestParam(required = false) List<String> jobs,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @PageableDefault(size = 12, sort = "scheduledTime", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        return ApiResponse.onSuccess(reservationService.search(job, date, pageable));
+        return ApiResponse.onSuccess(reservationService.search(jobs, date, pageable));
     }
 
     @GetMapping("/test/{reservation_id}")
