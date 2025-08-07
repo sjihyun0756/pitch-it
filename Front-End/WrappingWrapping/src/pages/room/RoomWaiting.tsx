@@ -13,7 +13,9 @@ const RoomWaiting = () => {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const myKey = 'user1';
-  const [speakingVolumes, setSpeakingVolumes] = useState<Record<string, number>>({});
+  const [speakingVolumes, setSpeakingVolumes] = useState<
+    Record<string, number>
+  >({});
 
   const participants = [
     { id: 'user2', name: '2번 지원자' },
@@ -23,12 +25,13 @@ const RoomWaiting = () => {
   ];
 
   useEffect(() => {
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(stream => {
+    navigator.mediaDevices
+      .getUserMedia({ video: true, audio: true })
+      .then((stream) => {
         setLocalStream(stream);
         setupVoiceDetection(stream, myKey);
       })
-      .catch(error => {
+      .catch((error) => {
         console.error('미디어 장치 접근 실패:', error);
       });
   }, []);
@@ -44,7 +47,7 @@ const RoomWaiting = () => {
     const detect = () => {
       analyser.getByteFrequencyData(buffer);
       const avg = buffer.reduce((a, b) => a + b, 0) / buffer.length;
-      setSpeakingVolumes(prev => ({ ...prev, [userId]: avg }));
+      setSpeakingVolumes((prev) => ({ ...prev, [userId]: avg }));
       requestAnimationFrame(detect);
     };
     detect();
@@ -75,15 +78,21 @@ const RoomWaiting = () => {
   const toggleVideo = async () => {
     if (!localStream) return;
     if (videoOn) {
-      localStream.getVideoTracks().forEach(track => track.stop());
+      localStream.getVideoTracks().forEach((track) => track.stop());
       setVideoOn(false);
     } else {
       try {
-        const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+        });
         const newVideoTrack = newStream.getVideoTracks()[0];
-        const updatedStream = new MediaStream([...localStream.getAudioTracks(), newVideoTrack]);
+        const updatedStream = new MediaStream([
+          ...localStream.getAudioTracks(),
+          newVideoTrack,
+        ]);
         setLocalStream(updatedStream);
-        if (localVideoRef.current) localVideoRef.current.srcObject = updatedStream;
+        if (localVideoRef.current)
+          localVideoRef.current.srcObject = updatedStream;
         setVideoOn(true);
         setupVoiceDetection(updatedStream, myKey);
       } catch (error) {
@@ -93,14 +102,24 @@ const RoomWaiting = () => {
   };
 
   return (
-    <div className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}>
+    <div
+      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}
+    >
       {/* 타이머 & 종료 버튼 */}
       <div className="flex justify-between items-center mb-8">
-        <div className={`fixed left-5 top-5 bg-${theme.primary} text-${theme.myBlack} font-bold px-4 py-1 rounded-full text-xl`}>
+        <div
+          className={`fixed left-5 top-5 bg-${theme.primary} text-${theme.myBlack} font-bold px-4 py-1 rounded-full text-xl`}
+        >
           04:42
         </div>
-        <button className={`fixed right-5 top-5 bg-${theme.primary} p-3 rounded-full hover:scale-110 transition`} onClick={handleExit}>
-          <LogOut className={`text-${theme.myBlack} w-6 h-6`} strokeWidth={2.5} />
+        <button
+          className={`fixed right-5 top-5 bg-${theme.primary} p-3 rounded-full hover:scale-110 transition`}
+          onClick={handleExit}
+        >
+          <LogOut
+            className={`text-${theme.myBlack} w-6 h-6`}
+            strokeWidth={2.5}
+          />
         </button>
       </div>
 
@@ -110,10 +129,19 @@ const RoomWaiting = () => {
         <div className="w-full lg:w-[25%] order-2 lg:order-1 flex justify-center items-center">
           <OverlayScrollbarsComponent className="w-full overflow-x-auto">
             <div className="flex flex-row lg:flex-col gap-4 px-1 pb-2 justify-center">
-              {participants.map(p => (
-                <div key={p.id} className="flex flex-col items-center flex-shrink-0">
-                  <div className={`border border-${theme.primary} rounded-2xl w-[150px] h-[90px] flex items-center justify-center ${getRingClass(speakingVolumes[p.id])}`}>
-                    <video autoPlay playsInline className="w-full h-full object-cover rounded-2xl" />
+              {participants.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex flex-col items-center flex-shrink-0"
+                >
+                  <div
+                    className={`border border-${theme.primary} rounded-2xl w-[150px] h-[90px] flex items-center justify-center ${getRingClass(speakingVolumes[p.id])}`}
+                  >
+                    <video
+                      autoPlay
+                      playsInline
+                      className="w-full h-full object-cover rounded-2xl"
+                    />
                   </div>
                   <span className="text-xs mt-2">{p.name}</span>
                 </div>
@@ -125,14 +153,26 @@ const RoomWaiting = () => {
         {/* 본인 비디오 */}
         <div className="flex-1 flex flex-col justify-center order-1">
           <p className="mb-5 text-xl md:text-2xl font-light text-center">
-            <span className={`text-${theme.primary} font-medium`}>카메라</span> / <span className={`text-${theme.primary} font-medium`}>음성</span> 상태를 점검하세요.
+            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
+            / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
+            상태를 점검하세요.
           </p>
 
-          <div className={`w-full max-w-[800px] aspect-video border border-${theme.primary} rounded-3xl relative mx-auto ${getRingClass(speakingVolumes[myKey])}`}>
+          <div
+            className={`w-full max-w-[800px] aspect-video border border-${theme.primary} rounded-3xl relative mx-auto ${getRingClass(speakingVolumes[myKey])}`}
+          >
             {videoOn && localStream ? (
-              <video ref={localVideoRef} autoPlay playsInline muted className="w-full h-full object-cover rounded-3xl" />
+              <video
+                ref={localVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover rounded-3xl"
+              />
             ) : (
-              <div className={`text-${theme.primary} bg-${theme.myBlack} w-full h-full flex items-center justify-center rounded-3xl text-xl font-semibold`}>
+              <div
+                className={`text-${theme.primary} bg-${theme.myBlack} w-full h-full flex items-center justify-center rounded-3xl text-xl font-semibold`}
+              >
                 카메라 꺼짐
               </div>
             )}
@@ -145,11 +185,37 @@ const RoomWaiting = () => {
 
           {/* 컨트롤 버튼 */}
           <div className="flex justify-center mt-6 space-x-5 md:space-x-7">
-            <button onClick={toggleAudio} className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}>
-              {audioOn ? <Mic className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} /> : <MicOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />}
+            <button
+              onClick={toggleAudio}
+              className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
+            >
+              {audioOn ? (
+                <Mic
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              ) : (
+                <MicOff
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              )}
             </button>
-            <button onClick={toggleVideo} className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}>
-              {videoOn ? <Video className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} /> : <VideoOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />}
+            <button
+              onClick={toggleVideo}
+              className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
+            >
+              {videoOn ? (
+                <Video
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              ) : (
+                <VideoOff
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              )}
             </button>
           </div>
         </div>
