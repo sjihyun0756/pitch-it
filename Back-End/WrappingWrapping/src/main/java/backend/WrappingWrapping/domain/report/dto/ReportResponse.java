@@ -30,7 +30,6 @@ public abstract class ReportResponse {
         private String nickname;
         private String content;
         private LocalDateTime createdAt;
-//        private LocalDateTime updatedAt;
     }
 
     @Builder
