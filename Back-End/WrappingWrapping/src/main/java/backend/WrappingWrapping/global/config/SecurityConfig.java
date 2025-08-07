@@ -27,7 +27,8 @@ public class SecurityConfig {
                                 "/login/**", "/css/**", "/js/**",
                                 "/api/v1/users/join",
                                 "/ws/**",
-                                "/api/v1/auth/google/**").permitAll()
+                                "/api/v1/auth/google/**",
+                                "/api/v1/subject").permitAll()
                         /*
                         swagger
                          */

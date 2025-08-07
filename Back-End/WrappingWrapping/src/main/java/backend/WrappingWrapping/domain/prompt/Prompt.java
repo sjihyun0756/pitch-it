@@ -17,12 +17,12 @@ public class Prompt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-
     @Getter
     @Column(nullable = false)
     @Enumerated(STRING)
     private ModeType modeType;
 
+    @Getter
     @Column(nullable = false, length = 2000)
     private String promptText;
 }
