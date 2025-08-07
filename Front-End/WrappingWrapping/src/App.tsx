@@ -8,7 +8,7 @@ import LandingPage from './pages/landing/LandingPage';
 import MainPage from './pages/main/MainPage';
 import RoomReservation from './pages/room/RoomReservation';
 import RoomWaiting2 from './pages/room/RoomWaiting2';
-import RoomPresentation from './pages/room/RoomPresentation';
+import RoomWaiting from './pages/room/RoomWaiting';
 import MyPage from './pages/mypage/MyPage';
 import Login from './pages/login/Login';
 import SignUp from './pages/login/SignUp';
@@ -65,10 +65,10 @@ const App: React.FC = () => {
               }
             />
             <Route
-              path="/room/presentation"
+              path="/room/waiting"
               element={
                 <PrivateRoute>
-                  <RoomPresentation />
+                  <RoomWaiting />
                 </PrivateRoute>
               }
             />
