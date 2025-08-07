@@ -49,7 +49,7 @@ def initialize_services():
 
 
 # ===== STT 관련 API =====
-@router.get("/api/v1/stt/test", response_model=STTStatus)
+@router.get("/stt/stt/test", response_model=STTStatus)
 async def stt_status_check():
     """STT 서비스 상태 확인"""
     if not stt_service:
@@ -58,7 +58,7 @@ async def stt_status_check():
     return stt_service.get_status()
 
 
-@router.post("/api/v1/stt/transcribe", response_model=STTResponse)
+@router.post("/stt/transcribe", response_model=STTResponse)
 async def transcribe_audio_only(audio: UploadFile = File(...)):
     """음성 파일을 텍스트로 변환 (STT 단독 기능)"""
     if not stt_service:
@@ -72,7 +72,7 @@ async def transcribe_audio_only(audio: UploadFile = File(...)):
 
 
 # ===== 리포트 관련 API =====
-@router.post("/api/v1/report/generate", response_model=ReportData)
+@router.post("/stt/report/generate", response_model=ReportData)
 async def generate_report_only(request: ReportRequest):
     """텍스트를 리포트로 변환 (리포트 단독 기능)"""
     if not report_service:
@@ -99,7 +99,7 @@ async def generate_report_only(request: ReportRequest):
 
 
 # ===== 통합 API (핵심 기능) =====
-@router.post("/api/v1/process-interview", response_model=ReportData)
+@router.post("/stt/process-interview", response_model=ReportData)
 async def process_interview_audio(
     audio: UploadFile = File(..., description="면접 음성 파일"),
     user_id: int = Form(..., description="지원자 사용자 ID"),
