@@ -42,6 +42,7 @@ public enum ErrorStatus {
     RESERVATION_NOT_FOUND(HttpStatus.BAD_REQUEST, "RESERVATION403", "회의를 찾지 못하였습니다."),
     OPPOSITE_NOT_FOUND(HttpStatus.BAD_REQUEST, "MEETING4001", "상대방을 찾지 못하였습니다."),
     NOT_RESERVATION_CREATOR(HttpStatus.BAD_REQUEST, "MEETING4005", "작성자만 삭제할 수 있습니다."),
+    ORDER_NOT_DEFINE(HttpStatus.BAD_REQUEST, "MEETING4006", "아직 순서가 정해지지 않았습니다."),
 
     /*
     mail

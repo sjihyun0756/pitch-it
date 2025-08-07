@@ -118,7 +118,7 @@ public class ReservationService {
 
     public ReservationResponse.OrderList getOrder(Long reservationId) {
         Reservation reservation = reservationRepository.findByIdWithOrder(reservationId)
-                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+                .orElseThrow(() -> new GeneralException(ErrorStatus.ORDER_NOT_DEFINE));
 
         return ReservationConverter.toOrderList(reservation.getOrder());
     }
