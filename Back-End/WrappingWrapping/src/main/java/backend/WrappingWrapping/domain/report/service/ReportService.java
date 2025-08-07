@@ -1,6 +1,5 @@
 package backend.WrappingWrapping.domain.report.service;
 
-
 import backend.WrappingWrapping.domain.report.Report;
 import backend.WrappingWrapping.domain.report.dto.ReportConverter;
 import backend.WrappingWrapping.domain.report.dto.ReportResponse;
@@ -13,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -21,31 +21,35 @@ public class ReportService {
     private final ReportRepository repository;
     private final ReportConverter reportConverter;
 
-    @Transactional
+
+    @Transactional(readOnly = true)
     public ReportResponse.DetailListResponse getReportList(Long userId, Pageable pageable) {
         Page<Report> reportPage = repository.findByUserId(userId, pageable);
         return reportConverter.toListResponse(reportPage.getContent(), reportPage.getTotalPages());
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public ReportResponse.DetailInfoDTO getReportDetail(Long id, Long userId){
+
         Report report = repository.findById(id)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.REPORT_NOT_FOUND));
 
-        if (!report.getUser().getId().equals(userId)) {
+        if (!Objects.equals(report.getUser().getId(), userId)) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
+
         return reportConverter.toDetailResponse(report);
     }
 
     @Transactional
     public void delete(Long id, Long userId){
+
         Report report = repository.findById(id)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.REPORT_NOT_FOUND));
 
-        if (!report.getUser().getId().equals(userId)) {
+        if (!Objects.equals(report.getUser().getId(), userId)) {
             throw new GeneralException(ErrorStatus.FORBIDDEN);
         }
-        repository.deleteById(id);
+        repository.delete(report);
     }
 }
