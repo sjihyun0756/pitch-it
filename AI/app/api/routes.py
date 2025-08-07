@@ -49,7 +49,7 @@ def initialize_services():
 
 
 # ===== STT 관련 API =====
-@router.get("/stt/stt/test", response_model=STTStatus)
+@router.get("/stt/test", response_model=STTStatus)
 async def stt_status_check():
     """STT 서비스 상태 확인"""
     if not stt_service:
