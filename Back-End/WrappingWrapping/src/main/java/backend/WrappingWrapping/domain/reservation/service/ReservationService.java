@@ -145,5 +145,17 @@ public class ReservationService {
         }
     }
 
+    @Transactional
+    public void cancelParticipation(Long reservationId, Long userId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
+        List<Long> participantIds = reservation.getParticipantIds();
+        if (!participantIds.contains(userId)) {
+            throw new GeneralException(ErrorStatus.NOT_PARTICIPATING);
+        }
+
+        participantIds.remove(userId);
+        reservation.setParticipantIds(participantIds);
+    }
 }

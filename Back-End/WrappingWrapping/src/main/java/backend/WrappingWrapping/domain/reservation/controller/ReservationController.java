@@ -58,7 +58,7 @@ public class ReservationController {
         }
     }
 
-    @DeleteMapping("/delete/{reservation_id}")
+    @DeleteMapping("/{reservation_id}")
     public ApiResponse<?> delete(@PathVariable("reservation_id") Long reservation_id, @LoginMember User user) {
         try {
             reservationService.delete(reservation_id, user.getId());
@@ -95,5 +95,13 @@ public class ReservationController {
     public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id,
                                                                @LoginMember User user) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
+    }
+
+    @DeleteMapping("/cancel/{reservationId}")
+    public ApiResponse<?> cancelParticipation(@PathVariable Long reservationId,
+                                              @LoginMember User user) {
+        Long userId = user.getId();
+        reservationService.cancelParticipation(reservationId, userId);
+        return ApiResponse.OK;
     }
 }
