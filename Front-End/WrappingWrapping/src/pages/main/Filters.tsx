@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { filterTexts } from '../../types/texts/MainTexts';
 import { theme } from '../../styles/theme';
 import Checkbox from '../../components/common/Checkbox';
@@ -11,18 +10,18 @@ const Filters = () => {
 
   // 직무
   const jobs = [
-    '경영·사무',
-    '마케팅·광고·홍보',
-    '무역·유통',
-    'IT·인터넷',
-    '생산·제조',
-    '연구개발·설계',
-    '건설',
-    '영업·고객상담',
-    '금융',
-    '미디어',
-    '디자인',
-    '전문·특수직',
+    { label: '경영·사무', value: 'MANAGEMENT' },
+    { label: '마케팅·광고·홍보', value: 'MARKETING' },
+    { label: '무역·유통', value: 'TRADE' },
+    { label: 'IT·인터넷', value: 'DEVELOPER' },
+    { label: '생산·제조', value: 'MANUFACTURING' },
+    { label: '연구개발·설계', value: 'RESEARCH' },
+    { label: '건설', value: 'CONSTRUCTION' },
+    { label: '영업·고객상담', value: 'SALES' },
+    { label: '금융', value: 'FINANCE' },
+    { label: '미디어', value: 'MEDIA' },
+    { label: '디자인', value: 'DESIGN' },
+    { label: '전문·특수직', value: 'SPECIALIST' },
   ];
 
   return (
@@ -39,12 +38,12 @@ const Filters = () => {
         <div className="items-center my-2 px-3 py-2 grid grid-cols-2 gap-4">
           {jobs.map((job) => (
             <Checkbox
-              key={job}
-              label={job}
-              checked={isJobSelected(job)}
+              key={job.value}
+              label={job.label}
+              checked={isJobSelected(job.value)}
               onChange={(checked) => {
-                toggleJob(job);
-                console.log(`${job} checked: ${checked}`);
+                toggleJob(job.value);
+                console.log(`${job.label} checked: ${checked}`);
               }}
             />
           ))}

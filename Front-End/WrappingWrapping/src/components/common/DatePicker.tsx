@@ -20,7 +20,13 @@ const DatePicker = ({ parent }: DatePickerProps) => {
   useEffect(() => {
     if (parent === 'filters') {
       if (selectedDate) {
-        const formattedDate = selectedDate.toISOString().split('T')[0];
+        // 타임존 문제 해결: 로컬 시간 기준으로 날짜 포맷팅
+        const year = selectedDate.getFullYear();
+        const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+        const day = String(selectedDate.getDate()).padStart(2, '0');
+        const formattedDate = `${year}-${month}-${day}`;
+
+        console.log('선택된 날짜:', formattedDate);
         useFilterStore.getState().setSelectedDate(formattedDate);
       } else {
         useFilterStore.getState().clearSelectedDate();
