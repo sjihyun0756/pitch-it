@@ -36,10 +36,32 @@ public class SubjectService {
             throw new RuntimeException("OpenAI 응답이 비어 있습니다.");
         }
 
-        String subject = response.getChoices().get(0).getMessage().getContent();
+        String subject = response.getChoices().getFirst().getMessage().getContent();
 
-        return subjectConverter.toResponse(subject);
+        ParsedSubject parsed = parseSubjectText(subject);
+
+        return subjectConverter.toResponse(parsed.situation(), parsed.constraints(), parsed.subject());
 
     }
+
+
+
+    private ParsedSubject parseSubjectText(String subjectText) {
+        String situation, constraints, subject;
+
+        String[] parts = subjectText.split("\\[.*?]");
+
+        if (parts.length >= 4) {
+            situation = parts[1].trim();
+            constraints = parts[2].trim();
+            subject = parts[3].trim();
+        } else {
+            throw new IllegalArgumentException("응답 포맷이 예상과 다릅니다.");
+        }
+
+        return new ParsedSubject(situation, constraints, subject);
+    }
+
+    private record ParsedSubject(String situation, String constraints, String subject) {}
 
 }
