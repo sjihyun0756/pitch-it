@@ -1,10 +1,12 @@
 package backend.WrappingWrapping.domain.report.dto;
 
 
+import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.report.Report;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Component
@@ -13,7 +15,11 @@ public class ReportConverter {
         List<ReportResponse.DetailListDTO> reportDTOs = reports.stream()
                 .map(report -> ReportResponse.DetailListDTO.builder()
                         .id(report.getId())
-                        .nickname(report.getUser().getNickname())
+                        .nickname(
+                                Optional.ofNullable(report.getUser())
+                                        .map(User::getNickname)
+                                        .orElse("닉네임 없음")
+                        )
                         .content(report.getContent())
                         .createdAt(report.getCreatedAt())
                         .build())
@@ -25,13 +31,17 @@ public class ReportConverter {
                 .build();
     }
 
+
     public ReportResponse.DetailInfoDTO toDetailResponse(Report report) {
         return ReportResponse.DetailInfoDTO.builder()
                 .id(report.getId())
-                .nickname(report.getUser().getNickname())
+                .nickname(
+                        Optional.ofNullable(report.getUser())
+                                .map(User::getNickname)
+                                .orElse("닉네임 없음")
+                )
                 .content(report.getContent())
                 .createdAt(report.getCreatedAt())
-//                .updatedAt(report.getUpdatedAt())
                 .build();
     }
 }
