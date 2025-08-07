@@ -38,11 +38,12 @@ public enum ErrorStatus {
     Reservation
      */
     RESERVATION_LIMITED(HttpStatus.BAD_REQUEST, "RESERVATION4004", "이미 3개의 미팅에 신청을 했습니다."),
-    RESERVATION_TIME_DUPLICATED(HttpStatus.BAD_REQUEST, "RESERVATION4002", "이전에 예약환 미팅과 시간이 겹칩니다"),
+    RESERVATION_TIME_DUPLICATED(HttpStatus.BAD_REQUEST, "RESERVATION4002", "이전에 예약한 미팅과 시간이 겹칩니다"),
     RESERVATION_NOT_FOUND(HttpStatus.BAD_REQUEST, "RESERVATION403", "회의를 찾지 못하였습니다."),
     OPPOSITE_NOT_FOUND(HttpStatus.BAD_REQUEST, "MEETING4001", "상대방을 찾지 못하였습니다."),
     NOT_RESERVATION_CREATOR(HttpStatus.BAD_REQUEST, "MEETING4005", "작성자만 삭제할 수 있습니다."),
     ORDER_NOT_DEFINE(HttpStatus.BAD_REQUEST, "MEETING4006", "아직 순서가 정해지지 않았습니다."),
+    NOT_PARTICIPATING(HttpStatus.BAD_REQUEST, "MEETING4007", "해당 회의에 참가하고 있지 않습니다."),
 
     /*
     mail

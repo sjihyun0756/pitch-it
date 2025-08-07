@@ -4,18 +4,18 @@ import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 
 public enum JobCategory {
-    Management,
-    Marketing,
-    Trade,
-    Developer,
-    Manufacturing,
-    Research,
-    Construction,
-    Sales,
-    Finance,
-    Media,
-    Design,
-    Specialist;
+    MANAGEMENT,
+    MARKETING,
+    TRADE,
+    DEVELOPER,
+    MANUFACTURING,
+    RESEARCH,
+    CONSTRUCTION,
+    SALES,
+    FINANCE,
+    MEDIA,
+    DESIGN,
+    SPECIALIST;
 
     public static JobCategory to(String value) {
         try {
