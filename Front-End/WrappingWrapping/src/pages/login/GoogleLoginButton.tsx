@@ -29,7 +29,9 @@ const GoogleLoginButton: React.FC = () => {
         console.log('Google Login URL:', googleUrl);
 
         // 구글 로그인 페이지로 리다이렉트
-        window.location.href = googleUrl;
+        // 히스토리에 login을 남기지 않고 구글 로그인 페이지로 이동
+        window.location.replace(googleUrl);
+
       } else {
         // API 응답은 받았지만 실패
         setError(
