@@ -3,7 +3,6 @@ package backend.WrappingWrapping.domain.member.controller;
 import backend.WrappingWrapping.domain.member.User;
 import backend.WrappingWrapping.domain.member.dto.UserRequest;
 import backend.WrappingWrapping.domain.member.dto.UserResponse.DetailInfoDTO;
-import backend.WrappingWrapping.domain.member.dto.UserResponse.JoinResponse;
 import backend.WrappingWrapping.domain.member.dto.UserResponse.UpdateResponse;
 import backend.WrappingWrapping.domain.member.service.UserService;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.SimpleInfoList;
@@ -18,7 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,13 +36,6 @@ public class UserController {
         }
         DetailInfoDTO response = userService.getUser(user.getId());
         return ApiResponse.onSuccess(response);
-    }
-
-    @PostMapping("/join")
-    public ApiResponse<JoinResponse> join(@RequestBody @Valid UserRequest.JoinDTO request) {
-        JoinResponse joinResponse = userService.join(request);
-        System.out.println("here\n" + request.getName() + " " + request.getEmail() + " " + request.getNickname());
-        return ApiResponse.onSuccess(joinResponse);
     }
 
     @DeleteMapping
