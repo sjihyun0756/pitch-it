@@ -13,6 +13,7 @@ import {
   getSlicedData,
   validatePageNumber,
 } from '../../utils/paginationUtils.ts';
+import { useFilterStore } from '../../stores/useFilterStore.ts';
 
 type RoomData = {
   id: number;
@@ -31,6 +32,7 @@ const RoomLists = () => {
   const [searchParams] = useSearchParams();
   const [rooms, setRooms] = useState<RoomData[]>([]);
   const [currentRooms, setCurrentRooms] = useState<any[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false); // 초기화 상태 추가
 
   const itemsPerPage = 12; // 페이지당 아이템 개수
   const totalItems = rooms.length; // 총 아이템 개수
@@ -40,32 +42,66 @@ const RoomLists = () => {
   const pageParam = parseInt(searchParams.get('page') || '1');
   const currentPage = validatePageNumber(pageParam, totalPages);
 
-  // API 응답 받아오기
+  const selectedJobs = useFilterStore((state) => state.selectedJobs);
+  const selectedDate = useFilterStore((state) => state.selectedDate);
+
+  // 초기 API 응답 받아오기
   useEffect(() => {
     const fetchRooms = async () => {
       try {
-        const response = await apiController.get('/reservations');
+        const response = await apiController({
+          method: 'GET' as const,
+          url: '/reservations',
+        });
         const data: RoomData[] = response.data.result.detailInfoList;
 
         setRooms(data);
+        setIsInitialized(true); // 초기화 완료 표시
       } catch (error) {
         console.error('방 리스트 조회 실패:', error);
+        setIsInitialized(true); // 에러가 나도 초기화는 완료
       }
     };
 
     fetchRooms();
   }, []);
 
-  
   useEffect(() => {
-    const pagedRooms = getSlicedData(
-      rooms,
-      currentPage,
-      itemsPerPage,
-    );
+    const pagedRooms = getSlicedData(rooms, currentPage, itemsPerPage);
     setCurrentRooms(pagedRooms);
   }, [rooms, currentPage]);
 
+  // 필터 값이 변경될 때마다 자동으로 API 호출 (초기화 후에만)
+  useEffect(() => {
+    // 초기화가 완료된 후에만 필터 API 호출
+    if (!isInitialized) return;
+
+    const filters = {
+      jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
+      date: selectedDate ? selectedDate : undefined,
+    };
+
+    const fetchFilteredRooms = async () => {
+      try {
+        const response = await apiController({
+          method: 'GET' as const,
+          url: '/reservations',
+          params: {
+            jobs: filters.jobs,
+            date: filters.date,
+          },
+        });
+
+        const data: RoomData[] = response.data.result.detailInfoList;
+        setRooms(data);
+      } catch (error) {
+        console.error('필터링 조회 실패:', error);
+      }
+    };
+
+    console.log('필터 변경 감지:', filters);
+    fetchFilteredRooms();
+  }, [selectedJobs, selectedDate, isInitialized]); // isInitialized 의존성 추가
 
   return (
     <div className={`flex flex-col justify-between h-full`}>

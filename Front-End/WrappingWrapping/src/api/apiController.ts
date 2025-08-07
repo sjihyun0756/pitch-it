@@ -85,9 +85,9 @@ apiController.interceptors.response.use(
         return Promise.reject(reissueError);
       }
     } else if (status === 403) {
-      // 비로그인
-      AuthUtils.clearAuth();
+      // 토큰 없이 main 진입
       navigationService.goToLogin();
+      return Promise.reject(error.response);
     }
 
     return Promise.reject(error.response);

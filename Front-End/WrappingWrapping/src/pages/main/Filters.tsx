@@ -7,11 +7,7 @@ import DatePicker from '../../components/common/DatePicker';
 
 const Filters = () => {
   // Zustand store로 직무 필터 상태 관리
-  const { selectedJobs, toggleJob, isJobSelected } = useFilterStore();
-
-  useEffect(() => {
-    console.log('Selected jobs:', selectedJobs);
-  }, [selectedJobs]);
+  const { toggleJob, isJobSelected } = useFilterStore();
 
   // 직무
   const jobs = [
@@ -32,7 +28,7 @@ const Filters = () => {
   return (
     <div className="flex flex-col items-center w-[350px] md:w-full md:flex-row lg:flex-col lg:w-[350px] gap-4">
       <div className="">
-        <DatePicker />
+        <DatePicker parent="filters" />
       </div>
       <div className="flex flex-col justify-center w-full md:h-full lg:h-auto border border-watermelon rounded-2xl p-4">
         <div
