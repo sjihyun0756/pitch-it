@@ -5,7 +5,6 @@ import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
 import backend.WrappingWrapping.global.oauth.dto.GoogleRequest;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse;
 import backend.WrappingWrapping.global.oauth.dto.GoogleResponse.Join;
-import backend.WrappingWrapping.global.oauth.dto.GoogleUserInfo;
 import backend.WrappingWrapping.global.oauth.service.GoogleOAuthService;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.status.ErrorStatus;
@@ -45,11 +44,6 @@ public class OAuthController {
 
         if (response.getTokenDto() != null) {
             return ApiResponse.onSuccess(response.getTokenDto());
-        }
-
-        GoogleUserInfo userInfo = response.getUserInfo();
-        if (userInfo == null || userInfo.getEmail() == null || userInfo.getName() == null) {
-            return ApiResponse.onFailure(ErrorStatus.GOOGLE_USERINFO_FETCH_FAILED, null);
         }
 
         // 신규 유저인 경우 유저 정보 반환
