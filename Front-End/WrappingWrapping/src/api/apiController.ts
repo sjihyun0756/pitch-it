@@ -84,6 +84,10 @@ apiController.interceptors.response.use(
         navigationService.goToLogin();
         return Promise.reject(reissueError);
       }
+    } else if (status === 403) {
+      // 비로그인
+      AuthUtils.clearAuth();
+      navigationService.goToLogin();
     }
 
     return Promise.reject(error.response);

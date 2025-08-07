@@ -63,12 +63,13 @@ public class ReservationService {
         reservationRepository.save(reservation);
     }
 
+    @Transactional
     public void applyToReservation(Long reservationId, Long userId) {
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
-        reservation.getParticipantIds().add(userId);
 
         List<Reservation> reservations = reservationRepository.findAllByParticipantId(userId);
         reservationValidate(reservations, reservation);
+        reservation.getParticipantIds().add(userId);
 
         reservationRepository.save(reservation);
     }

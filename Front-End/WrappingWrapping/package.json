@@ -12,10 +12,12 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
+    "@stomp/stompjs": "^7.1.1",
     "@types/react-calendar": "^3.9.0",
     "axios": "^1.10.0",
     "classnames": "^2.5.1",
     "framer-motion": "^12.23.9",
+    "jwt-decode": "^4.0.0",
     "lucide-react": "^0.526.0",
     "overlayscrollbars": "^2.11.4",
     "overlayscrollbars-react": "^0.5.6",
