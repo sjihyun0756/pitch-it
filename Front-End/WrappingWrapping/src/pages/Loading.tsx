@@ -1,17 +1,43 @@
-// src/pages/Loading.tsx
+// src\pages\Loading.tsx
 
-import React from 'react';
-import { theme } from '../styles/theme';
+// import { useState, useEffect } from 'react';
 
-export const LoadingScreen: React.FC = () => {
+const Loading = () => {
+  // const dots = ['.', '..', '...'];
+  // const [currentIndex, setCurrentIndex] = useState(0);
+
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     setCurrentIndex((prev) => (prev + 1) % dots.length);
+  //   }, 1000);
+
+  //   return () => clearInterval(interval);
+  // }, []);
+
   return (
-    <div
-      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex items-center justify-center`}
-    >
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-4 border-gray-600 border-t-primary rounded-full animate-spin"></div>
-        <div className="text-xl">로딩 중...</div>
+    <div className="flex flex-col h-screen">
+      <div className="flex flex-col items-center justify-center h-full">
+        <div className="flex flex-col items-center sm:items-center sm:flex-row py-12 gap-4 w-full justify-center">
+          {/* <img
+            src={`/src/assets/icons/loadingSpinner.svg`}
+            className="max-w-[200px]"
+            alt="Loading Spinner Icon"
+          ></img> */}
+          <img
+            src="/src/assets/images/logo_peach.png"
+            alt="로고 이미지"
+            className="w-[120px] sm:w-[100px] animate-pulse"
+          ></img>
+          <h1
+            className="flex flex-col items-center sm:items-start justify-center
+            text-3xl font-thin sm:mt-4"
+          >
+            잠시만 기다려주세요
+          </h1>
+        </div>
       </div>
     </div>
   );
 };
+
+export default Loading;

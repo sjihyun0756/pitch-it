@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiController from '../../api/apiController';
 import { AuthUtils } from '../../utils/authUtils';
+import Loading from '../Loading';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -78,7 +79,7 @@ const AuthCallback = () => {
   }, [navigate]); // 사실 한 번만 실행되긴 함
 
   if (loading) {
-    return <div>loading...</div>;
+    return <Loading />;
   }
 
   // 에러 상태일 때
