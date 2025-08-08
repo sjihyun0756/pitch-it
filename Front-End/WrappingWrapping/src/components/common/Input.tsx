@@ -31,13 +31,14 @@ const IconInput: React.FC<IconInputProps> = ({
     <div
       className={`relative flex items-center w-full
         bg-black/20 rounded-full overflow-hidden px-4
+        focus-within:ring-1 focus-within:ring-watermelon
         ${className}
       `}
     >
       {icon && (
         <div
           className={`flex items-center justify-center py-3 bg-transparent opacity-80
-        `}
+            `}
         >
           {icon}
         </div>

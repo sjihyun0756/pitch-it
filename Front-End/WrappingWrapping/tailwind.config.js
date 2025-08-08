@@ -8,7 +8,7 @@ export default {
     'bg-my-light-grey',
     'bg-google-neutral',
     'bg-google-dark',
-    
+
     'hover:bg-watermelon',
     'hover:bg-watermelon-light',
 
@@ -22,8 +22,9 @@ export default {
     'border-my-black',
     'border-my-white',
     'border-my-light-grey',
+    'border-watermelon',
 
-    'focus:ring-watermelon'
+    'focus:ring-watermelon',
   ],
   theme: {
     extend: {
