@@ -9,10 +9,18 @@ import { useNicknameStore } from '../../stores/useNicknameStore';
 import { UserData } from '../../types/interfaces/mainPage';
 import { useEffect } from 'react';
 import Loading from '../Loading';
+import { useFilterStore } from '../../stores/useFilterStore';
 
 const MainPage = () => {
   // Zustand store 사용
   const { nickname, setNickname } = useNicknameStore();
+  const { clearSelectedDate, clearAllJobs } = useFilterStore();
+
+  // 페이지 로드 시 필터 초기화
+  useEffect(() => {
+    clearSelectedDate();
+    clearAllJobs();
+  }, []);
 
   // API 호출: 사용자 정보 가져오기
   const config = {

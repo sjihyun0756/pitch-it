@@ -31,13 +31,13 @@ const RoomReservation: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTime, setSelectedTime] = useState('00:00');
   const [selectedJob, setSelectedJob] = useState('');
-  const [maxParticipants, setMaxParticipants] = useState<number | null>(null);
+  const [maxParticipant, setMaxParticipant] = useState<number | null>(null);
 
   const navigate = useNavigate();
   const { nickname } = useNicknameStore();
 
   const handleCreate = async () => {
-    if (!title || !selectedDate || !selectedJob || !maxParticipants) {
+    if (!title || !selectedDate || !selectedJob || !maxParticipant) {
       alert('모든 항목을 입력해 주세요.');
       return;
     }
@@ -54,11 +54,14 @@ const RoomReservation: React.FC = () => {
       scheduledTime: combinedDate.toISOString(),
       job: selectedJob,
       mode: 'PT',
-      maxParticipants,
+      maxParticipant,
     };
 
     try {
       const res = await apiController.post('/reservations', requestData);
+
+      console.log('최대 참여 인원:', maxParticipant);
+
       if (res.data.isSuccess) {
         navigate('/mypage');
       } else {
@@ -127,8 +130,8 @@ const RoomReservation: React.FC = () => {
             {/* 인원 */}
             <div className="relative w-[400px]">
               <select
-                value={maxParticipants ?? ''}
-                onChange={(e) => setMaxParticipants(Number(e.target.value))}
+                value={maxParticipant ?? ''}
+                onChange={(e) => setMaxParticipant(Number(e.target.value))}
                 className={`pl-5 pr-10 w-full py-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
                             focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base appearance-none`}
               >
