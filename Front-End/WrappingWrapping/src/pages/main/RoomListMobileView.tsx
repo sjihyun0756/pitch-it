@@ -9,6 +9,7 @@ interface RoomListMobileViewProps {
   title: string;
   participants: string;
   inActive: boolean;
+  isParticipanted: boolean;
   onclick?: () => void;
 }
 
@@ -19,6 +20,7 @@ const RoomListMobileView = ({
   title,
   participants,
   inActive,
+  isParticipanted,
   onclick = () => alert('Room clicked'),
 }: RoomListMobileViewProps) => {
   return (
@@ -42,12 +44,16 @@ const RoomListMobileView = ({
           </div>
           <div className={`flex-shrink-0`}>
             {inActive ? (
-              <FilledButton
-                label="예약"
-                onClick={onclick}
-                disabled={false}
-                size="px-3 py-1"
-              />
+              isParticipanted ? (
+                <FilledButton label="참여" disabled={true} size="px-3 py-1" />
+              ) : (
+                <FilledButton
+                  label="예약"
+                  onClick={onclick}
+                  disabled={false}
+                  size="px-3 py-1"
+                />
+              )
             ) : (
               <LinedButton label="예약" disabled={true} size="py-1 px-3" />
             )}

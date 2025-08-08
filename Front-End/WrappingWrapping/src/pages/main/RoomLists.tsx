@@ -16,15 +16,16 @@ import {
 import { useFilterStore } from '../../stores/useFilterStore.ts';
 
 type RoomData = {
+  active: boolean;
+  creatorId: number;
   id: number;
   title: string;
   scheduledTime: string;
-  creatorId: number;
   jobCategory: string;
   modeType: string;
-  active: boolean;
   maxParticipant: number;
   participants: number;
+  _participant: boolean;
 };
 
 const RoomLists = () => {
@@ -72,6 +73,7 @@ const RoomLists = () => {
         const data: RoomData[] = response.data.result.detailInfoList;
 
         console.log('방 리스트 조회 성공:', data);
+
         setRooms(data);
       } catch (error: any) {
         // console.error('방 리스트 조회 실패:', error);
@@ -148,6 +150,7 @@ const RoomLists = () => {
               title={room.title}
               participants={`${room.participants}/${room.maxParticipant}`}
               inActive={room.participants < room.maxParticipant}
+              isParticipanted={room._participant}
               onclick={() => handleEnterRoom(room.id)}
             />
           ))}
@@ -161,8 +164,9 @@ const RoomLists = () => {
             time={formatToKoreanTime(room.scheduledTime)}
             job={room.jobCategory}
             title={room.title}
-            participants={`${room.participant}/${room.maxParticipant}`} // 수정됨
-            inActive={room.participant < room.maxParticipant} // 수정됨
+            participants={`${room.participants}/${room.maxParticipant}`} // 수정됨
+            inActive={room.participants < room.maxParticipant} // 수정됨
+            isParticipanted={room._participant}
             onclick={() => handleEnterRoom(room.id)}
           />
         ))}

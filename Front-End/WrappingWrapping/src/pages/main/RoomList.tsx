@@ -9,6 +9,7 @@ interface RoomListProps {
   title: string;
   participants: string;
   inActive: boolean;
+  isParticipanted: boolean;
   onclick?: () => void;
 }
 
@@ -19,6 +20,7 @@ const RoomList = ({
   title,
   participants,
   inActive,
+  isParticipanted,
   onclick = () => alert('Room clicked'),
 }: RoomListProps) => {
   return (
@@ -35,12 +37,16 @@ const RoomList = ({
         <div className="truncate">{title}</div>
         <div className="text-center">{participants}</div>
         {inActive ? (
-          <FilledButton
-            label="예약"
-            onClick={onclick}
-            disabled={false}
-            size="py-1 text-sm"
-          />
+          isParticipanted ? (
+            <FilledButton label="참여" disabled={true} size="py-1 text-sm" />
+          ) : (
+            <FilledButton
+              label="예약"
+              onClick={onclick}
+              disabled={false}
+              size="py-1 text-sm"
+            />
+          )
         ) : (
           <LinedButton label="예약" disabled={true} size="py-1 px-2 text-sm" />
         )}
