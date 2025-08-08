@@ -18,7 +18,7 @@ public class ReservationResponse {
         LocalDateTime scheduledTime;
         boolean isActive;
         Long creatorId;
-        int participants;
+        List<Long> participants;
         int maxParticipant;
         String jobCategory;
         String modeType;
