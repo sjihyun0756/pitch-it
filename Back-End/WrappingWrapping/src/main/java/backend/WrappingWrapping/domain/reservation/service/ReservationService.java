@@ -40,9 +40,11 @@ public class ReservationService {
                 .build();
     }
 
-    public ReservationResponse.DetailInfoList search(String job, LocalDate date, Pageable pageable) {
-        JobCategory jobEnum = (job != null) ? JobCategory.to(job) : null;
-        Page<Reservation> result = reservationRepository.findByJobAndDatePaged(jobEnum, date, pageable);
+    public ReservationResponse.DetailInfoList search(List<String> jobList, LocalDate date, Pageable pageable) {
+        List<JobCategory> jobEnums =
+                (jobList != null && !jobList.isEmpty()) ? jobList.stream().map(JobCategory::to).toList() : null;
+
+        Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, pageable);
 
         return ReservationConverter.toDetailInfoList(result.getContent(), result.getTotalPages());
     }
@@ -143,5 +145,17 @@ public class ReservationService {
         }
     }
 
+    @Transactional
+    public void cancelParticipation(Long reservationId, Long userId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
+        List<Long> participantIds = reservation.getParticipantIds();
+        if (!participantIds.contains(userId)) {
+            throw new GeneralException(ErrorStatus.NOT_PARTICIPATING);
+        }
+
+        participantIds.remove(userId);
+        reservation.setParticipantIds(participantIds);
+    }
 }

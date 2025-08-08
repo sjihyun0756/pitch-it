@@ -35,11 +35,11 @@ public class ReservationController {
 
     @GetMapping
     public ApiResponse<DetailInfoList> getReservations(
-            @RequestParam(required = false) String job,
+            @RequestParam(required = false) List<String> jobs,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @PageableDefault(size = 12, sort = "scheduledTime", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        return ApiResponse.onSuccess(reservationService.search(job, date, pageable));
+        return ApiResponse.onSuccess(reservationService.search(jobs, date, pageable));
     }
 
     @GetMapping("/test/{reservation_id}")
@@ -58,7 +58,7 @@ public class ReservationController {
         }
     }
 
-    @DeleteMapping("/delete/{reservation_id}")
+    @DeleteMapping("/{reservation_id}")
     public ApiResponse<?> delete(@PathVariable("reservation_id") Long reservation_id, @LoginMember User user) {
         try {
             reservationService.delete(reservation_id, user.getId());
@@ -95,5 +95,13 @@ public class ReservationController {
     public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id,
                                                                @LoginMember User user) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
+    }
+
+    @DeleteMapping("/cancel/{reservationId}")
+    public ApiResponse<?> cancelParticipation(@PathVariable Long reservationId,
+                                              @LoginMember User user) {
+        Long userId = user.getId();
+        reservationService.cancelParticipation(reservationId, userId);
+        return ApiResponse.OK;
     }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import RoomListsHeader from './RoomListsHeader';
 import RoomList from './RoomList';
 import {
@@ -13,6 +13,7 @@ import {
   getSlicedData,
   validatePageNumber,
 } from '../../utils/paginationUtils.ts';
+import { useFilterStore } from '../../stores/useFilterStore.ts';
 
 type RoomData = {
   id: number;
@@ -23,7 +24,7 @@ type RoomData = {
   modeType: string;
   active: boolean;
   maxParticipant: number;
-  participant: number;
+  participants: number;
 };
 
 const RoomLists = () => {
@@ -31,41 +32,91 @@ const RoomLists = () => {
   const [searchParams] = useSearchParams();
   const [rooms, setRooms] = useState<RoomData[]>([]);
   const [currentRooms, setCurrentRooms] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  const itemsPerPage = 12; // 페이지당 아이템 개수
-  const totalItems = rooms.length; // 총 아이템 개수
+  const itemsPerPage = 12;
+  const totalItems = rooms.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
-  // 현재 페이지 번호를 URL 파라미터에서 가져옴(기본값 1)
   const pageParam = parseInt(searchParams.get('page') || '1');
   const currentPage = validatePageNumber(pageParam, totalPages);
 
-  // API 응답 받아오기
-  useEffect(() => {
-    const fetchRooms = async () => {
-      try {
-        const response = await apiController.get('/reservations');
-        const data: RoomData[] = response.data.result.detailInfoList;
+  const selectedJobs = useFilterStore((state) => state.selectedJobs);
+  const selectedDate = useFilterStore((state) => state.selectedDate);
 
+  // API 호출 함수를 하나로 통합
+  const fetchRooms = useCallback(
+    async (filters?: { jobs?: string[]; date?: string }) => {
+      setError(null);
+
+      try {
+        const params: any = {};
+        if (filters?.jobs && filters.jobs.length > 0) {
+          // 배열을 각각 개별 파라미터로 전송하거나 올바른 형태로 변환
+          params.jobs = filters.jobs;
+        }
+        if (filters?.date) {
+          params.date = filters.date;
+        }
+
+        console.log('API 요청 파라미터:', params);
+
+        const response = await apiController({
+          method: 'GET' as const,
+          url: '/reservations',
+          params: Object.keys(params).length > 0 ? params : undefined,
+          // axios가 배열을 올바르게 처리하도록 설정
+          paramsSerializer: {
+            indexes: null, // jobs[]=Research&jobs[]=Sales 형태로 전송
+          },
+        });
+
+        const data: RoomData[] = response.data.result.detailInfoList;
         setRooms(data);
-      } catch (error) {
+      } catch (error: any) {
         console.error('방 리스트 조회 실패:', error);
+        setError('방 리스트를 불러오는데 실패했습니다.');
+
+        console.error('Error details:', {
+          message: error.message,
+          code: error.code,
+          config: error.config,
+        });
       }
+    },
+    [],
+  );
+
+  // 초기 데이터 로드
+  useEffect(() => {
+    fetchRooms();
+  }, [fetchRooms]);
+
+  // 필터 변경 시 데이터 재로드
+  useEffect(() => {
+    const filters = {
+      jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
+      date: selectedDate || undefined,
     };
 
-    fetchRooms();
-  }, []);
+    // 필터가 하나라도 있을 때만 재호출
+    if (filters.jobs || filters.date) {
+      fetchRooms(filters);
+    } else {
+      // 필터가 모두 제거된 경우 전체 데이터 다시 로드
+      fetchRooms();
+    }
+  }, [selectedJobs, selectedDate, fetchRooms]);
 
-  
+  // 페이지네이션 처리
   useEffect(() => {
-    const pagedRooms = getSlicedData(
-      rooms,
-      currentPage,
-      itemsPerPage,
-    );
+    const pagedRooms = getSlicedData(rooms, currentPage, itemsPerPage);
     setCurrentRooms(pagedRooms);
   }, [rooms, currentPage]);
 
+  if (error) {
+    return <div>에러: {error}</div>;
+  }
 
   return (
     <div className={`flex flex-col justify-between h-full`}>
@@ -94,19 +145,18 @@ const RoomLists = () => {
             time={formatToKoreanTime(room.scheduledTime)}
             job={room.jobCategory}
             title={room.title}
-            participants={`${room.participants}/${room.maxParticipant}`}
-            inActive={room.participants < room.maxParticipant}
+            participants={`${room.participant}/${room.maxParticipant}`} // 수정됨
+            inActive={room.participant < room.maxParticipant} // 수정됨
             onclick={() => console.log('Room clicked')}
           />
         ))}
       </div>
-      {/* Pagination component */}
       <div className="">
         <Pagination
           totalItems={totalItems}
           itemsPerPage={itemsPerPage}
           currentPage={currentPage}
-          delta={2} // Show 2 pages around current page
+          delta={2}
         />
       </div>
     </div>

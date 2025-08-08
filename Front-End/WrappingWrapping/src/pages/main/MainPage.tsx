@@ -29,16 +29,7 @@ const MainPage = () => {
     }
   }, [userData]);
 
-  // AuthUtils.setUserData({
-  //   email: userData?.email || '',
-  //   nickname: userData?.nickname || '',
-  // });
-
-  // !TODO: 로딩 페이지 만들기
   if (loading) return <Loading />;
-
-  // // !TODO: 에러 페이지 만들기
-  // if (error) return <div>Error: {response?.message}</div>;
 
   return (
     <div>
