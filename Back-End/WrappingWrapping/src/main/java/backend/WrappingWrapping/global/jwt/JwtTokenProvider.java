@@ -1,6 +1,8 @@
 package backend.WrappingWrapping.global.jwt;
 
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
+import backend.WrappingWrapping.response.exception.GeneralException;
+import backend.WrappingWrapping.response.status.ErrorStatus;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -53,7 +55,7 @@ public class JwtTokenProvider {
         String stored = redisTemplate.opsForValue().get("refresh:" + userId);
 
         if (stored == null || !stored.equals(refreshToken)) {
-            throw new IllegalArgumentException("유효하지 않은 리프레시 토큰입니다.");
+            throw new GeneralException(ErrorStatus.INVALID_REFRESHTOKEN);
         }
 
         return generateToken(userId);

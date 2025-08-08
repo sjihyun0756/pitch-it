@@ -72,7 +72,7 @@ public class OAuthController {
         String header = request.getHeader("Authorization");
 
         if (header == null || !header.startsWith("Bearer ")) {
-            return ApiResponse.onFailure(ErrorStatus.INVALID_TOKEN, "Authorization 헤더가 잘못되었습니다.");
+            return ApiResponse.onFailure(ErrorStatus.INVALID_ACCESSTOKEN, "Authorization 헤더가 잘못되었습니다.");
         }
 
         String accessToken = header.replace("Bearer ", "");

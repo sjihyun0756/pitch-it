@@ -67,7 +67,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 3. 블랙리스트에 등록된 토큰인 경우
         if (isTokenBlacklisted(token)) {
-            throw new GeneralException(ErrorStatus.INVALID_TOKEN);
+            throw new GeneralException(ErrorStatus.INVALID_ACCESSTOKEN);
         }
 
         // 4. 토큰 검증 및 인증 정보 설정
