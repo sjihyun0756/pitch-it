@@ -1,11 +1,12 @@
 // src/pages/login/SignUp.tsx
 
-import React from 'react';
 import Input from '../../components/common/Input';
 import FilledButton from '../../components/common/FilledButton';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthUtils } from '../../utils/authUtils';
 import apiController from '../../api/apiController';
+import { useState } from 'react';
+import { theme } from '../../styles/theme';
 
 interface LocationState {
   email: string;
@@ -15,6 +16,9 @@ const SignUp = () => {
   const navigate = useNavigate();
   const location = useLocation(); // navigate를 통해 전달된 상태 가져오기
   const email = (location.state as LocationState)?.email || '';
+
+  // 닉네임 중복
+  const [duplicatedNickname, setDuplicatedNickname] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -54,11 +58,11 @@ const SignUp = () => {
 
       navigate('/');
     } catch (e: any) {
-      // if (e.response && e.response.data) {
-      //   const errorData = e.response.data;
-      //   console.error('Error data:', errorData);
-      //   // TODO: 에러 처리
-      // }
+      console.log('회원가입 실패:', e);
+
+      if (e.data.code === 'MEMBER4003') {
+        setDuplicatedNickname(true);
+      }
     }
   };
 
@@ -75,62 +79,75 @@ const SignUp = () => {
           />
 
           {/* Sign Up Form */}
-          <form onSubmit={handleSubmit} className="w-full flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="w-full flex flex-col">
             {/* 이름 */}
-            <Input
-              icon={
-                <img
-                  src="/src/assets/icons/profile.svg"
-                  alt="Profile Icon"
-                  className="w-[24px]"
-                />
-              }
-              placeholder="이름"
-              className="w-full"
-              name="name"
-              id="name"
-              required
-            />
+            <div className="mb-6">
+              <Input
+                icon={
+                  <img
+                    src="/src/assets/icons/profile.svg"
+                    alt="Profile Icon"
+                    className="w-[24px]"
+                  />
+                }
+                placeholder="이름"
+                className="w-full"
+                name="name"
+                id="name"
+                required
+              />
+            </div>
 
             {/* 닉네임 */}
-            <Input
-              icon={
-                <img
-                  src="/src/assets/icons/profile.svg"
-                  alt="Nickname Icon"
-                  className="w-[24px]"
-                />
-              }
-              placeholder="닉네임"
-              className="w-full"
-              name="nickname"
-              id="nickname"
-              required
-            />
+            <div className="mb-1">
+              <Input
+                icon={
+                  <img
+                    src="/src/assets/icons/profile.svg"
+                    alt="Nickname Icon"
+                    className="w-[24px]"
+                  />
+                }
+                placeholder="닉네임"
+                className={`w-full ${duplicatedNickname ? 'bg-watermelon/20 ring-1 ring-watermelon' : ''}`}
+                name="nickname"
+                id="nickname"
+                required
+              />
+
+              {/* 닉네임 중복 확인 메시지 */}
+              <div
+                className={`mx-2 mt-1 text-${theme.primary} text-sm ${!duplicatedNickname ? 'invisible' : ''}`}
+              >
+                중복된 닉네임입니다.
+              </div>
+            </div>
 
             {/* 이메일 */}
-            <Input
-              icon={
-                <img
-                  src="/src/assets/icons/email.svg"
-                  alt="Email Icon"
-                  className="w-[24px]"
-                />
-              }
-              placeholder="이메일"
-              className="w-full"
-              name="email"
-              id="email"
-              type="email"
-              value={email}
-              readonly
-            />
+            <div className="mb-6">
+              <Input
+                icon={
+                  <img
+                    src="/src/assets/icons/email.svg"
+                    alt="Email Icon"
+                    className="w-[24px]"
+                  />
+                }
+                placeholder="이메일"
+                className="w-full"
+                name="email"
+                id="email"
+                type="email"
+                value={email}
+                readonly
+              />
+            </div>
 
             {/* Submit Button */}
             <FilledButton
               label="회원가입"
               type="submit"
-              size="w-full h-12 px-4 mt-4"
+              size="w-full h-12 px-4 mt-2"
             />
           </form>
         </div>

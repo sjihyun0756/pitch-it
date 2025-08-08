@@ -70,6 +70,8 @@ const RoomLists = () => {
         });
 
         const data: RoomData[] = response.data.result.detailInfoList;
+
+        console.log('방 리스트 조회 성공:', data);
         setRooms(data);
       } catch (error: any) {
         // console.error('방 리스트 조회 실패:', error);
