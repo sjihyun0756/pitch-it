@@ -1,9 +1,18 @@
 // pages/login/Login.tsx (간단해진 버전)
+import { useEffect } from 'react';
+import { AuthUtils } from '../../utils/authUtils';
 import GoogleLoginButton from './GoogleLoginButton';
 import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (AuthUtils.isLoggedIn()) {
+      navigate('/main');
+      return; // 이미 로그인된 경우 메인 페이지로 리다이렉트
+    }
+  }, []);
 
   return (
     <div className={`flex items-center justify-center h-full`}>

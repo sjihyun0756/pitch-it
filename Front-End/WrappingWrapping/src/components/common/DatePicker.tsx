@@ -5,11 +5,11 @@ import { theme } from '../../styles/theme';
 import { useFilterStore } from '../../stores/useFilterStore';
 
 interface DatePickerProps {
-  onSelect: (date: Date) => void;
+  parent?: string;
 }
 
-const DatePicker: React.FC<DatePickerProps> = ({ onSelect }) => {
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+const DatePicker = ({ parent }: DatePickerProps) => {
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   useEffect(() => {
     (window as any).filterStore = useFilterStore;
@@ -56,7 +56,7 @@ const DatePicker: React.FC<DatePickerProps> = ({ onSelect }) => {
     >
       <Calendar
         value={selectedDate}
-        onChange={(date) => handleDateChange(date as Date)}
+        onChange={handleDateChange}
         formatDay={(_, date) => date.getDate().toString()}
         prev2Label={null}
         next2Label={null}

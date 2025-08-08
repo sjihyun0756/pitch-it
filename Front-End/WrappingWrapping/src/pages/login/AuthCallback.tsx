@@ -5,12 +5,15 @@ import { useNavigate } from 'react-router-dom';
 import apiController from '../../api/apiController';
 import { AuthUtils } from '../../utils/authUtils';
 import Loading from '../Loading';
+import { useNicknameStore } from '../../stores/useNicknameStore';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const { setNickname } = useNicknameStore();
 
   useEffect(() => {
     const handleAuthCallback = async () => {
@@ -62,6 +65,26 @@ const AuthCallback = () => {
         // 로그인 성공
         if (result.isSuccess) {
           navigate('/main', { replace: true });
+
+          // 사용자 정보 저장
+          const userResponse = await apiController({
+            method: 'GET',
+            url: '/users',
+          });
+
+          if (
+            userResponse.data.isSuccess &&
+            userResponse.data.result?.nickname
+          ) {
+            setNickname(userResponse.data.result.nickname);
+          } else {
+            console.error(
+              '사용자 정보 가져오기 실패:',
+              userResponse.data.message,
+            );
+          }
+
+          setNickname(userResponse.data.result?.nickname || '');
           return;
         }
 
