@@ -62,6 +62,9 @@ const SignUp = () => {
 
       if (e.data.code === 'MEMBER4003') {
         setDuplicatedNickname(true);
+        setTimeout(() => {
+          setDuplicatedNickname(false);
+        }, 2000);
       }
     }
   };
