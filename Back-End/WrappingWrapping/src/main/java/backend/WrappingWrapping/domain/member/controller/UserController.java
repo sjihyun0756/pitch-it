@@ -9,8 +9,6 @@ import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.Simpl
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
-import backend.WrappingWrapping.response.exception.GeneralException;
-import backend.WrappingWrapping.response.status.ErrorStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,18 +29,12 @@ public class UserController {
 
     @GetMapping
     public ApiResponse<DetailInfoDTO> getMyInfo(@LoginMember User user) {
-        if (user == null) {
-            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
-        }
         DetailInfoDTO response = userService.getUser(user.getId());
         return ApiResponse.onSuccess(response);
     }
 
     @DeleteMapping
     public ApiResponse<Void> deleteUser(@LoginMember User user) {
-        if (user == null) {
-            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
-        }
         userService.delete(user.getId());
         return ApiResponse.OK;
     }
@@ -51,18 +43,12 @@ public class UserController {
     public ApiResponse<UpdateResponse> updateUser(
             @LoginMember User user,
             @RequestBody @Valid UserRequest.updateDTO request) {
-        if (user == null) {
-            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
-        }
         UpdateResponse updateResponse = userService.updateUser(user.getId(), request);
         return ApiResponse.onSuccess(updateResponse);
     }
 
     @GetMapping("/reservations")
     public ApiResponse<SimpleInfoList> getReservations(@LoginMember User user) {
-        if (user == null) {
-            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
-        }
         return ApiResponse.onSuccess(reservationService.userReservation(user.getId()));
     }
 }
