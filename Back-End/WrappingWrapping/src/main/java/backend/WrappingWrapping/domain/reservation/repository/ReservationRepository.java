@@ -16,25 +16,18 @@ import org.springframework.stereotype.Repository;
 // MeetingRepository
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
-    @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds p WHERE r.scheduledTime BETWEEN :start AND :end")
+    @Query("SELECT r FROM Reservation r WHERE r.scheduledTime BETWEEN :start AND :end")
     List<Reservation> findByScheduledTimeBetween(LocalDateTime start, LocalDateTime end);
 
     List<Reservation> findByIsActive(boolean isActive);
 
     List<Reservation> findByCreatorId(Long creatorId);
 
-    @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds p WHERE p = :userId")
-    List<Reservation> findAllByParticipantId(@Param("userId") Long userId);
-
-    @Query("SELECT r FROM Reservation r JOIN FETCH r.participantIds WHERE r.id = :id")
-    Optional<Reservation> findByIdWithParticipantIds(@Param("id") Long id);
-
-    @Query("SELECT r FROM Reservation r JOIN FETCH r.order WHERE r.id = :id")
+    @Query("SELECT r FROM Reservation r WHERE r.id = :id")
     Optional<Reservation> findByIdWithOrder(@Param("id") Long id);
 
     @Query("""
-                SELECT r FROM Reservation r JOIN FETCH r.participantIds
-                WHERE (:jobs IS NULL OR r.job IN :jobs)
+                SELECT r FROM Reservation r WHERE (:jobs IS NULL OR r.job IN :jobs)
                   AND (:date IS NULL OR FUNCTION('DATE', r.scheduledTime) = :date)
                   AND r.scheduledTime > :now
             """)

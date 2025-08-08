@@ -51,7 +51,10 @@ public class ReservationService {
     }
 
     public void createReservation(ReservationRequest.CreateDTO request, User creator) {
-        List<Reservation> reservations = reservationRepository.findAllByParticipantId(creator.getId());
+        List<Reservation> reservations = reservationRepository.findAll().stream()
+                .filter(r -> r.getParticipantIds().contains(creator.getId()))
+                .collect(Collectors.toList());
+
         Reservation reservation = Reservation.builder()
                 .title(request.getTitle())
                 .scheduledTime(request.getScheduledTime())
@@ -70,7 +73,10 @@ public class ReservationService {
     public void applyToReservation(Long reservationId, Long userId) {
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
 
-        List<Reservation> reservations = reservationRepository.findAllByParticipantId(userId);
+        List<Reservation> reservations = reservationRepository.findAll().stream()
+                .filter(r -> r.getParticipantIds().contains(userId))
+                .collect(Collectors.toList());
+
         reservationValidate(reservations, reservation);
         reservation.getParticipantIds().add(userId);
 
@@ -114,7 +120,7 @@ public class ReservationService {
     }
 
     public ReservationResponse.SimpleParticipantsList getParticipants(Long reservationId) {
-        Reservation reservation = reservationRepository.findByIdWithParticipantIds(reservationId)
+        Reservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
 
         return ReservationConverter.toSimpleParticipantsList(reservation.getParticipantIds());
@@ -128,7 +134,9 @@ public class ReservationService {
     }
 
     public ReservationResponse.SimpleInfoList userReservation(Long userId) {
-        return ReservationConverter.toSimpleInfoList(reservationRepository.findAllByParticipantId(userId));
+        return ReservationConverter.toSimpleInfoList(reservationRepository.findAll().stream()
+                .filter(r -> r.getParticipantIds().contains(userId))
+                .collect(Collectors.toList()));
     }
 
 
