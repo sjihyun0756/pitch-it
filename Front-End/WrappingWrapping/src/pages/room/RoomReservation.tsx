@@ -86,7 +86,7 @@ const RoomReservation: React.FC = () => {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className={`pl-5 w-full p-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
-                       focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base sm:text-lg`}
+                      focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base sm:text-lg`}
           />
         </div>
 

@@ -6,9 +6,10 @@ import { useFilterStore } from '../../stores/useFilterStore';
 
 interface DatePickerProps {
   parent?: string;
+  onSelect?: (date: Date | null) => void;
 }
 
-const DatePicker = ({ parent }: DatePickerProps) => {
+const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ const DatePicker = ({ parent }: DatePickerProps) => {
   }, []);
 
   useEffect(() => {
-    if (parent === 'filters') {
+    if (parent && parent === 'filters') {
       if (selectedDate) {
         // 타임존 문제 해결: 로컬 시간 기준으로 날짜 포맷팅
         const year = selectedDate.getFullYear();
@@ -31,11 +32,18 @@ const DatePicker = ({ parent }: DatePickerProps) => {
       } else {
         useFilterStore.getState().clearSelectedDate();
       }
+    } else {
+      if (onSelect) {
+        setSelectedDate(selectedDate);
+        if (onSelect) {
+          onSelect(selectedDate);
+        }
+      }
     }
   }, [selectedDate]);
 
   // CalendarProps의 onChange 타입 사용
-  const handleDateChange: CalendarProps['onChange'] = (value) => {
+  const handleFilterDateChange: CalendarProps['onChange'] = (value) => {
     if (value instanceof Date) {
       if (
         selectedDate &&
@@ -56,7 +64,7 @@ const DatePicker = ({ parent }: DatePickerProps) => {
     >
       <Calendar
         value={selectedDate}
-        onChange={handleDateChange}
+        onChange={handleFilterDateChange}
         formatDay={(_, date) => date.getDate().toString()}
         prev2Label={null}
         next2Label={null}
