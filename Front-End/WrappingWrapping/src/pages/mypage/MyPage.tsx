@@ -8,6 +8,7 @@ import WithdrawModal from '../../components/common/WithdrawModal';
 import { AuthUtils } from '../../utils/authUtils';
 import { useNicknameStore } from '../../stores/useNicknameStore';
 import apiController from '../../api/apiController';
+import { useNavigate } from 'react-router-dom';
 import type { UserInfo } from '../../types/interfaces/mypage';
 
 export default function MyPage() {
@@ -18,6 +19,8 @@ export default function MyPage() {
 
   const { nickname, setNickname } = useNicknameStore();
   const email = userInfo?.email || '';
+
+  const navigate = useNavigate();
 
   // 사용자 정보 조회
   useEffect(() => {
@@ -66,11 +69,23 @@ export default function MyPage() {
     setIsWithdrawModalOpen(true);
   };
 
-  const handleConfirmWithdraw = () => {
-    // 사용자 탈퇴 처리
-    AuthUtils.clearAuth(); // 인증 정보 삭제
-    // 로그인 페이지로 리다이렉트
-    window.location.href = '/login';
+  const handleConfirmWithdraw = async () => {
+    try {
+      const withdrawResponse = await apiController({
+        method: 'DELETE' as const,
+        url: '/users',
+      });
+
+      const data = withdrawResponse.data;
+
+      if (data.isSuccess) {
+        AuthUtils.clearAuth(); // 인증 정보 삭제
+        // 로그인 페이지로 리다이렉트
+        navigate('/');
+      }
+    } catch (e: any) {
+      console.log('탈퇴 실패:', e);
+    }
   };
 
   const handleCloseWithdrawModal = () => {
