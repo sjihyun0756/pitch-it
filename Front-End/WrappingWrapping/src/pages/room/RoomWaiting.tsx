@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { MicOff, Mic, VideoOff, Video, LogOut } from 'lucide-react';
 import { theme } from '../../styles/theme';
 import FilledButton from '../../components/common/FilledButton';
@@ -8,6 +8,7 @@ import { useMediaStore } from '../../stores/useMediaStore';
 
 const RoomWaiting = () => {
   const navigate = useNavigate();
+  const { roomId } = useParams<{ roomId: string }>();
 
   const initializeStream = useMediaStore((state) => state.initializeStream);
   const localStream = useMediaStore((state) => state.localStreamRef.current);
@@ -77,7 +78,7 @@ const RoomWaiting = () => {
       alert('카메라 또는 마이크가 비활성화되어 있습니다.');
       return;
     }
-    navigate('/waiting/${roomId}');
+    navigate(`/meeting/${roomId}`);
   };
 
   const toggleAudio = () => {

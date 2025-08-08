@@ -7,7 +7,7 @@ import 'overlayscrollbars/overlayscrollbars.css';
 import LandingPage from './pages/landing/LandingPage';
 import MainPage from './pages/main/MainPage';
 import RoomReservation from './pages/room/RoomReservation';
-import RoomWaiting2 from './pages/room/RoomWaiting2';
+import RoomMeeting from './pages/room/RoomMeeting';
 import RoomWaiting from './pages/room/RoomWaiting';
 import MyPage from './pages/mypage/MyPage';
 import Login from './pages/login/Login';
@@ -57,15 +57,15 @@ const App: React.FC = () => {
               }
             />
             <Route
-              path="/waiting/:roomId"
+              path="/meeting/:roomId"
               element={
                 <PrivateRoute>
-                  <RoomWaiting2 />
+                  <RoomMeeting />
                 </PrivateRoute>
               }
             />
             <Route
-              path="/room/waiting"
+              path="/waiting/:roomId"
               element={
                 <PrivateRoute>
                   <RoomWaiting />
