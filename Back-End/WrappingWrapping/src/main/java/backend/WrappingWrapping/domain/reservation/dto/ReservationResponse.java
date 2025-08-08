@@ -22,6 +22,7 @@ public class ReservationResponse {
         int maxParticipant;
         String jobCategory;
         String modeType;
+        boolean is_participant;
     }
 
     @Getter
