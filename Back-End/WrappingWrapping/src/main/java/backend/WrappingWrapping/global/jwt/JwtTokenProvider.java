@@ -4,6 +4,7 @@ import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -51,7 +52,7 @@ public class JwtTokenProvider {
     }
 
     public TokenDto reissue(String refreshToken) {
-        Long userId = getUserIdFromToken(refreshToken);
+        Long userId = getUserIdFromAnyToken(refreshToken);
         String stored = redisTemplate.opsForValue().get("refresh:" + userId);
 
         if (stored == null || !stored.equals(refreshToken)) {
@@ -91,6 +92,20 @@ public class JwtTokenProvider {
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
+
+    public Long getUserIdFromAnyToken(String token) {
+        try {
+            Claims claims = Jwts.parserBuilder()
+                    .setSigningKey(secretKey.getBytes())
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+            return Long.valueOf(claims.getSubject());
+        } catch (ExpiredJwtException e) {
+            return Long.valueOf(e.getClaims().getSubject());
+        }
+    }
+
 
     public Long getUserIdFromToken(String token) {
         Claims claims = Jwts.parserBuilder()
