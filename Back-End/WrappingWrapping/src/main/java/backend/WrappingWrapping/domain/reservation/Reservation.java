@@ -5,16 +5,15 @@ import static lombok.AccessLevel.PROTECTED;
 
 import backend.WrappingWrapping.domain.common.BaseRDBEntity;
 import backend.WrappingWrapping.domain.member.User;
-import jakarta.persistence.CollectionTable;
+import backend.WrappingWrapping.domain.reservation.utils.LongListConverter;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,12 +40,8 @@ public class Reservation extends BaseRDBEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private User creator;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "reservation_participant_ids",
-            joinColumns = @JoinColumn(name = "reservation_id")
-    )
-    @Column(name = "participant_id")
+    @Convert(converter = LongListConverter.class)
+    @Column(columnDefinition = "TEXT")
     @Setter
     private List<Long> participantIds = new ArrayList<>();
 
@@ -64,12 +59,8 @@ public class Reservation extends BaseRDBEntity {
     @Column(nullable = false)
     private int max_participant;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "reservation_order",
-            joinColumns = @JoinColumn(name = "reservation_id")
-    )
-    @Column(name = "order_value")
+    @Convert(converter = LongListConverter.class)
+    @Column(name = "`order`", columnDefinition = "TEXT")
     @Setter
     private List<Long> order = new ArrayList<>();
 
