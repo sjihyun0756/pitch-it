@@ -13,7 +13,7 @@ export const WEBRTC_CONFIG = {
 
   // WebSocket 설정
   websocket: {
-    brokerURL: process.env.REACT_APP_WS_URL || 'ws://localhost:8080/ws',
+    brokerURL: 'ws://localhost:8080/ws',
     reconnectDelay: 5000,
     heartbeatIncoming: 4000,
     heartbeatOutgoing: 4000,
@@ -63,10 +63,10 @@ export const getWebRTCConfig = () => {
   const config = { ...WEBRTC_CONFIG };
 
   // 프로덕션 환경일 때
-  if (process.env.NODE_ENV === 'production') {
-    config.websocket.brokerURL =
-      process.env.REACT_APP_WS_URL || 'wss://your-domain.com/ws';
-  }
+  // if (process.env.NODE_ENV === 'production') {
+  //   config.websocket.brokerURL =
+  //     process.env.REACT_APP_WS_URL || 'wss://your-domain.com/ws';
+  // }
 
   return config;
 };

@@ -1,4 +1,3 @@
-import React from 'react';
 import FilledButton from './FilledButton';
 import LinedButton from './LinedButton';
 

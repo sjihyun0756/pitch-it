@@ -34,6 +34,9 @@ export interface ReportListItem {
   date: string;
   job: string;
   topic: string;
-  participants: number;
+  content: string;
+  job_category: string;
+  question: string;
+  created_at: string;
   reportDetail?: ReportDetailData;
 }

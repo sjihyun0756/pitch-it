@@ -5,7 +5,6 @@ interface ReportCardProps {
   date: string;
   job: string;
   topic: string;
-  participants: number;
   onClick: () => void;
   onDeleteClick: () => void;
 }
@@ -14,7 +13,6 @@ export default function ReportCard({
   date,
   job,
   topic,
-  participants,
   onClick,
   onDeleteClick,
 }: ReportCardProps) {
@@ -24,7 +22,7 @@ export default function ReportCard({
       onClick={onClick}
     >
       <div className="flex-1 flex justify-center items-center">
-        {date} | 직무: {job} | PT 주제: {topic} | 참여인원: {participants}
+        {date} | 직무: {job} | PT 주제: {topic}
       </div>
 
       <button

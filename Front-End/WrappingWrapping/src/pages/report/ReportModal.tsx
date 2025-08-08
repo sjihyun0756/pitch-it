@@ -50,7 +50,7 @@ export default function ReportModal({
             </h2>
             {selectedReport && (
               <p className="text-sm text-gray-300">
-                {`${selectedReport.date} | 직무: ${selectedReport.job} | PT 주제: ${selectedReport.topic} | 참여인원: ${selectedReport.participants}`}
+                {`${selectedReport.date} | 직무: ${selectedReport.job} | PT 주제: ${selectedReport.topic}`}
               </p>
             )}
           </div>
