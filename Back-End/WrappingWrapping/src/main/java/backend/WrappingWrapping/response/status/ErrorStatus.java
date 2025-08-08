@@ -48,6 +48,7 @@ public enum ErrorStatus {
     NOT_RESERVATION_CREATOR(HttpStatus.BAD_REQUEST, "MEETING4005", "작성자만 삭제할 수 있습니다."),
     ORDER_NOT_DEFINE(HttpStatus.BAD_REQUEST, "MEETING4006", "아직 순서가 정해지지 않았습니다."),
     NOT_PARTICIPATING(HttpStatus.BAD_REQUEST, "MEETING4007", "해당 회의에 참가하고 있지 않습니다."),
+    ALREADY_PARTICIPANT(HttpStatus.BAD_REQUEST, "MEETING4008", "이미 해당 회의에 참가하고 있습니다."),
 
     /*
     mail

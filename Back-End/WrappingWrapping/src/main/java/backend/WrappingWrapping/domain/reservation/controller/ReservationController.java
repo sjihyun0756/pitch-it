@@ -69,9 +69,13 @@ public class ReservationController {
     }
 
     @PostMapping("/{reservation_id}")
-    public ApiResponse<Void> apply(@PathVariable Long reservation_id, @LoginMember User user) {
-        reservationService.applyToReservation(reservation_id, user.getId());
-        return ApiResponse.OK;
+    public ApiResponse<?> apply(@PathVariable Long reservation_id, @LoginMember User user) {
+        try {
+            reservationService.applyToReservation(reservation_id, user.getId());
+            return ApiResponse.OK;
+        } catch (GeneralException e) {
+            return ApiResponse.onFailure(e.getErrorStatus(), e.getMessage());
+        }
     }
 
     @Transactional

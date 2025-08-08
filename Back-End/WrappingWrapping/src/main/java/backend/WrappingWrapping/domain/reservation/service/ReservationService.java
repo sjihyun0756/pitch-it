@@ -44,7 +44,8 @@ public class ReservationService {
         List<JobCategory> jobEnums =
                 (jobList != null && !jobList.isEmpty()) ? jobList.stream().map(JobCategory::to).toList() : null;
 
-        Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, pageable);
+        Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, LocalDateTime.now(),
+                pageable);
 
         return ReservationConverter.toDetailInfoList(result.getContent(), result.getTotalPages());
     }
@@ -132,13 +133,16 @@ public class ReservationService {
 
 
     private static void reservationValidate(List<Reservation> reservations, Reservation newReservation) {
-        if (reservations.size() >= 3) {
+        if (reservations.stream().filter(r -> r.getScheduledTime().isAfter(LocalDateTime.now())).count() >= 3) {
             throw new GeneralException(ErrorStatus.RESERVATION_LIMITED);
         }
         for (Reservation reservation : reservations) {
             LocalDateTime reservedTime = reservation.getScheduledTime();
             LocalDateTime newTime = newReservation.getScheduledTime();
             long minutesDiff = Math.abs(java.time.Duration.between(reservedTime, newTime).toMinutes());
+            if (newReservation.getId() == (reservation.getId())) {
+                throw new GeneralException(ErrorStatus.ALREADY_PARTICIPANT);
+            }
             if (minutesDiff < 90) {
                 throw new GeneralException(ErrorStatus.RESERVATION_TIME_DUPLICATED);
             }

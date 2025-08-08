@@ -36,8 +36,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                 SELECT r FROM Reservation r JOIN FETCH r.participantIds
                 WHERE (:jobs IS NULL OR r.job IN :jobs)
                   AND (:date IS NULL OR FUNCTION('DATE', r.scheduledTime) = :date)
+                  AND r.scheduledTime > :now
             """)
     Page<Reservation> findByJobsAndDatePaged(@Param("jobs") List<JobCategory> jobs,
                                              @Param("date") LocalDate date,
+                                             @Param("now") LocalDateTime now,
                                              Pageable pageable);
 }
