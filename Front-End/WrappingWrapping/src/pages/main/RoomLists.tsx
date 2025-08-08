@@ -110,6 +110,28 @@ const RoomLists = () => {
     return <div>에러: {error}</div>;
   }
 
+  const handleEnterRoom = async (roomId: number) => {
+    try {
+      const reservationResponse = await apiController({
+        method: 'POST' as const,
+        url: `/reservations/${roomId}`,
+      });
+
+      const data = reservationResponse.data;
+
+      if (data.isSuccess) {
+        alert('예약 성공');
+      } else {
+        alert(`예약 실패: ${data.message}`);
+      }
+    } catch (error: any) {
+      console.log('예약 처리 중 오류 발생:', error);
+      if (error.data.code === 'RESERVATION4002') {
+        alert('예약 실패: 겹치는 시간');
+      }
+    }
+  };
+
   return (
     <div className={`flex flex-col justify-between h-full`}>
       <div>
@@ -124,7 +146,7 @@ const RoomLists = () => {
               title={room.title}
               participants={`${room.participants}/${room.maxParticipant}`}
               inActive={room.participants < room.maxParticipant}
-              onclick={() => console.log('Room clicked')}
+              onclick={() => handleEnterRoom(room.id)}
             />
           ))}
         </div>
@@ -139,7 +161,7 @@ const RoomLists = () => {
             title={room.title}
             participants={`${room.participant}/${room.maxParticipant}`} // 수정됨
             inActive={room.participant < room.maxParticipant} // 수정됨
-            onclick={() => console.log('Room clicked')}
+            onclick={() => handleEnterRoom(room.id)}
           />
         ))}
       </div>
