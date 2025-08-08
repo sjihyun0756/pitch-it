@@ -20,7 +20,7 @@ export const useGoogleLogin = (): UseGoogleLogin => {
       // 리다이렉트
       AuthUtils.redirectToGoogleLogin(googleLoginUrl);
     } catch (e: any) {
-      console.error('Google login error:', e);
+      // console.error('Google login error:', e);
       setError(e.message || 'Google 로그인에 실패했습니다.');
     } finally {
       setLoading(false);

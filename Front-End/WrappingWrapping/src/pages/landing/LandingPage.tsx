@@ -26,7 +26,7 @@ const LandingPage: FC = () => {
             setNickname(response.data.result.nickname);
           }
         } catch (error) {
-          console.error('사용자 정보 가져오기 실패:', error);
+          // console.error('사용자 정보 가져오기 실패:', error);
         }
       }
       // 비로그인 시에는 API 호출하지 않음 (기존 store 값 사용)

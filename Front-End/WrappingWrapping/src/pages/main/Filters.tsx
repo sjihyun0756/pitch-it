@@ -41,9 +41,8 @@ const Filters = () => {
               key={job.value}
               label={job.label}
               checked={isJobSelected(job.value)}
-              onChange={(checked) => {
+              onChange={() => {
                 toggleJob(job.value);
-                console.log(`${job.label} checked: ${checked}`);
               }}
             />
           ))}

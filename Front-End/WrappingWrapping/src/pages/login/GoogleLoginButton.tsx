@@ -15,8 +15,6 @@ const GoogleLoginButton: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      console.log('구글 로그인 URL 요청');
-
       const response = await apiController({
         method: 'GET' as const,
         url: '/auth/google/login',
@@ -26,12 +24,9 @@ const GoogleLoginButton: React.FC = () => {
 
       if (apiResponse.isSuccess) {
         const googleUrl = apiResponse.result;
-        console.log('Google Login URL:', googleUrl);
-
         // 구글 로그인 페이지로 리다이렉트
         // 히스토리에 login을 남기지 않고 구글 로그인 페이지로 이동
         window.location.replace(googleUrl);
-
       } else {
         // API 응답은 받았지만 실패
         setError(
@@ -40,7 +35,7 @@ const GoogleLoginButton: React.FC = () => {
         setLoading(false);
       }
     } catch (error: any) {
-      console.error('구글 로그인 요청 실패:', error);
+      // console.error('구글 로그인 요청 실패:', error);
       setError('구글 로그인 요청에 실패했습니다.');
       setLoading(false);
     }

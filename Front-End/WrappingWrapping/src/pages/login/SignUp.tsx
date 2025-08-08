@@ -27,8 +27,6 @@ const SignUp = () => {
       email: formData.get('email') as string,
     };
 
-    console.log('Sign up data:', formDataConfig);
-
     const config = {
       method: 'POST' as const,
       url: '/auth/google/join',
@@ -42,33 +40,25 @@ const SignUp = () => {
     // API 호출
     try {
       const response = await apiController(config);
-      console.log('API response:', response);
-
       const responseData = response.data;
 
       // 성공
       if (responseData.isSuccess) {
-        console.log('회원가입 성공:', responseData);
         AuthUtils.setUserData({
           email: email,
           nickname: responseData.result.nickname,
         });
-
-        console.log('tokenDto:', responseData);
 
         AuthUtils.setTokens(responseData.result.tokenDto);
       }
 
       navigate('/');
     } catch (e: any) {
-      console.log('API error:', e);
-
-      if (e.response && e.response.data) {
-        const errorData = e.response.data;
-        console.error('Error data:', errorData);
-
-        // TODO: 에러 처리
-      }
+      // if (e.response && e.response.data) {
+      //   const errorData = e.response.data;
+      //   console.error('Error data:', errorData);
+      //   // TODO: 에러 처리
+      // }
     }
   };
 

@@ -33,18 +33,16 @@ export default function ReservationList() {
           url: '/users/reservations',
         });
 
-        console.log('API 응답:', response.data);
-
         // 응답 데이터 안전하게 처리
         const reservationsData = response.data.result.simpleInfoList;
         if (Array.isArray(reservationsData)) {
           setReservations(reservationsData);
         } else {
-          console.error('예약 데이터가 배열이 아닙니다:', reservationsData);
+          // console.error('예약 데이터가 배열이 아닙니다:', reservationsData);
           setReservations([]);
         }
       } catch (err) {
-        console.error('예약 목록 조회 실패:', err);
+        // console.error('예약 목록 조회 실패:', err);
         setError('예약 목록을 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
@@ -63,7 +61,7 @@ export default function ReservationList() {
 
       setReservations((prev) => prev.filter((res) => res.id !== id));
     } catch (err) {
-      console.error('예약 취소 실패:', err);
+      // console.error('예약 취소 실패:', err);
     }
   };
 

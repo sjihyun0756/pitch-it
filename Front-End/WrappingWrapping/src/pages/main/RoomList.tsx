@@ -19,7 +19,7 @@ const RoomList = ({
   title,
   participants,
   inActive,
-  onclick = () => console.log('Room clicked'),
+  onclick = () => alert('Room clicked'),
 }: RoomListProps) => {
   return (
     <div>

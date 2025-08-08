@@ -12,11 +12,11 @@ interface DatePickerProps {
 const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
-  useEffect(() => {
-    (window as any).filterStore = useFilterStore;
-    console.log('FilterStore가 window.filterStore에 노출되었습니다.');
-    console.log('사용법: window.filterStore.getState()');
-  }, []);
+  // useEffect(() => {
+  //   (window as any).filterStore = useFilterStore;
+  //   console.log('FilterStore가 window.filterStore에 노출되었습니다.');
+  //   console.log('사용법: window.filterStore.getState()');
+  // }, []);
 
   useEffect(() => {
     if (parent && parent === 'filters') {
@@ -27,7 +27,6 @@ const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
         const day = String(selectedDate.getDate()).padStart(2, '0');
         const formattedDate = `${year}-${month}-${day}`;
 
-        console.log('선택된 날짜:', formattedDate);
         useFilterStore.getState().setSelectedDate(formattedDate);
       } else {
         useFilterStore.getState().clearSelectedDate();

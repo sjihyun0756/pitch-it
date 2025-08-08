@@ -31,7 +31,7 @@ export const useApi = <T = any>(
       }
     } catch (error: any) {
       setError('네트워크 오류'); // 네트워크 에러
-      console.error('API 에러:', error);
+      // console.error('API 에러:', error);
     } finally {
       setLoading(false); // 로딩 완료
     }

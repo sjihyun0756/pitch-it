@@ -16,8 +16,6 @@ const NavigationProvider: React.FC<NavigationProviderProps> = ({
   useEffect(() => {
     // 전역 네비게이션 서비스에 navigate 함수 등록
     navigationService.setNavigate(navigate);
-
-    console.log('NavigationService initialized'); // 디버깅용
   }, [navigate]);
 
   return <>{children}</>;

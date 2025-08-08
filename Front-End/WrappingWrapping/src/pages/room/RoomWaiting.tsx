@@ -6,7 +6,6 @@ import FilledButton from '../../components/common/FilledButton';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
 
-
 const RoomWaiting = () => {
   const navigate = useNavigate();
 
@@ -18,7 +17,9 @@ const RoomWaiting = () => {
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const [speakingVolumes, setSpeakingVolumes] = useState<Record<string, number>>({});
+  const [speakingVolumes, setSpeakingVolumes] = useState<
+    Record<string, number>
+  >({});
 
   const user = AuthUtils.getUserData();
   const myKey = user?.nickname || 'unknown';
@@ -30,13 +31,12 @@ const RoomWaiting = () => {
         const stream = await initializeStream();
         setupVoiceDetection(stream, myKey);
       } catch (error) {
-        console.error('미디어 장치 접근 실패:', error);
+        // console.error('미디어 장치 접근 실패:', error);
       }
     };
 
     setup();
   }, []);
-
 
   const setupVoiceDetection = (stream: MediaStream, userId: string) => {
     const audioContext = new AudioContext();
@@ -99,7 +99,10 @@ const RoomWaiting = () => {
           video: true,
         });
         const newVideoTrack = newStream.getVideoTracks()[0];
-        const updatedStream = new MediaStream([...localStream.getAudioTracks(), newVideoTrack]);
+        const updatedStream = new MediaStream([
+          ...localStream.getAudioTracks(),
+          newVideoTrack,
+        ]);
         useMediaStore.getState().localStreamRef.current = updatedStream;
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = updatedStream;
@@ -107,13 +110,15 @@ const RoomWaiting = () => {
         setVideoOn(true);
         setupVoiceDetection(updatedStream, myKey);
       } catch (error) {
-        console.error('카메라 재시작 실패:', error);
+        // console.error('카메라 재시작 실패:', error);
       }
     }
   };
 
   return (
-    <div className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}>
+    <div
+      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}
+    >
       {/* 타이머 & 종료 버튼 */}
       <div className="flex justify-between items-center mb-8">
         <div
@@ -136,8 +141,11 @@ const RoomWaiting = () => {
       <div className="flex flex-col flex-1">
         <div className="flex-1 flex flex-col justify-center order-1">
           <p className="mb-5 text-xl font-light text-center">
-            <span className={`text-${theme.primary} font-medium`}>{nickname}</span>{' '}
-            님, <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
+            <span className={`text-${theme.primary} font-medium`}>
+              {nickname}
+            </span>{' '}
+            님,{' '}
+            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
             / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
             상태를 점검하세요.
           </p>
@@ -168,8 +176,21 @@ const RoomWaiting = () => {
           </div>
 
           <div className="flex justify-center mt-6 space-x-5">
-            <button onClick={toggleAudio} className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}>
-              {audioOn ? <Mic className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} /> : <MicOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />}
+            <button
+              onClick={toggleAudio}
+              className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
+            >
+              {audioOn ? (
+                <Mic
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              ) : (
+                <MicOff
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
+              )}
             </button>
             <button
               onClick={toggleVideo}
@@ -187,7 +208,11 @@ const RoomWaiting = () => {
                 />
               )}
             </button>
-            <FilledButton label="회의 참여" onClick={handleStart} size="pl-2 pr-2 pt-2 pb-2" />
+            <FilledButton
+              label="회의 참여"
+              onClick={handleStart}
+              size="pl-2 pr-2 pt-2 pb-2"
+            />
           </div>
         </div>
       </div>

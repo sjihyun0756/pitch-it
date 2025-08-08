@@ -35,7 +35,7 @@ export default function MyPage() {
         setUserInfo(userData);
         setNickname(userData.nickname);
       } catch (err) {
-        console.error('사용자 정보 조회 실패:', err);
+        // console.error('사용자 정보 조회 실패:', err);
         setError('사용자 정보를 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
@@ -57,7 +57,7 @@ export default function MyPage() {
       setUserInfo(updatedUser);
       setNickname(updatedUser.nickname);
     } catch (err) {
-      console.error('닉네임 수정 실패:', err);
+      // console.error('닉네임 수정 실패:', err);
       setError('닉네임 수정에 실패했습니다.');
     }
   };

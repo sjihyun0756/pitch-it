@@ -32,7 +32,7 @@ export const useWebRTC = ({
   // 디버그 로그 추가
   const addDebugLog = useCallback((message: string) => {
     const timestamp = new Date().toLocaleTimeString();
-    console.log(`[WebRTC Debug ${timestamp}] ${message}`);
+    // console.log(`[WebRTC Debug ${timestamp}] ${message}`);
     setDebugInfo((prev) => [...prev, `${timestamp}: ${message}`]);
   }, []);
 
@@ -93,7 +93,7 @@ export const useWebRTC = ({
         });
       } catch (error) {
         addDebugLog(`ERROR creating offer for ${targetKey}: ${error}`);
-        console.error('Offer creation error:', error);
+        // console.error('Offer creation error:', error);
       }
     },
     [
@@ -136,7 +136,7 @@ export const useWebRTC = ({
         );
       } catch (error) {
         addDebugLog(`ERROR handling offer from ${message.sender}: ${error}`);
-        console.error('Offer handling error:', error);
+        // console.error('Offer handling error:', error);
       }
     },
     [
@@ -164,7 +164,7 @@ export const useWebRTC = ({
         setConnectionStatus('connected');
       } catch (error) {
         addDebugLog(`ERROR handling answer from ${message.sender}: ${error}`);
-        console.error('Answer handling error:', error);
+        // console.error('Answer handling error:', error);
       }
     },
     [addDebugLog],
@@ -183,7 +183,7 @@ export const useWebRTC = ({
         addDebugLog(
           `ERROR handling ICE candidate from ${message.sender}: ${error}`,
         );
-        console.error('ICE candidate error:', error);
+        // console.error('ICE candidate error:', error);
       }
     },
     [addDebugLog],

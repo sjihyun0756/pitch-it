@@ -21,7 +21,7 @@ export class RoomAPIService {
         url: `/reservations/${roomId}`,
       });
 
-      console.log('Room info response:', response);
+      // console.log('Room info response:', response);
 
       if (response.data && response.data.isSuccess) {
         return response.data.result;
@@ -29,7 +29,7 @@ export class RoomAPIService {
 
       throw new Error('Invalid response format');
     } catch (error: any) {
-      console.error('Failed to fetch room info:', error);
+      // console.error('Failed to fetch room info:', error);
 
       if (error.response?.status === 403) {
         throw new Error('이 회의실에 접근할 권한이 없습니다.');
@@ -46,7 +46,7 @@ export class RoomAPIService {
         url: `/reservations/${roomId}/leave`,
       });
     } catch (error) {
-      console.error('Failed to leave room:', error);
+      // console.error('Failed to leave room:', error);
       // 나가기 실패해도 로컬에서는 나가도록 처리
     }
   }

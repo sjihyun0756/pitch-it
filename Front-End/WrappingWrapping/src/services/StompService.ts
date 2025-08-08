@@ -25,19 +25,20 @@ export class StompService {
       connectHeaders: {
         Authorization: `Bearer ${config.accessToken}`,
       },
-      debug: (str) => console.log(str),
+      // debug: (str) => console.log(str),
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
     });
 
-    this.client.onConnect = (frame) => {
-      console.log('✅ STOMP 연결됨:', frame);
+    // this.client.onConnect = (frame) => {
+    this.client.onConnect = () => {
+      // console.log('✅ STOMP 연결됨:', frame);
       config.onConnect?.();
     };
 
     this.client.onStompError = (frame) => {
-      console.error('❌ STOMP 에러:', frame.headers['message']);
+      // console.error('❌ STOMP 에러:', frame.headers['message']);
       config.onError?.(frame);
     };
 
@@ -46,7 +47,7 @@ export class StompService {
 
   subscribe(channel: string, callback: (message: SignalMessage) => void): void {
     if (!this.client?.connected) {
-      console.error('STOMP client not connected');
+      // console.error('STOMP client not connected');
       return;
     }
 
@@ -55,7 +56,7 @@ export class StompService {
         const parsedMessage = JSON.parse(message.body);
         callback(parsedMessage);
       } catch (error) {
-        console.error('메시지 파싱 실패:', error);
+        // console.error('메시지 파싱 실패:', error);
       }
     });
 
@@ -64,7 +65,7 @@ export class StompService {
 
   publish(destination: string, message: SignalMessage): void {
     if (!this.client?.connected) {
-      console.error('STOMP client not connected');
+      // console.error('STOMP client not connected');
       return;
     }
 

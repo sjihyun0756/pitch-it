@@ -31,7 +31,7 @@ apiController.interceptors.request.use(
   },
   async (error: AxiosError): Promise<never> => {
     // 요청 오류가 발생했을 때 작업 수행
-    console.error('Request error:', error);
+    // console.error('Request error:', error);
     return Promise.reject(error);
   },
 );
@@ -49,9 +49,8 @@ apiController.interceptors.response.use(
     }
 
     const { config, status } = error.response;
-    console.log('Error response:', error.response);
+    // console.log('Error response:', error.response);
 
-    // TODO: 401 안 던질 것 같아서 지워도 될 듯
     if (status === 401) {
       // 401 토큰 만료
 

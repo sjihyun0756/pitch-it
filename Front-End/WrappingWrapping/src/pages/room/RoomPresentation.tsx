@@ -4,11 +4,9 @@ import { theme } from '../../styles/theme';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
 import FilledButton from '../../components/common/FilledButton';
-import { AuthUtils } from '../../utils/authUtils';
 
 const RoomPresentation = () => {
   const navigate = useNavigate();
-  const name = AuthUtils.getUserData()?.name || '사용자';
 
   const participants = [
     { id: 2, name: '2번 지원자' },
@@ -22,7 +20,7 @@ const RoomPresentation = () => {
   };
 
   const handleFinish = () => {
-    console.log('발표 종료');
+    // console.log('발표 종료');
   };
 
   return (

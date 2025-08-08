@@ -60,15 +60,13 @@ const RoomReservation: React.FC = () => {
     try {
       const res = await apiController.post('/reservations', requestData);
 
-      console.log('최대 참여 인원:', maxParticipant);
-
       if (res.data.isSuccess) {
         navigate('/mypage');
       } else {
-        console.error('회의 생성 실패:', res.data.message);
+        // console.error('회의 생성 실패:', res.data.message);
       }
     } catch (err) {
-      console.error('API 오류:', err);
+      // console.error('API 오류:', err);
     }
   };
 

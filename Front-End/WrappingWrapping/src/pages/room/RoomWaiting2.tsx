@@ -55,12 +55,10 @@ const RoomWaiting2: React.FC = () => {
   useEffect(() => {
     const setupStream = async () => {
       try {
-        console.log('Initializing media stream...');
         await initializeStream();
         setStreamInitialized(true);
-        console.log('Media stream initialized successfully');
       } catch (error) {
-        console.error('Failed to initialize media stream:', error);
+        // console.error('Failed to initialize media stream:', error);
         setError('카메라/마이크 접근 권한이 필요합니다.');
       }
     };
@@ -76,14 +74,13 @@ const RoomWaiting2: React.FC = () => {
   // 초기화
   useEffect(() => {
     const initialize = async () => {
-      console.log('=== RoomWaiting2 Initialization Started ===');
-      console.log('Room ID:', roomId);
-      console.log('Stream initialized:', streamInitialized);
+      // console.log('Room ID:', roomId);
+      // console.log('Stream initialized:', streamInitialized);
 
       try {
         // 토큰 검증 및 사용자 ID 추출
         const token = AuthUtils.getAccessToken();
-        console.log('Token exists:', !!token);
+        // console.log('Token exists:', !!token);
 
         if (!token) {
           setError('로그인이 필요합니다.');
@@ -91,32 +88,31 @@ const RoomWaiting2: React.FC = () => {
         }
 
         const decodedToken = jwtDecode<DecodedToken>(token);
-        console.log('Decoded token:', decodedToken);
+        // console.log('Decoded token:', decodedToken);
         setMyKey(decodedToken.sub);
 
         // 미디어 스트림 상태 확인
-        console.log('Local stream exists:', !!localStreamRef.current);
-        if (localStreamRef.current) {
-          const tracks = localStreamRef.current.getTracks();
-          console.log(
-            'Media tracks:',
-            tracks.map((t) => `${t.kind}: ${t.enabled}`),
-          );
-        }
+        // console.log('Local stream exists:', !!localStreamRef.current);
+        // if (localStreamRef.current) {
+        //   const tracks = localStreamRef.current.getTracks();
+        //   console.log(
+        //     'Media tracks:',
+        //     tracks.map((t) => `${t.kind}: ${t.enabled}`),
+        //   );
+        // }
 
         // 방 정보 가져오기
         if (roomId) {
-          console.log('Fetching room info for:', roomId);
+          // console.log('Fetching room info for:', roomId);
           const roomInfo = await RoomAPIService.fetchRoomInfo(roomId);
-          console.log('Room info received:', roomInfo);
+          // console.log('Room info received:', roomInfo);
           setParticipants(roomInfo.participantIds || []);
         }
       } catch (err: any) {
-        console.error('Initialization error:', err);
+        // console.error('Initialization error:', err);
         setError(err.message || '초기화 중 오류가 발생했습니다.');
       } finally {
         setLoading(false);
-        console.log('=== RoomWaiting2 Initialization Completed ===');
       }
     };
 
@@ -143,7 +139,6 @@ const RoomWaiting2: React.FC = () => {
 
   // 방 나가기
   const handleExit = useCallback(async () => {
-    console.log('Exiting room...');
     disconnect();
     cleanUpStream();
 
@@ -151,7 +146,7 @@ const RoomWaiting2: React.FC = () => {
       try {
         await RoomAPIService.leaveRoom(roomId);
       } catch (err) {
-        console.error('Failed to leave room:', err);
+        // console.error('Failed to leave room:', err);
       }
     }
 
@@ -160,16 +155,12 @@ const RoomWaiting2: React.FC = () => {
 
   // 수동 재연결
   const handleReconnect = useCallback(async () => {
-    console.log('Manual reconnection triggered');
-
     // 스트림이 없으면 먼저 초기화
     if (!localStreamRef.current) {
-      console.log('Stream not found, initializing...');
       try {
         await initializeStream();
-        console.log('Stream initialized, now reconnecting...');
       } catch (error) {
-        console.error('Failed to initialize stream:', error);
+        // console.error('Failed to initialize stream:', error);
         setError('미디어 스트림 초기화 실패');
         return;
       }

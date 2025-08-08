@@ -59,8 +59,6 @@ const RoomLists = () => {
           params.date = filters.date;
         }
 
-        console.log('API 요청 파라미터:', params);
-
         const response = await apiController({
           method: 'GET' as const,
           url: '/reservations',
@@ -74,14 +72,8 @@ const RoomLists = () => {
         const data: RoomData[] = response.data.result.detailInfoList;
         setRooms(data);
       } catch (error: any) {
-        console.error('방 리스트 조회 실패:', error);
+        // console.error('방 리스트 조회 실패:', error);
         setError('방 리스트를 불러오는데 실패했습니다.');
-
-        console.error('Error details:', {
-          message: error.message,
-          code: error.code,
-          config: error.config,
-        });
       }
     },
     [],

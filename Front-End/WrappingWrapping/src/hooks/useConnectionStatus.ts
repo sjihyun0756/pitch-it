@@ -154,7 +154,7 @@ export const useConnectionStatus = ({
           jitter: Math.round(jitter),
         });
       } catch (error) {
-        console.error('Failed to get connection stats:', error);
+        // console.error('Failed to get connection stats:', error);
       }
     }, 2000); // 2초마다 체크
 

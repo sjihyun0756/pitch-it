@@ -25,15 +25,10 @@ const AuthCallback = () => {
         const urlParams = new URLSearchParams(window.location.search);
         const code = urlParams.get('code');
 
-        console.log('인증 코드:', code);
-
         if (!code) {
-          console.error('인증 코드가 없습니다.');
           navigate('/login');
           return;
         }
-
-        console.log('------------------------------');
 
         // 서버에 코드 전송
         const response = await apiController({
@@ -78,10 +73,10 @@ const AuthCallback = () => {
           ) {
             setNickname(userResponse.data.result.nickname);
           } else {
-            console.error(
-              '사용자 정보 가져오기 실패:',
-              userResponse.data.message,
-            );
+            // console.error(
+            //   '사용자 정보 가져오기 실패:',
+            //   userResponse.data.message,
+            // );
           }
 
           setNickname(userResponse.data.result?.nickname || '');
@@ -92,7 +87,7 @@ const AuthCallback = () => {
         setError(result.message || '로그인에 실패했습니다.');
         navigate('/login');
       } catch (e: any) {
-        console.error('인증 콜백 처리 중 오류 발생:', e);
+        // console.error('인증 콜백 처리 중 오류 발생:', e);
         setError('인증 처리 실패: ' + (e as Error).message);
         navigate('/login');
       }
