@@ -27,6 +27,10 @@ public enum ErrorStatus {
      */
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH4010", "유효하지 않은 토큰입니다."),
     GOOGLE_USERINFO_FETCH_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4011", "Google 사용자 정보를 가져오는 데 실패했습니다."),
+    GOOGLE_TOKEN_RESPONSE_NULL(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4012", "Google 토큰 응답이 없습니다."),
+    GOOGLE_ACCESS_TOKEN_NULL(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4013", "Google accessToken이 비어 있습니다."),
+    GOOGLE_USERINFO_NULL(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4014", "Google 사용자 정보 응답이 비어 있습니다."),
+    GOOGLE_USERINFO_INCOMPLETE(HttpStatus.INTERNAL_SERVER_ERROR, "AUTH4015", "Google 사용자 정보가 불완전합니다."),
 
     /*
     Report

@@ -20,6 +20,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
@@ -43,7 +44,6 @@ public class GoogleOAuthService {
     private final JwtTokenProvider jwtTokenProvider;
 
     public String getGoogleLoginUrl() {
-        System.out.println(REDIRECT_URI);
         return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
                 .queryParam("client_id", GOOGLE_CLIENT_ID)
                 .queryParam("redirect_uri", REDIRECT_URI)
@@ -94,8 +94,22 @@ public class GoogleOAuthService {
         // 1. code -> accessToken 받기
         GoogleTokenResponse tokenResponse = requestAccessToken(code);
 
+        if (tokenResponse == null) {
+            throw new GeneralException(ErrorStatus.GOOGLE_TOKEN_RESPONSE_NULL);
+        }
+        if (tokenResponse.getAccessToken() == null) {
+            throw new GeneralException(ErrorStatus.GOOGLE_ACCESS_TOKEN_NULL);
+        }
+
         // 2. accessToken -> 유저 정보 받기
         GoogleUserInfo userInfo = requestUserInfo(tokenResponse.getAccessToken());
+
+        if (userInfo == null) {
+            throw new GeneralException(ErrorStatus.GOOGLE_USERINFO_NULL);
+        }
+        if (userInfo.getEmail() == null || userInfo.getName() == null) {
+            throw new GeneralException(ErrorStatus.GOOGLE_USERINFO_INCOMPLETE);
+        }
 
         return userRepository.findByEmail(userInfo.getEmail())
                 .map(user -> GoogleResponse.Auth.builder()
@@ -116,7 +130,15 @@ public class GoogleOAuthService {
         jwtTokenProvider.logout(accessToken);
     }
 
+    @Transactional
     public GoogleResponse.Join joinFromGoogle(GoogleRequest.Join request) {
+        validateDuplicate(request); // 입력값 중복 검사
+        User user = createUser(request); // 유저 객체 생성
+        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId()); // 토큰 발급
+        return new GoogleResponse.Join(tokenDto, user.getNickname());
+    }
+
+    private void validateDuplicate(GoogleRequest.Join request) {
         // 이메일 중복 체크
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_EMAIL);
@@ -126,21 +148,15 @@ public class GoogleOAuthService {
         if (userRepository.existsByNickname(request.getNickname())) {
             throw new GeneralException(ErrorStatus.MEMBER_DUPLICATE_BY_NICKNAME);
         }
+    }
 
-        // 유저 생성
+    private User createUser(GoogleRequest.Join request) {
         User user = User.builder()
                 .email(request.getEmail())
                 .name(request.getName())
                 .nickname(request.getNickname())
                 .role(RoleType.ROLE_USER)
                 .build();
-        userRepository.save(user);
-
-        // 토큰 발급
-        TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId());
-
-        // 응답 객체 생성 (토큰 + 닉네임)
-        return new GoogleResponse.Join(tokenDto, user.getNickname());
+        return userRepository.save(user);
     }
-
 }
