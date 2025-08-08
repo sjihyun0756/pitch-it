@@ -36,6 +36,8 @@ const RoomReservation: React.FC = () => {
   const navigate = useNavigate();
   const { nickname } = useNicknameStore();
 
+  const pad = (n: number) => String(n).padStart(2, '0');
+
   const handleCreate = async () => {
     if (!title || !selectedDate || !selectedJob || !maxParticipant) {
       alert('모든 항목을 입력해 주세요.');
@@ -49,9 +51,18 @@ const RoomReservation: React.FC = () => {
     combinedDate.setSeconds(0);
     combinedDate.setMilliseconds(0);
 
+    // ✅ toISOString() 대신, 직접 한국 시간 기준 문자열로 포맷
+    const year = combinedDate.getFullYear();
+    const month = pad(combinedDate.getMonth() + 1);
+    const day = pad(combinedDate.getDate());
+    const hour = pad(combinedDate.getHours());
+    const minute = pad(combinedDate.getMinutes());
+
+    const formattedKST = `${year}-${month}-${day}T${hour}:${minute}:00`;
+
     const requestData = {
       title,
-      scheduledTime: combinedDate.toISOString(),
+      scheduledTime: formattedKST, // ✅ 여기만 바뀜
       job: selectedJob,
       mode: 'PT',
       maxParticipant,

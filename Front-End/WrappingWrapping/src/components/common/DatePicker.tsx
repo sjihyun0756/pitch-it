@@ -33,9 +33,10 @@ const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
       }
     } else {
       if (onSelect) {
-        setSelectedDate(selectedDate);
-        if (onSelect) {
+        if (selectedDate) {
           onSelect(selectedDate);
+        } else {
+          onSelect(null);
         }
       }
     }
