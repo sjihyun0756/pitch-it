@@ -1,5 +1,6 @@
 // services/RoomAPIService.ts
 import apiController from '../api/apiController';
+import { ReportDetailData, ReportListItem } from '../types/interfaces/mypage';
 
 export interface RoomParticipant {
   id: string;

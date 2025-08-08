@@ -1,19 +1,14 @@
-// ReportModal.tsx
+// src/pages/report/ReportModal.tsx
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import ReportDetail from './ReportDetail';
+import { ReportListItem } from '../../types/interfaces/mypage';
 
 interface ReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   nickname: string;
-  selectedReport?: {
-    id: number;
-    date: string;
-    job: string;
-    topic: string;
-    participants: number;
-  };
+  selectedReport?: ReportListItem;
 }
 
 export default function ReportModal({
@@ -53,11 +48,11 @@ export default function ReportModal({
               <span className="text-watermelon">{nickname}</span>
               <span className="text-my-white">님의 리포트</span>
             </h2>
-            <p className="text-sm text-gray-300">
-              {selectedReport
-                ? `${selectedReport.date} | 직무: ${selectedReport.job} | PT 주제: ${selectedReport.topic} | 참여인원: ${selectedReport.participants}`
-                : '2025년 7월 25일 | 직무: IT | PT 주제: React 상태관리 비교 발표 | 참여인원: 4'}
-            </p>
+            {selectedReport && (
+              <p className="text-sm text-gray-300">
+                {`${selectedReport.date} | 직무: ${selectedReport.job} | PT 주제: ${selectedReport.topic} | 참여인원: ${selectedReport.participants}`}
+              </p>
+            )}
           </div>
           <button
             className="hover:text-watermelon transition-colors duration-200 p-1 ml-4"

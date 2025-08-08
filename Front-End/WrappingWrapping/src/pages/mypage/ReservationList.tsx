@@ -34,7 +34,7 @@ export default function ReservationList() {
         });
 
         // 응답 데이터 안전하게 처리
-        const reservationsData = response.data.result.simpleInfoList;
+        const reservationsData = response.data?.result?.simpleInfoList;
         if (Array.isArray(reservationsData)) {
           setReservations(reservationsData);
         } else {
@@ -92,7 +92,7 @@ export default function ReservationList() {
       <h2 className="text-xl font-semibold mb-4">내 예약</h2>
       <div className="flex-1 overflow-y-auto pr-2 space-y-4">
         {reservations.length === 0 ? (
-          <div className="text-my-white text-center py-8">
+          <div className="h-[380px] flex items-center justify-center text-gray-500">
             예약된 방이 없습니다.
           </div>
         ) : (
