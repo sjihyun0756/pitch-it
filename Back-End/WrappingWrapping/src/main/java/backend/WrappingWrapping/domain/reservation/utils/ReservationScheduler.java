@@ -19,13 +19,15 @@ public class ReservationScheduler {
     private final UserService userService;
     private final MailService mailService;
 
+    private final String URL = "https://pitch-it.co.kr/waiting/";
+
     @Scheduled(cron = "0 20,50 * * * *") // 매시각 20분, 50분마다 확인
     public void activateReservations() {
         List<Reservation> reservationsToActivate = reservationService.getReservationsToActivateSoon();
         for (Reservation reservation : reservationsToActivate) {
             reservationService.activateReservation(reservation.getId());
 
-            String meetingUrl = "https://pitch-it.co.kr/meeting/" + reservation.getId();
+            String meetingUrl = URL + reservation.getId();
 
             for (Long participantId : reservation.getParticipantIds()) {
                 DetailInfoDTO participant = userService.getUser(participantId);
