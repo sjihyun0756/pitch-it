@@ -1,7 +1,6 @@
 package backend.WrappingWrapping.global.oauth.dto;
 
 import backend.WrappingWrapping.global.jwt.dto.TokenResponse.TokenDto;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,11 +12,5 @@ public class GoogleResponse {
         private final TokenDto tokenDto;
     }
 
-    @Getter
-    @Builder
-    @AllArgsConstructor
-    public static class Join {
-        private final TokenDto tokenDto;
-        private final String nickname;
-    }
+    public record Join(TokenDto tokenDto, String nickname) {}
 }

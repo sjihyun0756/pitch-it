@@ -135,10 +135,7 @@ public class GoogleOAuthService {
         validateDuplicate(request); // 입력값 중복 검사
         User user = createUser(request); // 유저 객체 생성
         TokenDto tokenDto = jwtTokenProvider.generateToken(user.getId()); // 토큰 발급
-        return GoogleResponse.Join.builder()
-                .tokenDto(tokenDto)
-                .nickname(user.getNickname())
-                .build();
+        return new GoogleResponse.Join(tokenDto, user.getNickname());
     }
 
     private void validateDuplicate(GoogleRequest.Join request) {
