@@ -1,4 +1,4 @@
-// components/RoomWaiting2.tsx
+// components/RoomMeeting.tsx
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
@@ -21,7 +21,7 @@ interface DecodedToken {
   iat: number;
 }
 
-const RoomWaiting2: React.FC = () => {
+const RoomMeeting: React.FC = () => {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
 
@@ -268,4 +268,4 @@ const RoomWaiting2: React.FC = () => {
   );
 };
 
-export default RoomWaiting2;
+export default RoomMeeting;
