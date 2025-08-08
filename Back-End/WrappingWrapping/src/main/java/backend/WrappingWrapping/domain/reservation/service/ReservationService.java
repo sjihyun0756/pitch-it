@@ -40,14 +40,15 @@ public class ReservationService {
                 .build();
     }
 
-    public ReservationResponse.DetailInfoList search(List<String> jobList, LocalDate date, Pageable pageable) {
+    public ReservationResponse.DetailInfoList search(List<String> jobList, Long userId, LocalDate date,
+                                                     Pageable pageable) {
         List<JobCategory> jobEnums =
                 (jobList != null && !jobList.isEmpty()) ? jobList.stream().map(JobCategory::to).toList() : null;
 
         Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, LocalDateTime.now(),
                 pageable);
 
-        return ReservationConverter.toDetailInfoList(result.getContent(), result.getTotalPages());
+        return ReservationConverter.toDetailInfoList(result.getContent(), userId, result.getTotalPages());
     }
 
     public void createReservation(ReservationRequest.CreateDTO request, User creator) {

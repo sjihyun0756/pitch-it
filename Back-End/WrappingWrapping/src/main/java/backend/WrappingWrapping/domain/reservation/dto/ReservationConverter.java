@@ -7,18 +7,20 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ReservationConverter {
-    public static ReservationResponse.DetailInfoList toDetailInfoList(List<Reservation> reservations, int totalPage) {
+    public static ReservationResponse.DetailInfoList toDetailInfoList(List<Reservation> reservations, Long userId,
+                                                                      int totalPage) {
         List<ReservationResponse.DetailInfo> detailInfos = reservations.stream()
                 .map(reservation -> ReservationResponse.DetailInfo.builder()
                         .id(reservation.getId())
                         .title(reservation.getTitle())
                         .scheduledTime(reservation.getScheduledTime())
                         .creatorId(reservation.getCreator().getId())
-                        .participants(reservation.getParticipantIds())
+                        .participants(reservation.getParticipantIds().size())
                         .maxParticipant(reservation.getMax_participant())
                         .jobCategory(reservation.getJob().toString())
                         .modeType(reservation.getMode().toString())
                         .isActive(reservation.isActive())
+                        .is_participant(reservation.getParticipantIds().contains(userId))
                         .build())
                 .collect(Collectors.toList());
         return ReservationResponse.DetailInfoList.builder()

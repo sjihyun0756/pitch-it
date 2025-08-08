@@ -18,10 +18,11 @@ public class ReservationResponse {
         LocalDateTime scheduledTime;
         boolean isActive;
         Long creatorId;
-        List<Long> participants;
+        int participants;
         int maxParticipant;
         String jobCategory;
         String modeType;
+        boolean is_participant;
     }
 
     @Getter
