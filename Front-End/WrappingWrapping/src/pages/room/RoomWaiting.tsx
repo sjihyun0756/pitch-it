@@ -77,7 +77,7 @@ const RoomWaiting = () => {
       alert('카메라 또는 마이크가 비활성화되어 있습니다.');
       return;
     }
-    navigate('/room/test');
+    navigate('/waiting/${roomId}');
   };
 
   const toggleAudio = () => {
