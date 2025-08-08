@@ -16,3 +16,24 @@ export interface ReservationInfo {
   title: string;
   status: 'upcoming' | 'completed' | 'cancelled';
 }
+
+// 리포트 상세 정보 인터페이스
+export interface ReportDetailData {
+  user_id: number;
+  interview_type: string;
+  job_category: string;
+  question: string;
+  key_points: string[];
+  star_method: string[];
+  additional_questions: string[];
+}
+
+// 리포트 목록 아이템 인터페이스
+export interface ReportListItem {
+  id: number;
+  date: string;
+  job: string;
+  topic: string;
+  participants: number;
+  reportDetail?: ReportDetailData;
+}
