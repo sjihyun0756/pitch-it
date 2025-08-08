@@ -59,13 +59,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 1. Authorization 헤더에서 JWT 토큰 추출
         String token = jwtTokenProvider.getTokenFromRequest(request);
-
-        // 2. 토큰이 없는 경우
+        
+        // 2. 토큰이 없는 경우 -> 401 반환
         if (token == null) {
-            SecurityContextHolder.clearContext();
-            filterChain.doFilter(request, response);
-            return;
-
+            throw new GeneralException(ErrorStatus.UNAUTHORIZED);
         }
 
         // 3. 블랙리스트에 등록된 토큰인 경우

@@ -16,7 +16,6 @@ public abstract class ReportResponse {
     @NoArgsConstructor
     public static class DetailListDTO {
         private Long id;
-        private String nickname;
         private String content;
         private LocalDateTime createdAt;
     }
@@ -27,10 +26,8 @@ public abstract class ReportResponse {
     @NoArgsConstructor
     public static class DetailInfoDTO {
         private Long id;
-        private String nickname;
         private String content;
         private LocalDateTime createdAt;
-//        private LocalDateTime updatedAt;
     }
 
     @Builder

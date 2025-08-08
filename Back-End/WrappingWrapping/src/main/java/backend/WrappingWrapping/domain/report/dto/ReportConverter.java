@@ -13,7 +13,6 @@ public class ReportConverter {
         List<ReportResponse.DetailListDTO> reportDTOs = reports.stream()
                 .map(report -> ReportResponse.DetailListDTO.builder()
                         .id(report.getId())
-                        .nickname(report.getUser().getNickname())
                         .content(report.getContent())
                         .createdAt(report.getCreatedAt())
                         .build())
@@ -25,13 +24,12 @@ public class ReportConverter {
                 .build();
     }
 
+
     public ReportResponse.DetailInfoDTO toDetailResponse(Report report) {
         return ReportResponse.DetailInfoDTO.builder()
                 .id(report.getId())
-                .nickname(report.getUser().getNickname())
                 .content(report.getContent())
                 .createdAt(report.getCreatedAt())
-//                .updatedAt(report.getUpdatedAt())
                 .build();
     }
 }
