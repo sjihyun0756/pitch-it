@@ -24,7 +24,6 @@ public class ReservationScheduler {
         List<Reservation> reservationsToActivate = reservationService.getReservationsToActivateSoon();
         for (Reservation reservation : reservationsToActivate) {
             reservationService.activateReservation(reservation.getId());
-            log.info("Activated reservation: {}", reservation.getId());
 
             String meetingUrl = "https://pitch-it.co.kr/meeting/" + reservation.getId();
 
