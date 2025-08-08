@@ -7,7 +7,7 @@ interface NicknameStore {
   initializeNickname: () => void;
 }
 
-export const useNicknameStore = create<NicknameStore>((set, get) => ({
+export const useNicknameStore = create<NicknameStore>((set) => ({
   nickname: AuthUtils.getUserData()?.nickname || '사용자',
 
   setNickname: (nickname: string) => {

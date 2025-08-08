@@ -16,8 +16,6 @@ export const LocalVideo: React.FC<LocalVideoProps> = ({
   localStream,
   onToggleMic,
   onToggleVideo,
-  isMicOn = true,
-  isVideoOn = true,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
 

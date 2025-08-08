@@ -1,6 +1,5 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MicOff, VideoOff, LogOut, User } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { theme } from '../../styles/theme';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
