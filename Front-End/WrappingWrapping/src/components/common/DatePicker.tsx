@@ -12,6 +12,17 @@ interface DatePickerProps {
 const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
+  const [calendarKey, setCalendarKey] = useState(Date.now());
+
+  useEffect(() => {
+    if (selectedDate === null) {
+      setCalendarKey(Date.now()); // 완전한 리마운트 트리거
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur(); // 포커스 제거
+      }
+    }
+  }, [selectedDate]);
+
   // useEffect(() => {
   //   (window as any).filterStore = useFilterStore;
   //   console.log('FilterStore가 window.filterStore에 노출되었습니다.');
@@ -63,7 +74,8 @@ const DatePicker = ({ parent, onSelect }: DatePickerProps) => {
       className={`border border-${theme.primary} flex flex-shrink-1 w-full rounded-2xl m-0 justify-center`}
     >
       <Calendar
-        value={selectedDate}
+        key={calendarKey}
+        value={selectedDate ?? undefined}
         onChange={handleFilterDateChange}
         formatDay={(_, date) => date.getDate().toString()}
         prev2Label={null}

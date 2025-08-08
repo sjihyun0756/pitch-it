@@ -82,10 +82,12 @@
   border-radius: 50% !important;
 }
 
-.react-calendar__tile--active,
-.react-calendar__tile--active:focus,
-.react-calendar__tile--active:focus-visible {
+.react-calendar__tile:focus,
+.react-calendar__tile:focus-visible {
   outline: none !important;
   box-shadow: none !important;
-  border: none !important;
+}
+
+.react-calendar__tile--active {
+  @apply bg-watermelon focus:ring-0;
 }
