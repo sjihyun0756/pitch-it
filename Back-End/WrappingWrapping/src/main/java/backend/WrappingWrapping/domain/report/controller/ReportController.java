@@ -30,7 +30,7 @@ public class ReportController {
     @GetMapping
     public ApiResponse<DetailListResponse> getReportList(
             @LoginMember User user,
-            @PageableDefault(size = 5, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(size = 5, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         Long userId = user.getId();
         return ApiResponse.onSuccess(reportService.getReportList(userId, pageable));
