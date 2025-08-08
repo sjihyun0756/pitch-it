@@ -7,21 +7,21 @@ import SelectTime from '../../components/common/SelectTime';
 import Header from '../../components/layout/header/Header';
 import { useNicknameStore } from '../../stores/useNicknameStore';
 import { theme } from '../../styles/theme';
-import apiController from '../../api/apiController'; 
+import apiController from '../../api/apiController';
 
 const jobs = [
-  { label: '경영·사무', value: 'Management' },
-  { label: '마케팅·광고·홍보', value: 'Marketing' },
-  { label: '무역·유통', value: 'Trade' },
-  { label: 'IT·인터넷', value: 'Developer' },
-  { label: '생산·제조', value: 'Manufacturing' },
-  { label: '연구개발·설계', value: 'Research' },
-  { label: '건설', value: 'Construction' },
-  { label: '영업·고객상담', value: 'Sales' },
-  { label: '금융', value: 'Finance' },
-  { label: '미디어', value: 'Media' },
-  { label: '디자인', value: 'Design' },
-  { label: '전문·특수직', value: 'Specialist' },
+  { label: '경영·사무', value: 'MANAGEMENT' },
+  { label: '마케팅·광고·홍보', value: 'MARKETING' },
+  { label: '무역·유통', value: 'TRADE' },
+  { label: 'IT·인터넷', value: 'DEVELOPER' },
+  { label: '생산·제조', value: 'MANUFACTURING' },
+  { label: '연구개발·설계', value: 'RESEARCH' },
+  { label: '건설', value: 'CONSTRUCTION' },
+  { label: '영업·고객상담', value: 'SALES' },
+  { label: '금융', value: 'FINANCE' },
+  { label: '미디어', value: 'MEDIA' },
+  { label: '디자인', value: 'DESIGN' },
+  { label: '전문·특수직', value: 'SPECIALIST' },
 ];
 
 const participantOptions = [1, 2, 3, 4, 5];
@@ -117,7 +117,11 @@ const RoomReservation: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <span className={`absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-${theme.primary}`}>▼</span>
+              <span
+                className={`absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-${theme.primary}`}
+              >
+                ▼
+              </span>
             </div>
 
             {/* 인원 */}
@@ -135,13 +139,25 @@ const RoomReservation: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <span className={`absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-${theme.primary}`}>▼</span>
+              <span
+                className={`absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-${theme.primary}`}
+              >
+                ▼
+              </span>
             </div>
 
             {/* 버튼 */}
             <div className="w-[400px] flex flex-row sm:flex-row justify-between gap-3">
-              <LinedButton label="취소" onClick={handleCancel} size="w-[190px] pl-12 pr-12 pt-2 pb-2" />
-              <FilledButton label="만들기" onClick={handleCreate} size="w-[190px] pl-12 pr-12 pt-2 pb-2" />
+              <LinedButton
+                label="취소"
+                onClick={handleCancel}
+                size="w-[190px] pl-12 pr-12 pt-2 pb-2"
+              />
+              <FilledButton
+                label="만들기"
+                onClick={handleCreate}
+                size="w-[190px] pl-12 pr-12 pt-2 pb-2"
+              />
             </div>
           </div>
         </div>
