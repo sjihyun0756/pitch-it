@@ -1,4 +1,6 @@
 import React from 'react';
+import FilledButton from './FilledButton';
+import LinedButton from './LinedButton';
 
 interface WithdrawModalProps {
   isOpen: boolean;
@@ -29,18 +31,16 @@ export default function WithdrawModal({
           <p className="text-my-white text-sm mb-6">{message}</p>
 
           <div className="flex gap-3">
-            <button
+            <FilledButton
+              label={confirmText}
               onClick={onConfirm}
-              className="flex-1 py-2 px-4 bg-watermelon text-my-white rounded-lg hover:bg-watermelon-light transition-colors"
-            >
-              {confirmText}
-            </button>
-            <button
+              size="w-full py-2"
+            ></FilledButton>
+            <LinedButton
+              label={cancelText}
               onClick={onClose}
-              className="flex-1 py-2 px-4 border border-my-white text-my-white rounded-lg hover:bg-my-white hover:text-my-black transition-colors"
-            >
-              {cancelText}
-            </button>
+              size="w-full py-2"
+            />
           </div>
         </div>
       </div>

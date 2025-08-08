@@ -50,20 +50,21 @@ const Header: FC<HeaderProps> = ({ nickname }) => {
         >
           {headerTexts.welcome(nickname)}
         </div>
-      ) : ( 
+      ) : (
         /* 비로그인 경우: 로그인/회원가입 버튼 */
-        <div className="py-4 px-4 -m-4 flex gap-3 items-center">
+        <div className="h-full px-4 -m-4 flex gap-3 items-center">
           <FilledButton
             label="로그인"
             onClick={() => navigate('/login')}
-            size="px-4 py-1 "
-          /> 
+            size="px-6 py-1"
+          />
         </div>
       )}
 
       {/* Portal로 body에 드롭다운 렌더링 (로그인된 경우에만) */}
       {/* overflow-hidden에 가려지지 않도록 하기 위해 body에 바로 넣는 것 */}
-      {AuthUtils.isLoggedIn() && isOpen &&
+      {AuthUtils.isLoggedIn() &&
+        isOpen &&
         createPortal(
           <div
             // 닉네임과 별개로 드롭다운도 호버 이벤트를 적용하여 닫히지 않도록 함
