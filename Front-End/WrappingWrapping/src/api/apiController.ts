@@ -66,7 +66,7 @@ apiController.interceptors.response.use(
       try {
         const response: AxiosResponse<ApiResponse<TokenResponse>> =
           await apiController.post('/auth/google/reissue', {
-            refresh: refreshToken,
+            refreshToken: refreshToken,
           });
 
         const { result } = response.data;
