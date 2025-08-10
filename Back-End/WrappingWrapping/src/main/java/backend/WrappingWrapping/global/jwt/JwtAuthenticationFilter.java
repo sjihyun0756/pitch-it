@@ -34,6 +34,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/login",
             "/css",
             "/js",
+            "/ws",
+            "/auth/callback",
             "/api/v1/users/join",
             "/api/v1/auth/google",
             "/api/v1/auth/google/login",
@@ -44,8 +46,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        boolean result = EXCLUDE_URL_PATTERN_LIST.stream().anyMatch(path::startsWith);
-        log.info("Request path: {}, shouldNotFilter: {}", path, result);  // 추가
         return EXCLUDE_URL_PATTERN_LIST.stream()
                 .anyMatch(path::startsWith);
     }

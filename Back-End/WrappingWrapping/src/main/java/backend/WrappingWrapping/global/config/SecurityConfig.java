@@ -28,6 +28,7 @@ public class SecurityConfig {
                                 "/login/**", "/css/**", "/js/**",
                                 "/api/v1/users/join",
                                 "/ws/**",
+                                "/auth/**",
                                 "/api/v1/auth/google/**",
                                 "/api/v1/subject").permitAll()
                         /*
