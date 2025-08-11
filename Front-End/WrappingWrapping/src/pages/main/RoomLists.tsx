@@ -72,8 +72,6 @@ const RoomLists = () => {
 
         const data: RoomData[] = response.data.result.detailInfoList;
 
-        console.log('방 리스트 조회 성공:', data);
-
         setRooms(data);
       } catch (error: any) {
         // console.error('방 리스트 조회 실패:', error);
@@ -129,7 +127,6 @@ const RoomLists = () => {
         alert(`예약 실패: ${data.message}`);
       }
     } catch (error: any) {
-      console.log('예약 처리 중 오류 발생:', error);
       if (error.data.code === 'RESERVATION4002') {
         alert('예약 실패: 겹치는 시간');
       }
