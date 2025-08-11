@@ -58,26 +58,48 @@ class DatabaseService:
             return False
         
         try:
-            # ReportData를 JSON으로 변환
-            report_json = report_data.model_dump_json()
+            # content에 저장할 JSON 데이터 (scores, key_points, star_method, additional_questions 등)
+            content_data = {
+                "summary": report_data.summary,
+                "key_points": report_data.key_points,
+                "star_method": report_data.star_method,
+                "additional_questions": report_data.additional_questions,
+                "pros_and_cons": report_data.pros_and_cons,
+                "scores": report_data.scores
+            }
+            content_json = json.dumps(content_data, ensure_ascii=False)
             
             async with self.pool.acquire() as conn:
                 async with conn.cursor() as cursor:
-                    # 프론트에서 user_id가 숫자로 들어옴 (BIGINT 타입)
-                    user_id = report_data.user_id
-                    
-                    # INSERT 쿼리 실행
+                    # INSERT 쿼리 실행 (스키마에 맞게)
                     query = """
-                    INSERT INTO report (user_id, content, created_at, updated_at) 
-                    VALUES (%s, %s, NOW(), NOW())
+                    INSERT INTO report (
+                        user_id, meeting_at, job, mode, title, 
+                        situation, requirements, question, content, 
+                        created_at, updated_at
+                    ) VALUES (
+                        %s, %s, %s, %s, %s, 
+                        %s, %s, %s, %s, 
+                        NOW(), NOW()
+                    )
                     """
                     
-                    await cursor.execute(query, (user_id, report_json))
+                    await cursor.execute(query, (
+                        report_data.userId,
+                        report_data.meetingAt, 
+                        report_data.job,
+                        report_data.mode,
+                        report_data.title,
+                        report_data.situation,
+                        report_data.requirements,  # 다시 문자열로 변경
+                        report_data.question,
+                        content_json  # JSON 데이터
+                    ))
                     
                     # 삽입된 행의 ID 가져오기
                     report_id = cursor.lastrowid
                     
-                    print(f"리포트 DB 저장 완료 - ID: {report_id}, UserID: {user_id}")
+                    print(f"리포트 DB 저장 완료 - ID: {report_id}, UserID: {report_data.userId}")
                     return True
                     
         except Exception as e:
