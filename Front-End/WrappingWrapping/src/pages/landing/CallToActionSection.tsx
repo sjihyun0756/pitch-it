@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import LandingSectionHeader from '../../components/common/LandingSectionHeader';
 import FilledButton from '../../components/common/FilledButton';
 
+import LogoText from '../../assets/images/logo_text.png';
+import LogoImage from '../../assets/images/logo_image.png';
+
 const CallToActionSection: FC = () => {
   const navigate = useNavigate();
 
@@ -37,11 +40,11 @@ const CallToActionSection: FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-center gap-2 mb-4">
             <img
-              src="/logo_image.png"
+              src={LogoImage}
               alt="Pitch:It 로고"
               className="w-5 sm:w-6 h-5 sm:h-6"
             />
-            <img src="/logo_text.png" alt="Pitch:It" className="h-4 sm:h-5" />
+            <img src={LogoText} alt="Pitch:It" className="h-4 sm:h-5" />
           </div>
           <div className="w-4/5 mx-auto border-t border-watermelon pt-4">
             <div className="text-sm sm:text-base">

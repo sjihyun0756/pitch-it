@@ -8,6 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { AuthUtils } from '../../../utils/authUtils';
 import FilledButton from '../../common/FilledButton';
 
+import LogoText from '../../../assets/images/logo_text.png';
+
 interface HeaderProps {
   nickname: string;
 }
@@ -34,7 +36,7 @@ const Header: FC<HeaderProps> = ({ nickname }) => {
         }}
       >
         <img
-          src={headerTexts.logoSrc}
+          src={LogoText}
           className="w-20 min-w-20"
           alt={headerTexts.logoAlt}
         />
