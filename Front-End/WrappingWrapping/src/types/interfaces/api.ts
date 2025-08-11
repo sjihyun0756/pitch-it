@@ -1,7 +1,7 @@
 // src/types/interfaces/api.ts
 
 // API 기본 URL
-export const API_BASE_URL = 'https://pitch.co.kr';
+export const API_BASE_URL = 'https://pitch.co.kr/api/v1';
 
 // API 응답 타입 정의
 export interface ApiResponse<T = any> {
