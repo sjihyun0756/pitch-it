@@ -25,7 +25,7 @@ build:
   tags:
     - wrapping
   rules:
-    - if: '$CI_COMMIT_BRANCH == "deploy/backend"'
+    - if: '$CI_COMMIT_BRANCH == "deploy/backend-v2"'
   script:
     - cd Back-End/WrappingWrapping
     - ./gradlew clean build -x test --no-parallel -Dorg.gradle.jvmargs="-Xmx512m"
@@ -51,7 +51,7 @@ deploy:
   tags:
     - wrapping
   rules:
-    - if: '$CI_COMMIT_BRANCH == "deploy/backend"'
+    - if: '$CI_COMMIT_BRANCH == "deploy/backend-v2"'
   dependencies:
     - build
   script:
@@ -76,7 +76,7 @@ build-frontend:
   tags:
     - wrapping
   rules:
-    - if: '$CI_COMMIT_BRANCH == "deploy/frontend"'
+    - if: '$CI_COMMIT_BRANCH == "deploy/frontend-v2"'
   script:
     - cd Front-End/WrappingWrapping
     - export DATE_TAG=$(date +"%Y%m%d-%H%M")
@@ -96,7 +96,7 @@ deploy-frontend:
   tags:
     - wrapping
   rules:
-    - if: '$CI_COMMIT_BRANCH == "deploy/frontend"'
+    - if: '$CI_COMMIT_BRANCH == "deploy/frontend-v2"'
   dependencies:
     - build-frontend
   script:
