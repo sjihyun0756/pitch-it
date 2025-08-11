@@ -32,3 +32,6 @@ export interface UseApiReturn<T> {
   loading: boolean; // 로딩 상태 (UI 표시용)
   error: string | null; // 에러 메시지 (에러 표시용)
 }
+
+export const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+export const wsUrl = `${scheme}://${window.location.host}/ws`;

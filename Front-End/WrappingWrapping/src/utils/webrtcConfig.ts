@@ -1,4 +1,5 @@
 // src/utils/webrtcConfig.ts
+import { wsUrl } from '../types/interfaces/api';
 
 export const WEBRTC_CONFIG = {
   // ICE 서버 설정
@@ -13,7 +14,7 @@ export const WEBRTC_CONFIG = {
 
   // WebSocket 설정
   websocket: {
-    brokerURL: 'ws://localhost:8080/ws',
+    brokerURL: wsUrl,
     reconnectDelay: 5000,
     heartbeatIncoming: 4000,
     heartbeatOutgoing: 4000,

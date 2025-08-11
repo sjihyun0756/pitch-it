@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { WebRTCService } from '../services/WebRTCService';
 import { StompService } from '../services/StompService';
 import { AuthUtils } from '../utils/authUtils';
+import { wsUrl } from '../types/interfaces/api';
 
 interface UseWebRTCProps {
   roomId: string;
@@ -200,7 +201,7 @@ export const useWebRTC = ({
 
     addDebugLog('Connecting to WebSocket...');
     stompService.current.connect({
-      brokerURL: 'ws://localhost:8080/ws',
+      brokerURL: wsUrl,
       accessToken: token,
       onConnect: () => {
         addDebugLog('WebSocket connected successfully');
