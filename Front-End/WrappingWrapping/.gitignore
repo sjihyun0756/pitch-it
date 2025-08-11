@@ -34,3 +34,6 @@ app.*
 .env
 .env.local
 .env.development.local
+
+# vite
+.vite/

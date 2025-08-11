@@ -108,6 +108,15 @@ const RoomLists = () => {
     setCurrentRooms(pagedRooms);
   }, [rooms, currentPage]);
 
+  useEffect(() => {
+    const filters = {
+      jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
+      date: selectedDate || undefined,
+    };
+
+    fetchRooms(filters);
+  }, [rooms]);
+
   if (error) {
     return <div>에러: {error}</div>;
   }
