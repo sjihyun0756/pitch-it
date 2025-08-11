@@ -21,7 +21,7 @@ export class RoomAPIService {
         url: `/reservations/${roomId}`,
       });
 
-      // console.log('Room info response:', response);
+      console.log('Room info response:', response);
 
       if (response.data && response.data.isSuccess) {
         return response.data.result;
@@ -29,7 +29,7 @@ export class RoomAPIService {
 
       throw new Error('Invalid response format');
     } catch (error: any) {
-      // console.error('Failed to fetch room info:', error);
+      console.error('Failed to fetch room info:', error);
 
       if (error.response?.status === 403) {
         throw new Error('이 회의실에 접근할 권한이 없습니다.');

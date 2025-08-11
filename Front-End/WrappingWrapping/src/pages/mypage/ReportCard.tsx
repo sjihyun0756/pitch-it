@@ -22,7 +22,7 @@ export default function ReportCard({
       onClick={onClick}
     >
       <div className="flex-1 flex justify-center items-center">
-        {date} | 직무: {job} | PT 주제: {topic}
+        {date} | 직무: {job} | 회의 제목: {topic}
       </div>
 
       <button
