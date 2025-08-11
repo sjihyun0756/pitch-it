@@ -1,4 +1,4 @@
-// hooks/useWebRTC.ts - 디버깅 강화 버전
+// hooks/useWebRTC.ts
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { WebRTCService } from '../services/WebRTCService';
 import { StompService } from '../services/StompService';
@@ -12,6 +12,8 @@ interface UseWebRTCProps {
   localStream: MediaStream | null;
 }
 
+type ConnStatus = 'connecting' | 'connected' | 'failed';
+
 export const useWebRTC = ({
   roomId,
   myKey,
@@ -21,33 +23,66 @@ export const useWebRTC = ({
   const [remoteStreams, setRemoteStreams] = useState<Map<string, MediaStream>>(
     new Map(),
   );
-  const [connectionStatus, setConnectionStatus] = useState<
-    'connecting' | 'connected' | 'failed'
-  >('connecting');
+  const [connectionStatus, setConnectionStatus] =
+    useState<ConnStatus>('connecting');
   const [debugInfo, setDebugInfo] = useState<string[]>([]);
+  const [connectionStates, setConnectionStates] = useState<Map<string, string>>(
+    new Map(),
+  );
 
   const webRTCService = useRef(new WebRTCService());
   const stompService = useRef(new StompService());
   const isInitialized = useRef(false);
 
-  // 디버그 로그 추가
+  // ICE 버퍼링용 상태
+  const pcReadyForIce = useRef<Map<string, boolean>>(new Map());
+  const pendingCandidates = useRef<Map<string, RTCIceCandidateInit[]>>(
+    new Map(),
+  );
+
+  // ─────────────────────────────────────────────────────────────
+  // 로그 먼저 선언(아래 훅에서 사용하므로 순서 중요)
   const addDebugLog = useCallback((message: string) => {
     const timestamp = new Date().toLocaleTimeString();
-    // console.log(`[WebRTC Debug ${timestamp}] ${message}`);
     setDebugInfo((prev) => [...prev, `${timestamp}: ${message}`]);
   }, []);
+  // ─────────────────────────────────────────────────────────────
 
-  // ICE Candidate 전송
+  // 연결 상태 업데이트
+  const updateConnectionState = useCallback(
+    (participantId: string, state: string) => {
+      setConnectionStates((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(participantId, state);
+        return newMap;
+      });
+      addDebugLog(`Connection state ${participantId}: ${state}`);
+    },
+    [addDebugLog],
+  );
+
+  // ICE candidate 전송
   const sendIceCandidate = useCallback(
     (targetKey: string, candidate: RTCIceCandidate) => {
-      addDebugLog(`Sending ICE candidate to ${targetKey}`);
+      addDebugLog(`📤 Sending ICE candidate to ${targetKey}`);
+
+      // 안전한 직렬화
+      const candidateData = {
+        candidate: candidate.candidate,
+        sdpMid: candidate.sdpMid,
+        sdpMLineIndex: candidate.sdpMLineIndex,
+        usernameFragment: candidate.usernameFragment,
+      };
+
+      const payload = {
+        sender: myKey,
+        type: 'candidate',
+        data: candidateData,
+      };
+
       stompService.current.publish(
         `/app/peer/iceCandidate/${targetKey}/${roomId}`,
-        {
-          sender: myKey,
-          type: 'candidate',
-          data: candidate,
-        },
+        payload,
       );
     },
     [myKey, roomId, addDebugLog],
@@ -56,12 +91,29 @@ export const useWebRTC = ({
   // 원격 스트림 처리
   const handleRemoteStream = useCallback(
     (targetKey: string, stream: MediaStream) => {
-      addDebugLog(`Received remote stream from ${targetKey}`);
+      addDebugLog(`📥 Received remote stream from ${targetKey}`);
       setRemoteStreams((prev) => {
         const newMap = new Map(prev);
         newMap.set(targetKey, stream);
         return newMap;
       });
+      updateConnectionState(targetKey, 'media-connected');
+    },
+    [addDebugLog, updateConnectionState],
+  );
+
+  // ICE 버퍼 배출
+  const markReadyAndDrain = useCallback(
+    (peerId: string) => {
+      pcReadyForIce.current.set(peerId, true);
+      const q = pendingCandidates.current.get(peerId) ?? [];
+      if (q.length > 0) {
+        addDebugLog(`🧊 Draining ${q.length} pending ICE for ${peerId}`);
+      }
+      q.forEach((c) => {
+        webRTCService.current.addIceCandidate(peerId, c);
+      });
+      pendingCandidates.current.set(peerId, []);
     },
     [addDebugLog],
   );
@@ -70,12 +122,24 @@ export const useWebRTC = ({
   const createAndSendOffer = useCallback(
     async (targetKey: string) => {
       if (!localStream) {
-        addDebugLog(`ERROR: Cannot create offer - no local stream`);
+        addDebugLog(
+          `❌ ERROR: Cannot create offer to ${targetKey} - no local stream`,
+        );
         return;
       }
 
       try {
-        addDebugLog(`Creating peer connection for ${targetKey}`);
+        // 중복 연결 방지
+        if (webRTCService.current.hasPeer(targetKey)) {
+          addDebugLog(
+            `⚠️ PeerConnection for ${targetKey} already exists. Skip.`,
+          );
+          return;
+        }
+
+        addDebugLog(`🚀 Creating offer for ${targetKey}`);
+        updateConnectionState(targetKey, 'creating-offer');
+
         const pc = webRTCService.current.createPeerConnection(
           targetKey,
           localStream,
@@ -83,18 +147,19 @@ export const useWebRTC = ({
           (stream) => handleRemoteStream(targetKey, stream),
         );
 
-        addDebugLog(`Creating offer for ${targetKey}`);
         const offer = await webRTCService.current.createOffer(pc);
 
-        addDebugLog(`Sending offer to ${targetKey}`);
+        addDebugLog(`📤 Sending offer to ${targetKey}`);
         stompService.current.publish(`/app/peer/offer/${targetKey}/${roomId}`, {
           sender: myKey,
           type: 'offer',
           data: offer,
         });
+
+        updateConnectionState(targetKey, 'offer-sent');
       } catch (error) {
-        addDebugLog(`ERROR creating offer for ${targetKey}: ${error}`);
-        // console.error('Offer creation error:', error);
+        addDebugLog(`❌ ERROR creating offer for ${targetKey}: ${error}`);
+        updateConnectionState(targetKey, 'failed');
       }
     },
     [
@@ -103,6 +168,7 @@ export const useWebRTC = ({
       roomId,
       sendIceCandidate,
       handleRemoteStream,
+      updateConnectionState,
       addDebugLog,
     ],
   );
@@ -111,12 +177,15 @@ export const useWebRTC = ({
   const handleOffer = useCallback(
     async (message: any) => {
       if (!localStream) {
-        addDebugLog(`ERROR: Cannot handle offer - no local stream`);
+        addDebugLog(
+          `❌ ERROR: Cannot handle offer from ${message?.sender} - no local stream`,
+        );
         return;
       }
 
       try {
-        addDebugLog(`Received offer from ${message.sender}`);
+        addDebugLog(`📥 Received offer from ${message.sender}`);
+        updateConnectionState(message.sender, 'processing-offer');
 
         const answer = await webRTCService.current.handleRemoteOffer(
           message.sender,
@@ -126,18 +195,19 @@ export const useWebRTC = ({
           (stream) => handleRemoteStream(message.sender, stream),
         );
 
-        addDebugLog(`Sending answer to ${message.sender}`);
+        addDebugLog(`📤 Sending answer to ${message.sender}`);
         stompService.current.publish(
           `/app/peer/answer/${message.sender}/${roomId}`,
-          {
-            sender: myKey,
-            type: 'answer',
-            data: answer,
-          },
+          { sender: myKey, type: 'answer', data: answer },
         );
+
+        updateConnectionState(message.sender, 'answer-sent');
+
+        // 원격 SDP 적용 완료 → ICE 배출
+        markReadyAndDrain(message.sender);
       } catch (error) {
-        addDebugLog(`ERROR handling offer from ${message.sender}: ${error}`);
-        // console.error('Offer handling error:', error);
+        addDebugLog(`❌ ERROR handling offer from ${message.sender}: ${error}`);
+        updateConnectionState(message.sender, 'failed');
       }
     },
     [
@@ -146,7 +216,9 @@ export const useWebRTC = ({
       roomId,
       sendIceCandidate,
       handleRemoteStream,
+      updateConnectionState,
       addDebugLog,
+      markReadyAndDrain,
     ],
   );
 
@@ -154,93 +226,166 @@ export const useWebRTC = ({
   const handleAnswer = useCallback(
     async (message: any) => {
       try {
-        addDebugLog(`Received answer from ${message.sender}`);
+        addDebugLog(`📥 Received answer from ${message.sender}`);
         await webRTCService.current.handleRemoteAnswer(
           message.sender,
           message.data,
         );
-        addDebugLog(`Answer processed from ${message.sender}`);
 
-        // Answer를 받으면 연결 성공으로 간주
-        setConnectionStatus('connected');
+        updateConnectionState(message.sender, 'answer-processed');
+        addDebugLog(`✅ WebRTC connection established with ${message.sender}`);
+
+        // 원격 SDP 적용 완료 → ICE 배출
+        markReadyAndDrain(message.sender);
       } catch (error) {
-        addDebugLog(`ERROR handling answer from ${message.sender}: ${error}`);
-        // console.error('Answer handling error:', error);
+        addDebugLog(
+          `❌ ERROR handling answer from ${message.sender}: ${error}`,
+        );
+        updateConnectionState(message.sender, 'failed');
       }
     },
-    [addDebugLog],
+    [updateConnectionState, addDebugLog, markReadyAndDrain],
   );
 
   // ICE Candidate 처리
   const handleIceCandidate = useCallback(
     async (message: any) => {
       try {
-        addDebugLog(`Received ICE candidate from ${message.sender}`);
-        await webRTCService.current.addIceCandidate(
+        addDebugLog(`📥 Received ICE candidate from ${message.sender}`);
+
+        const ready = pcReadyForIce.current.get(message.sender);
+        const candidateData = message.data;
+
+        // 안전한 ICE candidate 객체 생성
+        const iceCandidate: RTCIceCandidateInit = {
+          candidate: candidateData.candidate,
+          sdpMid: candidateData.sdpMid,
+          sdpMLineIndex: candidateData.sdpMLineIndex,
+          usernameFragment: candidateData.usernameFragment,
+        };
+
+        if (!ready) {
+          const queue = pendingCandidates.current.get(message.sender) ?? [];
+          queue.push(iceCandidate);
+          pendingCandidates.current.set(message.sender, queue);
+          addDebugLog(
+            `🧺 Queued ICE for ${message.sender} (size=${queue.length})`,
+          );
+          return;
+        }
+
+        const success = await webRTCService.current.addIceCandidate(
           message.sender,
-          message.data,
+          iceCandidate,
         );
+        if (success) {
+          addDebugLog(`✅ ICE candidate added for ${message.sender}`);
+        } else {
+          addDebugLog(`⚠️ ICE candidate failed for ${message.sender}`);
+        }
       } catch (error) {
         addDebugLog(
-          `ERROR handling ICE candidate from ${message.sender}: ${error}`,
+          `❌ ERROR handling ICE candidate from ${message.sender}: ${error}`,
         );
-        // console.error('ICE candidate error:', error);
       }
     },
     [addDebugLog],
   );
+  // 전체 연결 상태 체크
+  const checkOverallConnectionStatus = useCallback(() => {
+    const others = participants.filter(
+      (id) => id.toString() !== myKey.toString(),
+    );
+
+    if (others.length === 0) {
+      setConnectionStatus('connected');
+      return;
+    }
+
+    const connectedCount = others.filter((pid) => {
+      const state = connectionStates.get(pid.toString());
+      return state === 'media-connected' || state === 'answer-processed';
+    }).length;
+
+    addDebugLog(
+      `Connection check: ${connectedCount}/${others.length} connected`,
+    );
+
+    if (connectedCount === others.length) setConnectionStatus('connected');
+    else if (connectedCount > 0) setConnectionStatus('connecting');
+  }, [participants, myKey, connectionStates, addDebugLog]);
+
+  useEffect(() => {
+    checkOverallConnectionStatus();
+  }, [connectionStates, checkOverallConnectionStatus]);
 
   // WebSocket 연결 및 구독 설정
   const connectWebSocket = useCallback(() => {
     const token = AuthUtils.getAccessToken();
     if (!token) {
-      addDebugLog('ERROR: No access token');
+      addDebugLog('❌ ERROR: No access token');
       setConnectionStatus('failed');
       return;
     }
 
-    addDebugLog('Connecting to WebSocket...');
+    addDebugLog('🔌 Connecting to WebSocket...');
     stompService.current.connect({
       brokerURL: wsUrl,
       accessToken: token,
       onConnect: () => {
-        addDebugLog('WebSocket connected successfully');
+        addDebugLog('✅ WebSocket connected successfully');
 
-        // 구독 설정
+        // 구독
         const offerChannel = `/topic/peer/offer/${myKey}/${roomId}`;
         const answerChannel = `/topic/peer/answer/${myKey}/${roomId}`;
         const iceCandidateChannel = `/topic/peer/iceCandidate/${myKey}/${roomId}`;
 
-        addDebugLog(`Subscribing to: ${offerChannel}`);
+        addDebugLog(`📡 Subscribing: ${offerChannel}`);
         stompService.current.subscribe(offerChannel, handleOffer);
 
-        addDebugLog(`Subscribing to: ${answerChannel}`);
+        addDebugLog(`📡 Subscribing: ${answerChannel}`);
         stompService.current.subscribe(answerChannel, handleAnswer);
 
-        addDebugLog(`Subscribing to: ${iceCandidateChannel}`);
+        addDebugLog(`📡 Subscribing: ${iceCandidateChannel}`);
         stompService.current.subscribe(iceCandidateChannel, handleIceCandidate);
 
-        // 다른 참가자들과 연결 시작
-        const otherParticipants = participants.filter(
+        // 다른 참가자 계산
+        const others = participants.filter(
           (id) => id.toString() !== myKey.toString(),
         );
+        addDebugLog(`👥 Participants: ${participants.join(', ')}`);
+        addDebugLog(`🎯 Others: ${others.join(', ')}`);
 
-        addDebugLog(
-          `Found ${otherParticipants.length} other participants: ${otherParticipants.join(', ')}`,
-        );
-
-        if (otherParticipants.length === 0) {
-          addDebugLog('No other participants to connect to');
-          setConnectionStatus('connected'); // 혼자일 때도 연결됨으로 표시
+        if (others.length === 0) {
+          addDebugLog('ℹ️ No other participants to connect to');
+          setConnectionStatus('connected');
         } else {
-          otherParticipants.forEach((participantId) => {
-            addDebugLog(`Initiating connection to ${participantId}`);
-            createAndSendOffer(participantId.toString());
+          // glare 방지: 큰 ID만 initiator. 숫자 실패 시 문자열 비교
+          others.forEach((pid) => {
+            const myNum = Number(myKey);
+            const peerNum = Number(pid);
+
+            const isNum = Number.isFinite(myNum) && Number.isFinite(peerNum);
+            const iAmInitiator = isNum
+              ? myNum > peerNum
+              : String(myKey) > String(pid);
+
+            if (iAmInitiator) {
+              addDebugLog(`🚀 Initiator → create offer to ${pid}`);
+              // 경합 완화용 소량 지연
+              setTimeout(
+                () => createAndSendOffer(String(pid)),
+                Math.random() * 400,
+              );
+            } else {
+              addDebugLog(`⏳ Responder → wait offer from ${pid}`);
+              updateConnectionState(String(pid), 'waiting-for-offer');
+            }
           });
         }
       },
       onError: (error) => {
-        addDebugLog(`WebSocket connection error: ${error}`);
+        addDebugLog(`❌ WebSocket connection error: ${error}`);
         setConnectionStatus('failed');
       },
     });
@@ -252,19 +397,19 @@ export const useWebRTC = ({
     handleAnswer,
     handleIceCandidate,
     createAndSendOffer,
+    updateConnectionState,
     addDebugLog,
   ]);
 
   // 초기 연결
   useEffect(() => {
-    // 중복 실행 방지
     if (isInitialized.current) {
-      addDebugLog('Already initialized, skipping...');
+      addDebugLog('ℹ️ Already initialized, skipping...');
       return;
     }
 
     addDebugLog(
-      `Initialization check - participants: ${participants.length}, localStream: ${!!localStream}, myKey: ${myKey}`,
+      `Init check - participants: ${participants.length}, localStream: ${!!localStream}, myKey: ${myKey}`,
     );
 
     if (participants.length > 0 && localStream && myKey) {
@@ -272,7 +417,7 @@ export const useWebRTC = ({
       isInitialized.current = true;
       connectWebSocket();
     } else {
-      const missing = [];
+      const missing: string[] = [];
       if (participants.length === 0) missing.push('participants');
       if (!localStream) missing.push('localStream');
       if (!myKey) missing.push('myKey');
@@ -281,23 +426,25 @@ export const useWebRTC = ({
 
     return () => {
       if (isInitialized.current) {
-        addDebugLog('Cleaning up connections...');
-        webRTCService.current.closeAllConnections();
+        addDebugLog('🧹 Cleaning up connections...');
+        webRTCService.current.closeAllConnections?.();
         stompService.current.disconnect();
         isInitialized.current = false;
+        pcReadyForIce.current.clear();
+        pendingCandidates.current.clear();
       }
     };
   }, [participants, localStream, myKey, connectWebSocket, addDebugLog]);
 
   const reconnect = useCallback(() => {
-    addDebugLog('Manual reconnection requested');
+    addDebugLog('🔁 Manual reconnection requested');
     isInitialized.current = false;
-    webRTCService.current.closeAllConnections();
+    webRTCService.current.closeAllConnections?.();
     stompService.current.disconnect();
     setConnectionStatus('connecting');
     setTimeout(() => {
       connectWebSocket();
-    }, 1000);
+    }, 300);
   }, [connectWebSocket, addDebugLog]);
 
   return {
@@ -306,7 +453,7 @@ export const useWebRTC = ({
     debugInfo,
     disconnect: () => {
       addDebugLog('Disconnecting...');
-      webRTCService.current.closeAllConnections();
+      webRTCService.current.closeAllConnections?.();
       stompService.current.disconnect();
     },
     reconnect,

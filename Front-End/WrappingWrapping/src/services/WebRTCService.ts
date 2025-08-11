@@ -168,6 +168,10 @@ export class WebRTCService {
     return this.peerConnections.get(targetKey);
   }
 
+  hasPeer(targetKey: string): boolean {
+    return this.peerConnections.has(targetKey);
+  }
+
   closeAllConnections(): void {
     this.peerConnections.forEach((pc) => pc.close());
     this.peerConnections.clear();
@@ -183,5 +187,16 @@ export class WebRTCService {
 
     // 대기중인 ICE candidate도 정리
     this.pendingIceCandidates.delete(targetKey);
+  }
+
+  private serializeIceCandidate(
+    candidate: RTCIceCandidate,
+  ): RTCIceCandidateInit {
+    return {
+      candidate: candidate.candidate,
+      sdpMid: candidate.sdpMid,
+      sdpMLineIndex: candidate.sdpMLineIndex,
+      usernameFragment: candidate.usernameFragment,
+    };
   }
 }
