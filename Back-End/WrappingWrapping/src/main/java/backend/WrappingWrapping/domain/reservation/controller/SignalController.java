@@ -35,6 +35,11 @@ public class SignalController {
         messagingTemplate.convertAndSend("/topic/peer/offer/" + targetKey + "/" + roomId, message);
     }
 
+    @MessageMapping("/peer/ready/{roomId}")
+    public void ready(@DestinationVariable String roomId, @Payload String userKey) {
+        messagingTemplate.convertAndSend("/topic/peer/ready/" + roomId, userKey);
+    }
+
     @MessageMapping("/peer/answer/{targetKey}/{roomId}")
     public void answer(@DestinationVariable String targetKey,
                        @DestinationVariable String roomId,
