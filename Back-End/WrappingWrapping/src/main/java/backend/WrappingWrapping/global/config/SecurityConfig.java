@@ -27,6 +27,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/login/**", "/css/**", "/js/**",
                                 "/api/v1/users/join",
+                                "/ws",
                                 "/ws/**",
                                 "/auth/**",
                                 "/api/v1/auth/google/**",
