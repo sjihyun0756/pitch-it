@@ -37,7 +37,7 @@ const HeroSection: FC = () => {
 
         <div className="hidden md:flex justify-center">
           <motion.img
-            src="/src/assets/images/logo_image.png"
+            src="/logo_image.png"
             alt="Pitch:It 복숭아 로고"
             className="w-60 sm:w-72 lg:w-80 h-60 sm:h-72 lg:h-80 object-contain"
             animate={{

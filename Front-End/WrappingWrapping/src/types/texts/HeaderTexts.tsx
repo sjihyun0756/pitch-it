@@ -16,5 +16,5 @@ export const headerTexts = {
   myPage: '마이페이지',
   logout: '로그아웃',
   logoAlt: '로고 이미지',
-  logoSrc: '/src/assets/images/logo_text.png',
+  logoSrc: '/logo_text.png',
 };

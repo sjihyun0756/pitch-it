@@ -24,12 +24,12 @@ const Login = () => {
           onClick={() => navigate('/')}
         >
           <img
-            src="/src/assets/images/logo_peach.png"
+            src="/logo_peach.png"
             alt="Pitch:It Logo"
             className="w-[120px]"
           />
           <img
-            src="/src/assets/images/logo_text.png"
+            src="/logo_text.png"
             alt="Pitch:It Logo Text"
             className="w-[150px]"
           />

@@ -75,7 +75,7 @@ const SignUp = () => {
         <div className="flex flex-col gap-4 items-center justify-center w-[300px]">
           {/* Logo */}
           <img
-            src="/src/assets/images/logo_text.png"
+            src="/logo_text.png"
             alt="Logo"
             className="w-[180px] mb-8 hover:cursor-pointer"
             onClick={() => navigate('/')}
