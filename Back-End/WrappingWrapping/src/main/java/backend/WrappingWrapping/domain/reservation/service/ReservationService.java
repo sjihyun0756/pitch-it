@@ -48,7 +48,12 @@ public class ReservationService {
         Page<Reservation> result = reservationRepository.findByJobsAndDatePaged(jobEnums, date, LocalDateTime.now(),
                 pageable);
 
-        return ReservationConverter.toDetailInfoList(result.getContent(), userId, result.getTotalPages());
+        return ReservationConverter.toDetailInfoList(
+                result.getContent(),
+                userId,
+                result.getTotalPages(),
+                result.getTotalElements()
+        );
     }
 
     public void createReservation(ReservationRequest.CreateDTO request, User creator) {

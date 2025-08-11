@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReservationConverter {
     public static ReservationResponse.DetailInfoList toDetailInfoList(List<Reservation> reservations, Long userId,
-                                                                      int totalPage) {
+                                                                      int totalPage, long totalElements) {
         List<ReservationResponse.DetailInfo> detailInfos = reservations.stream()
                 .map(reservation -> ReservationResponse.DetailInfo.builder()
                         .id(reservation.getId())
@@ -26,6 +26,7 @@ public class ReservationConverter {
         return ReservationResponse.DetailInfoList.builder()
                 .detailInfoList(detailInfos)
                 .totalPage(totalPage)
+                .totalElements(totalElements)
                 .build();
     }
 

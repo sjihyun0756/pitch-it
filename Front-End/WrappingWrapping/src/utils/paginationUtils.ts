@@ -78,7 +78,7 @@ export const calculatePaginationInfo = (
   totalItems: number,
   itemsPerPage: number,
 ): PaginationInfo => {
-  const totalPages = Math.ceil((totalItems - 1) / itemsPerPage);
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage - 1, totalItems - 1);
 
