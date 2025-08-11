@@ -137,22 +137,6 @@ const RoomMeeting: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // 방 나가기
-  const handleExit = useCallback(async () => {
-    disconnect();
-    cleanUpStream();
-
-    if (roomId) {
-      try {
-        await RoomAPIService.leaveRoom(roomId);
-      } catch (err) {
-        // console.error('Failed to leave room:', err);
-      }
-    }
-
-    navigate('/mypage');
-  }, [disconnect, cleanUpStream, navigate, roomId]);
-
   // 수동 재연결
   const handleReconnect = useCallback(async () => {
     // 스트림이 없으면 먼저 초기화
@@ -170,25 +154,25 @@ const RoomMeeting: React.FC = () => {
   }, [reconnect, localStreamRef, initializeStream]);
 
   // 키보드 단축키
-  useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
-      // D 키: 디버그 패널 토글
-      if (e.key === 'd' && !e.ctrlKey && !e.metaKey) {
-        setShowDebug((prev) => !prev);
-      }
-      // R 키: 재연결
-      if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
-        handleReconnect();
-      }
-      // ESC: 나가기
-      if (e.key === 'Escape') {
-        handleExit();
-      }
-    };
+  // useEffect(() => {
+  //   const handleKeyPress = (e: KeyboardEvent) => {
+  //     // D 키: 디버그 패널 토글
+  //     if (e.key === 'd' && !e.ctrlKey && !e.metaKey) {
+  //       setShowDebug((prev) => !prev);
+  //     }
+  //     // R 키: 재연결
+  //     if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
+  //       handleReconnect();
+  //     }
+  //     // ESC: 나가기
+  //     if (e.key === 'Escape') {
+  //       navigate('/mypage');
+  //     }
+  //   };
 
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [handleReconnect, handleExit]);
+  //   window.addEventListener('keydown', handleKeyPress);
+  //   return () => window.removeEventListener('keydown', handleKeyPress);
+  // }, [handleReconnect, handleExit]);
 
   // 로딩 화면 (스트림 초기화 중이거나 기타 로딩 중)
   if (loading || !streamInitialized) {
@@ -214,7 +198,12 @@ const RoomMeeting: React.FC = () => {
     <div
       className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}
     >
-      <RoomHeader timer={timer} onExit={handleExit} />
+      <RoomHeader
+        timer={timer}
+        onExit={() => {
+          navigate('/mypage');
+        }}
+      />
 
       {/* 연결 상태 표시 */}
       <div className={`fixed top-20 left-5 text-sm z-10`}>
@@ -259,11 +248,6 @@ const RoomMeeting: React.FC = () => {
           remoteStreamsCount={remoteStreams.size}
         />
       )}
-
-      {/* 단축키 안내 */}
-      <div className="fixed bottom-5 left-5 text-xs text-gray-500">
-        <div>D: 디버그 패널 | R: 재연결 | ESC: 나가기</div>
-      </div>
     </div>
   );
 };

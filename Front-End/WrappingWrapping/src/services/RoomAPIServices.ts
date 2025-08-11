@@ -39,15 +39,15 @@ export class RoomAPIService {
     }
   }
 
-  static async leaveRoom(roomId: string): Promise<void> {
-    try {
-      await apiController({
-        method: 'POST',
-        url: `/reservations/${roomId}/leave`,
-      });
-    } catch (error) {
-      // console.error('Failed to leave room:', error);
-      // 나가기 실패해도 로컬에서는 나가도록 처리
-    }
-  }
+  // static async leaveRoom(roomId: string): Promise<void> {
+  //   try {
+  //     await apiController({
+  //       method: 'POST',
+  //       url: `/reservations/${roomId}/leave`,
+  //     });
+  //   } catch (error) {
+  //     // console.error('Failed to leave room:', error);
+  //     // 나가기 실패해도 로컬에서는 나가도록 처리
+  //   }
+  // }
 }

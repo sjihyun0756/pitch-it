@@ -108,15 +108,6 @@ const RoomLists = () => {
     setCurrentRooms(pagedRooms);
   }, [rooms, currentPage]);
 
-  useEffect(() => {
-    const filters = {
-      jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
-      date: selectedDate || undefined,
-    };
-
-    fetchRooms(filters);
-  }, [rooms]);
-
   if (error) {
     return <div>에러: {error}</div>;
   }
@@ -132,6 +123,7 @@ const RoomLists = () => {
 
       if (data.isSuccess) {
         alert('예약 성공');
+        fetchRooms(); // 예약 후 방 리스트 새로고침
       } else {
         alert(`예약 실패: ${data.message}`);
       }
