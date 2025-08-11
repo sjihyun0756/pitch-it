@@ -46,6 +46,7 @@ public class SignalController {
                        @Payload SignalMessage message) {
         log.info("ANSWER -> to={}, room={}, from={}, hasSdp={}",
                 targetKey, roomId, message.getSender(), message.getData() != null);
+        // ↓↓↓ 구독 채널과 1:1 매칭
         messagingTemplate.convertAndSend("/topic/peer/answer/" + targetKey + "/" + roomId, message);
     }
 
