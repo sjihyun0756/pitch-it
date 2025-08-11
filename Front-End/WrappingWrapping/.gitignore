@@ -26,10 +26,6 @@ dist-ssr
 # test
 src/_tests
 
-# main
-main.*
-app.*
-
 # env
 .env
 .env.local
