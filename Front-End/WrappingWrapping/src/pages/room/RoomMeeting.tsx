@@ -31,7 +31,7 @@ const RoomMeeting: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [timer, setTimer] = useState('00:00');
-  const [showDebug, setShowDebug] = useState(true);
+  const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
 
   // 미디어 관리
