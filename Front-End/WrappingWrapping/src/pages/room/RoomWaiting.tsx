@@ -24,7 +24,6 @@ const RoomWaiting = () => {
 
   const user = AuthUtils.getUserData();
   const myKey = user?.nickname || 'unknown';
-  const nickname = user?.nickname || '사용자';
 
   const [remainingTime, setRemainingTime] = useState('00:00');
   const [meetingStartTime, setMeetingStartTime] = useState<Date | null>(null);
