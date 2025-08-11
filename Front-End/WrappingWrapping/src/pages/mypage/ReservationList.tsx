@@ -56,7 +56,7 @@ export default function ReservationList() {
     try {
       await apiController({
         method: 'DELETE' as const,
-        url: `/reservations/${id}`,
+        url: `/reservations/cancel/${id}`,
       });
 
       setReservations((prev) => prev.filter((res) => res.id !== id));

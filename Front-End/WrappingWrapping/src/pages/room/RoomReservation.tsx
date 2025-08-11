@@ -82,7 +82,7 @@ const RoomReservation: React.FC = () => {
   };
 
   const handleCancel = () => {
-    navigate('/');
+    navigate('/main');
   };
 
   return (
