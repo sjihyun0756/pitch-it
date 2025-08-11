@@ -189,14 +189,14 @@ export class WebRTCService {
     this.pendingIceCandidates.delete(targetKey);
   }
 
-  private serializeIceCandidate(
-    candidate: RTCIceCandidate,
-  ): RTCIceCandidateInit {
-    return {
-      candidate: candidate.candidate,
-      sdpMid: candidate.sdpMid,
-      sdpMLineIndex: candidate.sdpMLineIndex,
-      usernameFragment: candidate.usernameFragment,
-    };
-  }
+  // private serializeIceCandidate(
+  //   candidate: RTCIceCandidate,
+  // ): RTCIceCandidateInit {
+  //   return {
+  //     candidate: candidate.candidate,
+  //     sdpMid: candidate.sdpMid,
+  //     sdpMLineIndex: candidate.sdpMLineIndex,
+  //     usernameFragment: candidate.usernameFragment,
+  //   };
+  // }
 }
