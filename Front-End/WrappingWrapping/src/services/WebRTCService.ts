@@ -2,6 +2,8 @@
 
 export class WebRTCService {
   private peerConnections: Map<string, RTCPeerConnection> = new Map();
+  private pendingIceCandidates: Map<string, RTCIceCandidateInit[]> = new Map();
+
   private readonly iceServers: RTCIceServer[] = [
     { urls: 'stun:stun.l.google.com:19302' },
     {
@@ -77,6 +79,10 @@ export class WebRTCService {
     }
 
     await pc.setRemoteDescription(new RTCSessionDescription(offer));
+
+    // 대기중인 ICE candidate 처리
+    await this.processPendingIceCandidates(targetKey);
+
     return this.createAnswer(pc);
   }
 
@@ -87,6 +93,9 @@ export class WebRTCService {
     const pc = this.peerConnections.get(targetKey);
     if (pc) {
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
+
+      // 대기중인 ICE candidate 처리
+      await this.processPendingIceCandidates(targetKey);
     }
   }
 
@@ -101,13 +110,58 @@ export class WebRTCService {
       return false;
     }
 
+    // Remote description이 없으면 대기 큐에 추가
+    if (!pc.remoteDescription) {
+      console.log(`ICE candidate 대기 중: ${targetKey}`);
+      this.addToPendingQueue(targetKey, candidate);
+      return true;
+    }
+
     try {
       await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      console.log(`ICE candidate 추가 성공: ${targetKey}`);
       return true;
     } catch (error) {
       console.error(`ICE candidate 실패: `, error);
       return false;
     }
+  }
+
+  private addToPendingQueue(
+    targetKey: string,
+    candidate: RTCIceCandidateInit,
+  ): void {
+    if (!this.pendingIceCandidates.has(targetKey)) {
+      this.pendingIceCandidates.set(targetKey, []);
+    }
+    this.pendingIceCandidates.get(targetKey)!.push(candidate);
+  }
+
+  private async processPendingIceCandidates(targetKey: string): Promise<void> {
+    const pendingCandidates = this.pendingIceCandidates.get(targetKey);
+    if (!pendingCandidates || pendingCandidates.length === 0) {
+      return;
+    }
+
+    const pc = this.peerConnections.get(targetKey);
+    if (!pc) {
+      return;
+    }
+
+    console.log(
+      `대기중인 ICE candidate ${pendingCandidates.length}개 처리 시작: ${targetKey}`,
+    );
+
+    for (const candidate of pendingCandidates) {
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (error) {
+        console.error('대기중인 ICE candidate 처리 실패:', error);
+      }
+    }
+
+    this.pendingIceCandidates.delete(targetKey);
+    console.log(`대기중인 ICE candidate 처리 완료: ${targetKey}`);
   }
 
   getPeerConnection(targetKey: string): RTCPeerConnection | undefined {
@@ -117,6 +171,7 @@ export class WebRTCService {
   closeAllConnections(): void {
     this.peerConnections.forEach((pc) => pc.close());
     this.peerConnections.clear();
+    this.pendingIceCandidates.clear();
   }
 
   closeConnection(targetKey: string): void {
@@ -125,5 +180,8 @@ export class WebRTCService {
       pc.close();
       this.peerConnections.delete(targetKey);
     }
+
+    // 대기중인 ICE candidate도 정리
+    this.pendingIceCandidates.delete(targetKey);
   }
 }
