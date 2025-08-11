@@ -15,13 +15,11 @@ const jobs = [
   { label: '무역·유통', value: 'TRADE' },
   { label: 'IT·인터넷', value: 'DEVELOPER' },
   { label: '생산·제조', value: 'MANUFACTURING' },
-  { label: '연구개발·설계', value: 'RESEARCH' },
   { label: '건설', value: 'CONSTRUCTION' },
   { label: '영업·고객상담', value: 'SALES' },
   { label: '금융', value: 'FINANCE' },
   { label: '미디어', value: 'MEDIA' },
   { label: '디자인', value: 'DESIGN' },
-  { label: '전문·특수직', value: 'SPECIALIST' },
 ];
 
 const participantOptions = [1, 2, 3, 4, 5];
@@ -51,7 +49,6 @@ const RoomReservation: React.FC = () => {
     combinedDate.setSeconds(0);
     combinedDate.setMilliseconds(0);
 
-    // ✅ toISOString() 대신, 직접 한국 시간 기준 문자열로 포맷
     const year = combinedDate.getFullYear();
     const month = pad(combinedDate.getMonth() + 1);
     const day = pad(combinedDate.getDate());
@@ -62,7 +59,7 @@ const RoomReservation: React.FC = () => {
 
     const requestData = {
       title,
-      scheduledTime: formattedKST, // ✅ 여기만 바뀜
+      scheduledTime: formattedKST, 
       job: selectedJob,
       mode: 'PT',
       maxParticipant,
