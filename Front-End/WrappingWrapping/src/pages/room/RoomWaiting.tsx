@@ -5,6 +5,8 @@ import { theme } from '../../styles/theme';
 import FilledButton from '../../components/common/FilledButton';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
+import { RoomHeader } from '../../components/layout/videos/RoomHeader';
+import apiController from '../../api/apiController';  
 
 const RoomWaiting = () => {
   const navigate = useNavigate();
@@ -18,14 +20,58 @@ const RoomWaiting = () => {
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const [speakingVolumes, setSpeakingVolumes] = useState<
-    Record<string, number>
-  >({});
+  const [speakingVolumes, setSpeakingVolumes] = useState<Record<string, number>>({});
 
   const user = AuthUtils.getUserData();
   const myKey = user?.nickname || 'unknown';
   const nickname = user?.nickname || '사용자';
 
+  const [remainingTime, setRemainingTime] = useState('00:00');
+  const [meetingStartTime, setMeetingStartTime] = useState<Date | null>(null);
+
+    // 1. API 호출하여 scheduledTime 불러오기
+  useEffect(() => {
+    const fetchReservationDetail = async () => {
+      try {
+        const res = await apiController.get(`/reservations/detail/${roomId}`);
+        const scheduledTime = res.data?.result?.scheduledTime;
+        if (scheduledTime) {
+          setMeetingStartTime(new Date(scheduledTime));
+        }
+      } catch (error) {
+        // console.error('예약 상세 조회 실패:', error);
+      }
+    };
+
+    if (roomId) {
+      fetchReservationDetail();
+    }
+  }, [roomId]);
+
+  useEffect(() => {
+    if (!meetingStartTime) return;
+
+    const updateTimer = () => {
+      const now = new Date();
+      const diff = Math.floor((meetingStartTime.getTime() - now.getTime()) / 1000); // 남은 초 계산
+
+      if (diff <= 0) {
+        setRemainingTime('00:00');
+        navigate(`/meeting/${roomId}`); // 자동 이동
+        return;
+      }
+
+      const minutes = Math.floor(diff / 60);
+      const seconds = diff % 60;
+      setRemainingTime(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
+    };
+
+    updateTimer();
+    const intervalId = setInterval(updateTimer, 1000);
+    return () => clearInterval(intervalId);
+  }, [meetingStartTime, navigate, roomId]);
+
+  // 아래는 기존 setupVoiceDetection 등 기존 기능 유지
   useEffect(() => {
     const setup = async () => {
       try {
@@ -35,9 +81,8 @@ const RoomWaiting = () => {
         // console.error('미디어 장치 접근 실패:', error);
       }
     };
-
     setup();
-  }, []);
+  }, [initializeStream, myKey]);
 
   const setupVoiceDetection = (stream: MediaStream, userId: string) => {
     const audioContext = new AudioContext();
@@ -100,9 +145,7 @@ const RoomWaiting = () => {
       setVideoOn(false);
     } else {
       try {
-        const newStream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-        });
+        const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
         const newVideoTrack = newStream.getVideoTracks()[0];
         const updatedStream = new MediaStream([
           ...localStream.getAudioTracks(),
@@ -121,24 +164,15 @@ const RoomWaiting = () => {
   };
 
   return (
-    <div
-      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}
-    >
+    <div className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}>
       {/* 타이머 & 종료 버튼 */}
       <div className="flex justify-between items-center mb-8">
-        <div
-          className={`fixed left-5 top-5 bg-${theme.primary} text-${theme.myBlack} font-bold px-4 py-1 rounded-full text-xl`}
-        >
-          04:42
-        </div>
+        <RoomHeader timer={remainingTime} onExit={handleExit} />
         <button
           className={`fixed right-5 top-5 bg-${theme.primary} p-3 rounded-full hover:scale-110 transition`}
           onClick={handleExit}
         >
-          <LogOut
-            className={`text-${theme.myBlack} w-6 h-6`}
-            strokeWidth={2.5}
-          />
+          <LogOut className={`text-${theme.myBlack} w-6 h-6`} strokeWidth={2.5} />
         </button>
       </div>
 
@@ -146,13 +180,8 @@ const RoomWaiting = () => {
       <div className="flex flex-col flex-1">
         <div className="flex-1 flex flex-col justify-center order-1">
           <p className="mb-5 text-xl font-light text-center">
-            <span className={`text-${theme.primary} font-medium`}>
-              {nickname}
-            </span>{' '}
-            님,{' '}
-            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
-            / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
-            상태를 점검하세요.
+            <span className={`text-${theme.primary} font-medium`}>카메라</span> /{' '}
+            <span className={`text-${theme.primary} font-medium`}>음성</span> 상태를 점검하세요.
           </p>
 
           <div
@@ -186,15 +215,9 @@ const RoomWaiting = () => {
               className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
             >
               {audioOn ? (
-                <Mic
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
+                <Mic className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
               ) : (
-                <MicOff
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
+                <MicOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
               )}
             </button>
             <button
@@ -202,15 +225,9 @@ const RoomWaiting = () => {
               className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
             >
               {videoOn ? (
-                <Video
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
+                <Video className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
               ) : (
-                <VideoOff
-                  className={`text-${theme.myBlack} w-5 h-5`}
-                  strokeWidth={2.5}
-                />
+                <VideoOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
               )}
             </button>
             <FilledButton
