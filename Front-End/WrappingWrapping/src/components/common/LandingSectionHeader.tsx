@@ -24,20 +24,20 @@ const LandingSectionHeader: FC<SectionHeaderProps> = ({
   );
 
   const renderTitle = () => (
-    <h2 className="text-4xl font-bold leading-tight">
+    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
       {title}
     </h2>
   );
 
   const renderText = () => (
-    <p className="m-8 text-2xl font-bold">
+    <p className="m-4 sm:m-6 lg:m-8 text-lg sm:text-xl lg:text-2xl font-bold">
       {text}
     </p>
   );
 
   return (
     <section>
-      <div className="max-w-5xl mx-auto text-center">
+      <div className="max-w-7xl mx-auto text-center px-4 sm:px-6 lg:px-8">
         {showLogo && renderLogo()}
         {renderTitle()}
         {text && renderText()}
