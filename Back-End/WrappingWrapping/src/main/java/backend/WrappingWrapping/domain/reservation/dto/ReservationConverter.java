@@ -56,4 +56,13 @@ public class ReservationConverter {
                 .order(ids)
                 .build();
     }
+
+    public static ReservationResponse.Basic toBasic(Reservation r) {
+        return ReservationResponse.Basic.builder()
+                .scheduledTime(r.getScheduledTime())
+                .jobCategory(r.getJob().toString())
+                .modeType(r.getMode().toString())
+                .build();
+    }
+
 }

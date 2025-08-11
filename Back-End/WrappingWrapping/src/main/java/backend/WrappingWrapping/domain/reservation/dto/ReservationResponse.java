@@ -70,4 +70,14 @@ public class ReservationResponse {
     public static class SimpleInfoList {
         private List<SimpleInfo> simpleInfoList;
     }
+
+    @Getter
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class Basic {
+        private LocalDateTime scheduledTime;
+        private String jobCategory;
+        private String modeType;
+    }
 }

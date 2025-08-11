@@ -176,4 +176,11 @@ public class ReservationService {
         participantIds.remove(userId);
         reservation.setParticipantIds(participantIds);
     }
+
+    public ReservationResponse.Basic getReservationBasic(Long id) {
+        Reservation r = reservationRepository.findById(id)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+        return ReservationConverter.toBasic(r);
+    }
+
 }

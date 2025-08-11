@@ -97,8 +97,7 @@ public class ReservationController {
 
     @Transactional
     @GetMapping("/{reservation_id}")
-    public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id,
-                                                               @LoginMember User user) {
+    public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
     }
 
@@ -109,4 +108,11 @@ public class ReservationController {
         reservationService.cancelParticipation(reservationId, userId);
         return ApiResponse.OK;
     }
+
+    @GetMapping("/detail/{reservation_id}")
+    public ApiResponse<backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.Basic>
+    getReservationBasic(@PathVariable("reservation_id") Long reservationId) {
+        return ApiResponse.onSuccess(reservationService.getReservationBasic(reservationId));
+    }
+
 }
