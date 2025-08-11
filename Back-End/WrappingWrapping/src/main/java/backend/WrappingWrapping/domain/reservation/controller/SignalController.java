@@ -5,6 +5,7 @@ import backend.WrappingWrapping.domain.reservation.dto.SignalRequest.SignalMessa
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Controller;
 
 @RequiredArgsConstructor
 @Controller
+@Slf4j
 public class SignalController {
 
     private final SimpMessagingTemplate messagingTemplate;
@@ -24,37 +26,31 @@ public class SignalController {
                       @Payload SignalMessage message) {
         DetailInfo reservation = reservationService.getReservation(Long.parseLong(roomId));
         if (LocalDateTime.now().isAfter(reservation.getScheduledTime().plusMinutes(10))) {
-            messagingTemplate.convertAndSend(
-                    "/user/" + message.getSender() + "/queue/errors",
-                    "입장 가능 시간이 지났습니다."
-            );
+            messagingTemplate.convertAndSend("/user/" + message.getSender() + "/queue/errors",
+                    "입장 가능 시간이 지났습니다.");
             return;
         }
-
-        messagingTemplate.convertAndSend(
-                "/topic/peer/offer/" + targetKey + "/" + roomId,
-                message
-        );
+        log.info("OFFER -> to={}, room={}, from={}, hasSdp={}",
+                targetKey, roomId, message.getSender(), message.getData() != null);
+        messagingTemplate.convertAndSend("/topic/peer/offer/" + targetKey + "/" + roomId, message);
     }
 
     @MessageMapping("/peer/answer/{targetKey}/{roomId}")
     public void answer(@DestinationVariable String targetKey,
                        @DestinationVariable String roomId,
                        @Payload SignalMessage message) {
-        messagingTemplate.convertAndSend(
-                "/topic/peer/answer/" + targetKey + "/" + roomId,
-                message
-        );
+        log.info("ANSWER -> to={}, room={}, from={}, hasSdp={}",
+                targetKey, roomId, message.getSender(), message.getData() != null);
+        messagingTemplate.convertAndSend("/topic/peer/answer/" + targetKey + "/" + roomId, message);
     }
 
     @MessageMapping("/peer/iceCandidate/{targetKey}/{roomId}")
     public void candidate(@DestinationVariable String targetKey,
                           @DestinationVariable String roomId,
                           @Payload SignalMessage message) {
-        messagingTemplate.convertAndSend(
-                "/topic/peer/iceCandidate/" + targetKey + "/" + roomId,
-                message
-        );
+        log.debug("CAND -> to={}, room={}, from={}, hasData={}",
+                targetKey, roomId, message.getSender(), message.getData() != null);
+        messagingTemplate.convertAndSend("/topic/peer/iceCandidate/" + targetKey + "/" + roomId, message);
     }
 
     @MessageMapping("/call/key")
