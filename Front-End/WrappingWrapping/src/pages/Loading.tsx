@@ -24,7 +24,7 @@ const Loading = () => {
             alt="Loading Spinner Icon"
           ></img> */}
           <img
-            src="/src/assets/images/logo_peach.png"
+            src="/logo_image.png"
             alt="로고 이미지"
             className="w-[120px] sm:w-[100px] animate-pulse"
           ></img>

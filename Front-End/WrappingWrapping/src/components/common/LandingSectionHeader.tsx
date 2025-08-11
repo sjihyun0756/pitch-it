@@ -1,5 +1,4 @@
 import { FC, ReactNode } from 'react';
-import logoImage from '../../assets/images/logo_text.png';
 
 interface SectionHeaderProps {
   title: ReactNode;
@@ -7,19 +6,14 @@ interface SectionHeaderProps {
   showLogo?: boolean;
 }
 
-const LandingSectionHeader: FC<SectionHeaderProps> = ({ 
-  title, 
-  text, 
-  showLogo = true 
+const LandingSectionHeader: FC<SectionHeaderProps> = ({
+  title,
+  text,
+  showLogo = true,
 }) => {
-  
   const renderLogo = () => (
     <div className="m-6">
-      <img 
-        src={logoImage} 
-        alt="Pitch:It 로고" 
-        className="mx-auto h-5"
-      />
+      <img src="/logo_text.png" alt="Pitch:It 로고" className="mx-auto h-5" />
     </div>
   );
 
