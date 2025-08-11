@@ -40,6 +40,7 @@ public class ReservationResponse {
     public static class DetailInfoList {
         private List<DetailInfo> detailInfoList;
         private int totalPage;
+        private long totalElements;
     }
 
     @Getter

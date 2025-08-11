@@ -9,10 +9,7 @@ import RoomListMobileView from './RoomListMobileView.tsx';
 import Pagination from '../../components/layout/Pagination.tsx';
 import { useSearchParams } from 'react-router-dom';
 import apiController from '../../api/apiController';
-import {
-  getSlicedData,
-  validatePageNumber,
-} from '../../utils/paginationUtils.ts';
+import { validatePageNumber } from '../../utils/paginationUtils.ts';
 import { useFilterStore } from '../../stores/useFilterStore.ts';
 
 type RoomData = {
@@ -32,11 +29,10 @@ const RoomLists = () => {
   // 페이지네이션 설정
   const [searchParams] = useSearchParams();
   const [rooms, setRooms] = useState<RoomData[]>([]);
-  const [currentRooms, setCurrentRooms] = useState<any[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const itemsPerPage = 12;
-  const totalItems = rooms.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   const pageParam = parseInt(searchParams.get('page') || '1');
@@ -45,15 +41,18 @@ const RoomLists = () => {
   const selectedJobs = useFilterStore((state) => state.selectedJobs);
   const selectedDate = useFilterStore((state) => state.selectedDate);
 
-  // API 호출 함수를 하나로 통합
+  // API 호출 함수를 하나로 통합 (서버 사이드 페이지네이션)
   const fetchRooms = useCallback(
-    async (filters?: { jobs?: string[]; date?: string }) => {
+    async (filters?: { jobs?: string[]; date?: string }, page = 0) => {
       setError(null);
 
       try {
-        const params: any = {};
+        const params: any = {
+          page: page,
+          size: itemsPerPage,
+        };
+
         if (filters?.jobs && filters.jobs.length > 0) {
-          // 배열을 각각 개별 파라미터로 전송하거나 올바른 형태로 변환
           params.jobs = filters.jobs;
         }
         if (filters?.date) {
@@ -63,16 +62,16 @@ const RoomLists = () => {
         const response = await apiController({
           method: 'GET' as const,
           url: '/reservations',
-          params: Object.keys(params).length > 0 ? params : undefined,
-          // axios가 배열을 올바르게 처리하도록 설정
+          params,
           paramsSerializer: {
             indexes: null, // jobs[]=Research&jobs[]=Sales 형태로 전송
           },
         });
 
-        const data: RoomData[] = response.data.result.detailInfoList;
+        const data = response.data.result;
 
-        setRooms(data);
+        setRooms(data.detailInfoList);
+        setTotalItems(data.totalElements); // 서버에서 전체 개수 받기
       } catch (error: any) {
         // console.error('방 리스트 조회 실패:', error);
         setError('방 리스트를 불러오는데 실패했습니다.');
@@ -83,10 +82,10 @@ const RoomLists = () => {
 
   // 초기 데이터 로드
   useEffect(() => {
-    fetchRooms();
-  }, [fetchRooms]);
+    fetchRooms(undefined, currentPage - 1); // 1-based를 0-based로 변환
+  }, [fetchRooms, currentPage]);
 
-  // 필터 변경 시 데이터 재로드
+  // 필터 변경 시 데이터 재로드 (첫 페이지로 이동)
   useEffect(() => {
     const filters = {
       jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
@@ -95,18 +94,12 @@ const RoomLists = () => {
 
     // 필터가 하나라도 있을 때만 재호출
     if (filters.jobs || filters.date) {
-      fetchRooms(filters);
+      fetchRooms(filters, 0); // 필터 변경 시 첫 페이지로
     } else {
       // 필터가 모두 제거된 경우 전체 데이터 다시 로드
-      fetchRooms();
+      fetchRooms(undefined, 0);
     }
   }, [selectedJobs, selectedDate, fetchRooms]);
-
-  // 페이지네이션 처리
-  useEffect(() => {
-    const pagedRooms = getSlicedData(rooms, currentPage, itemsPerPage);
-    setCurrentRooms(pagedRooms);
-  }, [rooms, currentPage]);
 
   if (error) {
     return <div>에러: {error}</div>;
@@ -123,7 +116,12 @@ const RoomLists = () => {
 
       if (data.isSuccess) {
         alert('예약 성공');
-        fetchRooms(); // 예약 후 방 리스트 새로고침
+        // 예약 후 현재 페이지 새로고침
+        const filters = {
+          jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
+          date: selectedDate || undefined,
+        };
+        fetchRooms(filters, currentPage - 1);
       } else {
         alert(`예약 실패: ${data.message}`);
       }
@@ -139,7 +137,7 @@ const RoomLists = () => {
       <div>
         <RoomListsHeader display={`hidden sm:block`} />
         <div className="hidden sm:block">
-          {currentRooms.map((room) => (
+          {rooms.map((room) => (
             <RoomList
               key={room.id}
               date={formatToKoreanDate(room.scheduledTime)}
@@ -155,15 +153,15 @@ const RoomLists = () => {
         </div>
       </div>
       <div className="sm:hidden">
-        {currentRooms.map((room) => (
+        {rooms.map((room) => (
           <RoomListMobileView
             key={room.id}
             date={formatToKoreanDate(room.scheduledTime)}
             time={formatToKoreanTime(room.scheduledTime)}
             job={room.jobCategory}
             title={room.title}
-            participants={`${room.participants}/${room.maxParticipant}`} // 수정됨
-            inActive={room.participants < room.maxParticipant} // 수정됨
+            participants={`${room.participants}/${room.maxParticipant}`}
+            inActive={room.participants < room.maxParticipant}
             isParticipanted={room._participant}
             onclick={() => handleEnterRoom(room.id)}
           />
