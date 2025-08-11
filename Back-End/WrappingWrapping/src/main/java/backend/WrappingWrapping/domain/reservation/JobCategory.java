@@ -9,13 +9,11 @@ public enum JobCategory {
     TRADE,
     DEVELOPER,
     MANUFACTURING,
-    RESEARCH,
     CONSTRUCTION,
     SALES,
     FINANCE,
     MEDIA,
-    DESIGN,
-    SPECIALIST;
+    DESIGN;
 
     public static JobCategory to(String value) {
         try {
