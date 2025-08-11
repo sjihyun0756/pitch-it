@@ -55,10 +55,16 @@ const Header: FC<HeaderProps> = ({ nickname }) => {
       ) : (
         /* 비로그인 경우: 로그인/회원가입 버튼 */
         <div className="py-4 px-4 -m-4 flex gap-3 items-center">
+          {/* <span
+            className={`text-${theme.primary} hover:cursor-pointer hover:underline mr-2`}
+            onClick={() => navigate('/login')}
+          >
+            로그인
+          </span> */}
           <FilledButton
             label="로그인"
             onClick={() => navigate('/login')}
-            size="px-6 py-1"
+            size="px-3"
           />
         </div>
       )}

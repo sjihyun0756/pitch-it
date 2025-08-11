@@ -8,6 +8,10 @@ import apiController from '../../api/apiController';
 import { useState } from 'react';
 import { theme } from '../../styles/theme';
 
+import LogoText from '../../assets/images/logo_text.png';
+import Profile from '../../assets/icons/profile.svg';
+import Email from '../../assets/icons/email.svg';
+
 interface LocationState {
   email: string;
 }
@@ -75,7 +79,7 @@ const SignUp = () => {
         <div className="flex flex-col gap-4 items-center justify-center w-[300px]">
           {/* Logo */}
           <img
-            src="/logo_text.png"
+            src={LogoText}
             alt="Logo"
             className="w-[180px] mb-8 hover:cursor-pointer"
             onClick={() => navigate('/')}
@@ -87,11 +91,7 @@ const SignUp = () => {
             <div className="mb-6">
               <Input
                 icon={
-                  <img
-                    src="/src/assets/icons/profile.svg"
-                    alt="Profile Icon"
-                    className="w-[24px]"
-                  />
+                  <img src={Profile} alt="Profile Icon" className="w-[24px]" />
                 }
                 placeholder="이름"
                 className="w-full"
@@ -105,11 +105,7 @@ const SignUp = () => {
             <div className="mb-1">
               <Input
                 icon={
-                  <img
-                    src="/src/assets/icons/profile.svg"
-                    alt="Nickname Icon"
-                    className="w-[24px]"
-                  />
+                  <img src={Profile} alt="Nickname Icon" className="w-[24px]" />
                 }
                 placeholder="닉네임"
                 className={`w-full ${duplicatedNickname ? 'bg-watermelon/20 ring-1 ring-watermelon' : ''}`}
@@ -129,13 +125,7 @@ const SignUp = () => {
             {/* 이메일 */}
             <div className="mb-6">
               <Input
-                icon={
-                  <img
-                    src="/src/assets/icons/email.svg"
-                    alt="Email Icon"
-                    className="w-[24px]"
-                  />
-                }
+                icon={<img src={Email} alt="Email Icon" className="w-[24px]" />}
                 placeholder="이메일"
                 className="w-full"
                 name="email"

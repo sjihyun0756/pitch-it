@@ -2,6 +2,8 @@
 
 // import { useState, useEffect } from 'react';
 
+import LogoImage from '../assets/images/logo_image.png';
+
 const Loading = () => {
   // const dots = ['.', '..', '...'];
   // const [currentIndex, setCurrentIndex] = useState(0);
@@ -24,7 +26,7 @@ const Loading = () => {
             alt="Loading Spinner Icon"
           ></img> */}
           <img
-            src="/logo_image.png"
+            src={LogoImage}
             alt="로고 이미지"
             className="w-[120px] sm:w-[100px] animate-pulse"
           ></img>

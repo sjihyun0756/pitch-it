@@ -4,6 +4,9 @@ import { AuthUtils } from '../../utils/authUtils';
 import GoogleLoginButton from './GoogleLoginButton';
 import { useNavigate } from 'react-router-dom';
 
+import LogoImage from '../../assets/images/logo_image.png';
+import LogoText from '../../assets/images/logo_text.png';
+
 const Login = () => {
   const navigate = useNavigate();
 
@@ -23,16 +26,8 @@ const Login = () => {
           className="flex flex-col items-center gap-4 hover:cursor-pointer"
           onClick={() => navigate('/')}
         >
-          <img
-            src="/logo_peach.png"
-            alt="Pitch:It Logo"
-            className="w-[120px]"
-          />
-          <img
-            src="/logo_text.png"
-            alt="Pitch:It Logo Text"
-            className="w-[150px]"
-          />
+          <img src={LogoImage} alt="Pitch:It Logo" className="w-[120px]" />
+          <img src={LogoText} alt="Pitch:It Logo Text" className="w-[150px]" />
         </div>
 
         <GoogleLoginButton />
