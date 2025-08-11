@@ -93,10 +93,20 @@ export class WebRTCService {
   async addIceCandidate(
     targetKey: string,
     candidate: RTCIceCandidateInit,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const pc = this.peerConnections.get(targetKey);
-    if (pc) {
+
+    if (!pc || pc.connectionState === 'closed') {
+      console.warn(`추가 불가: ${targetKey}`);
+      return false;
+    }
+
+    try {
       await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      return true;
+    } catch (error) {
+      console.error(`ICE candidate 실패: `, error);
+      return false;
     }
   }
 
