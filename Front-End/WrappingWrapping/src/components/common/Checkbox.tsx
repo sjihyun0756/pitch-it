@@ -1,6 +1,8 @@
 import { FC } from 'react';
 import { theme } from '../../styles/theme';
 
+import Check from '../../assets/icons/check.svg';
+
 interface CheckboxProps {
   label: string;
   checked: boolean;
@@ -16,13 +18,7 @@ const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
           ${checked ? `bg-${theme.primary}` : `hover:bg-${theme.primary} hover:bg-opacity-30`}`}
         onClick={() => onChange(!checked)}
       >
-        {checked && (
-          <img
-            src="/src/assets/icons/check.svg"
-            alt="check"
-            className="w-6 h-6"
-          />
-        )}
+        {checked && <img src={Check} alt="check" className="w-6 h-6" />}
       </div>
       <input
         type="checkbox"
