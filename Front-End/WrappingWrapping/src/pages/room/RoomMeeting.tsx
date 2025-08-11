@@ -153,6 +153,13 @@ const RoomMeeting: React.FC = () => {
     reconnect();
   }, [reconnect, localStreamRef, initializeStream]);
 
+  // 방 나가기
+  const handleExit = useCallback(() => {
+    disconnect();
+    cleanUpStream();
+    navigate('/mypage');
+  }, [disconnect, cleanUpStream, navigate]);
+
   // 키보드 단축키
   // useEffect(() => {
   //   const handleKeyPress = (e: KeyboardEvent) => {
@@ -198,12 +205,7 @@ const RoomMeeting: React.FC = () => {
     <div
       className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}
     >
-      <RoomHeader
-        timer={timer}
-        onExit={() => {
-          navigate('/mypage');
-        }}
-      />
+      <RoomHeader timer={timer} onExit={handleExit} />
 
       {/* 연결 상태 표시 */}
       <div className={`fixed top-20 left-5 text-sm z-10`}>

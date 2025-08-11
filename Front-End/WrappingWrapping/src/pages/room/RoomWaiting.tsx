@@ -70,6 +70,10 @@ const RoomWaiting = () => {
   };
 
   const handleExit = () => {
+    if (localStream) {
+      localStream.getTracks().forEach((track) => track.stop());
+    }
+    useMediaStore.getState().cleanUpStream();
     navigate('/mypage');
   };
 
