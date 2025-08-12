@@ -8,8 +8,8 @@ public class SubjectConverter {
     public SubjectResponse.GenerateResult toResponse(String situation, String constraints, String subject) {
         return SubjectResponse.GenerateResult.builder()
                 .situation(situation)
-                .constraints(constraints)
-                .subject(subject)
+                .requirements(constraints)
+                .question(subject)
                 .build();
     }
 }

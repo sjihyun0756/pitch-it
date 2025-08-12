@@ -13,8 +13,8 @@ public abstract class SubjectRequest {
     @AllArgsConstructor
     public static class Request {
         @NotBlank
-        private JobCategory jobCategory;
+        private JobCategory job;
         @NotBlank
-        private ModeType modeType;
+        private ModeType mode;
     }
 }

@@ -12,7 +12,7 @@ public abstract class SubjectResponse {
     @AllArgsConstructor
     public static class GenerateResult {
         private String situation;
-        private String constraints;
-        private String subject;
+        private String requirements;
+        private String question;
     }
 }
