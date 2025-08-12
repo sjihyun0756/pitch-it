@@ -1,17 +1,9 @@
+import { useId, useRef, useEffect, useState } from 'react';
 import FilledButton from '../../components/common/FilledButton';
 import LinedButton from '../../components/common/LinedButton';
+import { RoomListProps } from '../../types/interfaces/mainPage';
 import { theme } from '../../styles/theme';
-
-interface RoomListProps {
-  date: string;
-  time: string;
-  job: string;
-  title: string;
-  participants: string;
-  inActive: boolean;
-  isParticipanted: boolean;
-  onclick?: () => void;
-}
+import { Tooltip } from 'react-tooltip';
 
 const RoomList = ({
   date,
@@ -23,6 +15,18 @@ const RoomList = ({
   isParticipanted,
   onclick = () => alert('Room clicked'),
 }: RoomListProps) => {
+  const tooltipId = useId();
+  const jobRef = useRef<HTMLDivElement>(null);
+  const [isJobTruncated, setIsJobTruncated] = useState(false);
+
+  useEffect(() => {
+    if (jobRef.current) {
+      const isOverflowing =
+        jobRef.current.scrollWidth > jobRef.current.clientWidth;
+      setIsJobTruncated(isOverflowing);
+    }
+  }, [job]);
+
   return (
     <div>
       <div
@@ -33,7 +37,21 @@ const RoomList = ({
       >
         <div className="text-center">{date}</div>
         <div className="text-center font-semibold">{time}</div>
-        <div className="text-center font-semibold truncate">{job}</div>
+        <div
+          ref={jobRef}
+          className="text-center font-semibold truncate"
+          data-tooltip-id={isJobTruncated ? tooltipId : undefined}
+        >
+          {job}
+        </div>
+        {isJobTruncated && (
+          <Tooltip
+            id={tooltipId}
+            content={job}
+            place="top"
+            className={`bg-${theme.myBlack} text-${theme.myWhite} text-sm`}
+          />
+        )}
         <div className="truncate">{title}</div>
         <div className="text-center">{participants}</div>
         {inActive ? (

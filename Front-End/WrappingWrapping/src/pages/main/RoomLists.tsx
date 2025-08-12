@@ -11,19 +11,8 @@ import { useSearchParams } from 'react-router-dom';
 import apiController from '../../api/apiController';
 import { validatePageNumber } from '../../utils/paginationUtils.ts';
 import { useFilterStore } from '../../stores/useFilterStore.ts';
-
-type RoomData = {
-  active: boolean;
-  creatorId: number;
-  id: number;
-  title: string;
-  scheduledTime: string;
-  jobCategory: string;
-  modeType: string;
-  maxParticipant: number;
-  participants: number;
-  _participant: boolean;
-};
+import { RoomData } from '../../types/interfaces/mainPage.ts';
+import { findLabelByValue } from '../../utils/roomUtils.ts';
 
 const RoomLists = () => {
   // 페이지네이션 설정
@@ -139,7 +128,7 @@ const RoomLists = () => {
               key={room.id}
               date={formatToKoreanDate(room.scheduledTime)}
               time={formatToKoreanTime(room.scheduledTime)}
-              job={room.jobCategory}
+              job={findLabelByValue(room.jobCategory)}
               title={room.title}
               participants={`${room.participants}/${room.maxParticipant}`}
               inActive={room.participants < room.maxParticipant}
@@ -155,7 +144,7 @@ const RoomLists = () => {
             key={room.id}
             date={formatToKoreanDate(room.scheduledTime)}
             time={formatToKoreanTime(room.scheduledTime)}
-            job={room.jobCategory}
+            job={findLabelByValue(room.jobCategory)}
             title={room.title}
             participants={`${room.participants}/${room.maxParticipant}`}
             inActive={room.participants < room.maxParticipant}

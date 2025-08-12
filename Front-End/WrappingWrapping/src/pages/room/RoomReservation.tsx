@@ -8,19 +8,7 @@ import Header from '../../components/layout/header/Header';
 import { useNicknameStore } from '../../stores/useNicknameStore';
 import { theme } from '../../styles/theme';
 import apiController from '../../api/apiController';
-
-const jobs = [
-  { label: '경영·사무', value: 'MANAGEMENT' },
-  { label: '마케팅·광고·홍보', value: 'MARKETING' },
-  { label: '무역·유통', value: 'TRADE' },
-  { label: 'IT·인터넷', value: 'DEVELOPER' },
-  { label: '생산·제조', value: 'MANUFACTURING' },
-  { label: '건설', value: 'CONSTRUCTION' },
-  { label: '영업·고객상담', value: 'SALES' },
-  { label: '금융', value: 'FINANCE' },
-  { label: '미디어', value: 'MEDIA' },
-  { label: '디자인', value: 'DESIGN' },
-];
+import { jobs } from '../../types/interfaces/mainPage';
 
 const participantOptions = [1, 2, 3, 4, 5];
 
@@ -70,7 +58,7 @@ const RoomReservation: React.FC = () => {
 
     const selectedJobLabel =
       jobs.find((job) => job.value === selectedJob)?.label || selectedJob;
-      
+
     const res = confirm(
       `제목: ${title}\n날짜: ${selectedDate.toLocaleDateString()}\n시간: ${selectedTime}\n직무: ${selectedJobLabel}\n최대 참여 인원: ${maxParticipant}명\n\n이대로 예약하시겠습니까?`,
     );

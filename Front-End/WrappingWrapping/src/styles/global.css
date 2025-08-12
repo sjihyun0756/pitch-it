@@ -6,6 +6,18 @@
   body {
     @apply bg-my-black text-my-white font-pretendard;
     /* overflow-y: overlay; */
+
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+  }
+
+  * {
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
   }
 
   #root {
@@ -22,11 +34,8 @@
     --os-handle-bg-active: rgb(252, 108, 134, 0.8) !important;
   }
 
-  img {
-    -webkit-user-drag: none;
-    -khtml-user-drag: none;
-    -moz-user-drag: none;
-    -o-user-drag: none;
-    user-drag: none;
+  ::selection {
+    color: #303030;
+    background-color: rgb(240, 240, 240, 0.8);
   }
 }

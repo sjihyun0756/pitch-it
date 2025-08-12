@@ -11,7 +11,7 @@ interface CheckboxProps {
 }
 
 const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
-  const tooltipId = useId(); // 최신 React 방식
+  const tooltipId = useId();
 
   return (
     <div className="px-1 flex items-center">

@@ -3,24 +3,11 @@ import { theme } from '../../styles/theme';
 import Checkbox from '../../components/common/Checkbox';
 import { useFilterStore } from '../../stores/useFilterStore';
 import DatePicker from '../../components/common/DatePicker';
+import { jobs } from '../../types/interfaces/mainPage';
 
 const Filters = () => {
   // Zustand store로 직무 필터 상태 관리
   const { toggleJob, isJobSelected } = useFilterStore();
-
-  // 직무
-  const jobs = [
-    { label: '경영·사무', value: 'MANAGEMENT' },
-    { label: '마케팅·광고·홍보', value: 'MARKETING' },
-    { label: '무역·유통', value: 'TRADE' },
-    { label: 'IT·인터넷', value: 'DEVELOPER' },
-    { label: '생산·제조', value: 'MANUFACTURING' },
-    { label: '건설', value: 'CONSTRUCTION' },
-    { label: '영업·고객상담', value: 'SALES' },
-    { label: '금융', value: 'FINANCE' },
-    { label: '미디어', value: 'MEDIA' },
-    { label: '디자인', value: 'DESIGN' },
-  ];
 
   return (
     <div className="flex flex-col items-center w-[350px] md:w-full md:flex-row lg:flex-col lg:w-[350px] gap-4">

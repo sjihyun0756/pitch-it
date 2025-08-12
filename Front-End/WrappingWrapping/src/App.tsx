@@ -1,5 +1,5 @@
 // App.tsx
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import 'overlayscrollbars/overlayscrollbars.css';
@@ -18,6 +18,24 @@ import AuthCallback from './pages/login/AuthCallback';
 import PrivateRoute from './components/layout/PrivateRoute';
 
 const App: React.FC = () => {
+  useEffect(() => {
+    const onDragStart = (e: DragEvent) => {
+      e.preventDefault(); // 텍스트 드래그 시작 차단
+    };
+
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault(); // 드롭 차단
+    };
+
+    window.addEventListener('dragstart', onDragStart);
+    window.addEventListener('drop', onDrop);
+
+    return () => {
+      window.removeEventListener('dragstart', onDragStart);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, []);
+
   return (
     <OverlayScrollbarsComponent
       element="div"
