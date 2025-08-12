@@ -36,12 +36,9 @@ const RoomMeeting: React.FC = () => {
   const [myKey, setMyKey] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(
-    null,
-  );
+  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
 
   const [countdown, setCountdown] = useState(MEETING_DURATION_SECONDS);
-  // const [setMeetingStartedAt] = useState<Date | null>(null);
 
   const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
@@ -78,79 +75,53 @@ const RoomMeeting: React.FC = () => {
     };
   }, []);
 
-  // 2. 초기 데이터 로드 + location.state에서 주제와 시작 시간 받아서 설정 (API 호출 금지)
+  // 2. 초기 데이터 로드 + location.state에서 roomInfo 받아서 설정 (API 호출 생략)
   useEffect(() => {
-    const initialize = async () => {
-      try {
-        const token = AuthUtils.getAccessToken();
-        if (!token) {
-          setError('로그인이 필요합니다.');
-          return;
-        }
-        const decodedToken = jwtDecode<DecodedToken>(token);
-        setMyKey(decodedToken.sub);
+    if (!streamInitialized) return;
 
-        if (roomId) {
-          // participants만 API로 불러오기 (주제 생성 API 호출 금지)
-          const roomInfo =
-            (await fetchParticipantsOnly(roomId)).participants || [];
-          setParticipants(roomInfo);
-          setError(null);
-
-          // location.state 확인
-          if (
-            location.state &&
-            location.state.subjectResult &&
-            location.state.meetingStartedAt
-          ) {
-            setSubjectResult(location.state.subjectResult);
-            // setMeetingStartedAt(new Date(location.state.meetingStartedAt));
-
-            // 타이머 계산
-            const startedAt = new Date(location.state.meetingStartedAt);
-            const now = new Date();
-            const elapsedSeconds = Math.floor(
-              (now.getTime() - startedAt.getTime()) / 1000,
-            );
-            const remaining = Math.max(
-              MEETING_DURATION_SECONDS - elapsedSeconds,
-              0,
-            );
-            setCountdown(remaining);
-          } else {
-            // location.state 없으면 에러 처리
-            setError(
-              '주제 정보가 존재하지 않습니다. 대기실에서 진입해 주세요.',
-            );
-          }
-        }
-      } catch (err: any) {
-        setError(err.message || '초기화 중 오류가 발생했습니다.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    // participants만 불러오는 간단 함수 (예약 상세정보 API 중 participants만 사용)
-    const fetchParticipantsOnly = async (
-      roomId: string,
-    ): Promise<{ participants: string[] }> => {
-      try {
-        // API에서 예약정보 가져오기 (participants만)
-        const res = await fetch(`/reservations/detail/${roomId}`);
-        const data = await res.json();
-        return { participants: data.result?.participants || [] };
-      } catch {
-        return { participants: [] };
-      }
-    };
-
-    if (streamInitialized) {
-      initialize();
+    if (!location.state || !location.state.roomInfo || !location.state.meetingStartedAt) {
+      setError('주제 정보가 존재하지 않습니다. 대기실에서 입장해 주세요.');
+      setLoading(false);
+      return;
     }
-  }, [roomId, streamInitialized, location.state]);
 
-  // 3. 타이머 동작 (countdown 감소)
+    const roomInfo = location.state.roomInfo;
+
+    setSubjectResult({
+      situation: roomInfo.situation,
+      requirements: roomInfo.requirements,
+      question: roomInfo.question,
+    });
+
+    if (roomInfo.participantIds) {
+      setParticipants(roomInfo.participantIds.map((id: number | string) => String(id)));
+    }
+
+    // 타이머 계산
+    const startedAt = new Date(location.state.meetingStartedAt);
+    const now = new Date();
+    const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+    const remaining = Math.max(MEETING_DURATION_SECONDS - elapsedSeconds, 0);
+    setCountdown(remaining);
+
+    // 토큰에서 내 키(sub) 추출
+    const token = AuthUtils.getAccessToken();
+    if (!token) {
+      setError('로그인이 필요합니다.');
+      setLoading(false);
+      return;
+    }
+    try {
+      const decodedToken = jwtDecode<DecodedToken>(token);
+      setMyKey(decodedToken.sub);
+    } catch {
+      setError('토큰 디코딩 오류');
+    }
+
+    setLoading(false);
+  }, [streamInitialized, location.state]);
+
+  // 3. 타이머 동작
   useEffect(() => {
     if (loading) return;
     if (countdown <= 0) return;
@@ -196,9 +167,7 @@ const RoomMeeting: React.FC = () => {
       >
         <Loading />
         {!streamInitialized && (
-          <div className={`mt-4 ${theme.primary}`}>
-            카메라/마이크 접근 권한을 요청 중입니다...
-          </div>
+          <div className={`mt-4 ${theme.primary}`}>카메라/마이크 접근 권한을 요청 중입니다...</div>
         )}
       </div>
     );
@@ -209,9 +178,7 @@ const RoomMeeting: React.FC = () => {
   }
 
   return (
-    <div
-      className={`min-h-screen w-full ${theme.myBlack} ${theme.myWhite} flex flex-col px-6 md:px-32`}
-    >
+    <div className={`min-h-screen w-full ${theme.myBlack} ${theme.myWhite} flex flex-col px-6 md:px-32`}>
       {/* subjectResult는 countdown > 0 일 때만 표시 */}
       {subjectResult && countdown > 0 && (
         <section
@@ -219,20 +186,14 @@ const RoomMeeting: React.FC = () => {
         >
           <div className="text-xl">
             <strong className={`text-${theme.primary}`}>문제 </strong>
-            <p className={`mb-4 text-lg ${theme.myWhite}`}>
-              {subjectResult.question}
-            </p>
+            <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.question}</p>
           </div>
           <div className="text-xl">
             <strong className={`text-${theme.primary}`}>상황 </strong>
-            <p className={`mb-4 text-lg ${theme.myWhite}`}>
-              {subjectResult.situation}
-            </p>
+            <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.situation}</p>
           </div>
           <div className="text-xl">
-            <strong className={`text-${theme.primary} block mb-2`}>
-              제약조건
-            </strong>
+            <strong className={`text-${theme.primary} block mb-2`}>제약조건</strong>
             <ul className="list-decimal list-inside space-y-2 text-left">
               {subjectResult.requirements
                 .split('\n')
@@ -263,11 +224,7 @@ const RoomMeeting: React.FC = () => {
 
       {countdown < 0 && (
         <div className="flex flex-col lg:flex-row flex-1 min-w-[360px] gap-4">
-          <VideoGrid
-            remoteStreams={remoteStreams}
-            myKey={myKey}
-            participants={participants}
-          />
+          <VideoGrid remoteStreams={remoteStreams} myKey={myKey} participants={participants} />
           <LocalVideo
             localStream={localStreamRef.current}
             onToggleMic={toggleMic}
@@ -279,9 +236,7 @@ const RoomMeeting: React.FC = () => {
       )}
 
       {countdown === 0 && (
-        <div className="text-center mt-10 text-2xl font-semibold">
-          PT 공개 시간이 종료되었습니다.
-        </div>
+        <div className="text-center mt-10 text-2xl font-semibold">PT 공개 시간이 종료되었습니다.</div>
       )}
 
       {showDebug && (
