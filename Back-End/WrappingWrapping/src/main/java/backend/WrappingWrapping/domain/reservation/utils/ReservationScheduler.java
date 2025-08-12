@@ -7,8 +7,9 @@ import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.mail.MailService;
 import backend.WrappingWrapping.global.subject.dto.SubjectResponse.GenerateResult;
 import backend.WrappingWrapping.global.subject.service.SubjectService;
-
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,12 @@ public class ReservationScheduler {
     public void activateReservations() {
         List<Reservation> reservationsToActivate = reservationService.getReservationsToActivateSoon();
         for (Reservation reservation : reservationsToActivate) {
-            reservationService.activateReservation(reservation.getId());
+            List<Long> shuffled = new ArrayList<>(reservation.getParticipantIds());
+            Collections.shuffle(shuffled);
+
+            reservation.setOrder(shuffled);
+
+            reservation.setActive(true);
 
             String meetingUrl = URL + reservation.getId();
 

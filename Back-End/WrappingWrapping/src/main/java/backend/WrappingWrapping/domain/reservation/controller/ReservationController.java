@@ -43,12 +43,6 @@ public class ReservationController {
         return ApiResponse.onSuccess(reservationService.search(jobs, user.getId(), date, pageable));
     }
 
-    @GetMapping("/test/{reservation_id}")
-    public ApiResponse<Long> test(@PathVariable("reservation_id") Long reservationId) {
-        reservationService.activateReservation(reservationId);
-        return ApiResponse.onSuccess(reservationId);
-    }
-
     @PostMapping
     public ApiResponse<?> create(@RequestBody ReservationRequest.CreateDTO reservation, @LoginMember User user) {
         try {

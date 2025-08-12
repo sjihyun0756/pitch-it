@@ -14,8 +14,6 @@ import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +53,7 @@ public class ReservationService {
                 result.getTotalElements()
         );
     }
-    
+
     @Transactional
     public void updateReservation(Reservation reservation) {
         reservationRepository.save(reservation);
@@ -97,20 +95,7 @@ public class ReservationService {
     public List<Reservation> getUpcomingReservations() {
         return reservationRepository.findByScheduledTimeBetween(LocalDateTime.now(), LocalDateTime.now().plusDays(1));
     }
-
-    @Transactional
-    public void activateReservation(Long reservationId) {
-        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
-        List<Long> shuffled = new ArrayList<>(reservation.getParticipantIds());
-        Collections.shuffle(shuffled);
-
-        reservation.setOrder(shuffled);
-
-        reservation.setActive(true);
-
-        reservationRepository.save(reservation);
-    }
-
+    
     public void delete(Long reservationId, Long userId) {
         Reservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
