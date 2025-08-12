@@ -5,7 +5,6 @@ import { jwtDecode } from 'jwt-decode';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
 import { useWebRTC } from '../../hooks/useWebRTC';
-import { RoomAPIService } from '../../services/RoomAPIServices';
 import { VideoGrid } from '../../components/layout/videos/VideoGrid';
 import { LocalVideo } from '../../components/layout/videos/LocalVideo';
 import { RoomHeader } from '../../components/layout/videos/RoomHeader';
@@ -14,6 +13,7 @@ import { theme } from '../../styles/theme';
 import { useMediaControl } from '../../hooks/useMediaControl';
 import { DebugPanel } from '../../components/DebugPanel';
 import Loading from '../Loading';
+import apiController from '../../api/apiController';
 
 interface DecodedToken {
   sub: string;
@@ -21,28 +21,34 @@ interface DecodedToken {
   iat: number;
 }
 
+interface SubjectResult {
+  situation: string;
+  constraints: string;
+  subject: string;
+}
+
 const RoomMeeting: React.FC = () => {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
 
-  // 상태 관리
   const [participants, setParticipants] = useState<string[]>([]);
   const [myKey, setMyKey] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [timer, setTimer] = useState('00:00');
+
+  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
+
+  const [countdown, setCountdown] = useState(600);
+
   const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
 
-  // 미디어 관리
   const { localStreamRef, cleanUpStream, initializeStream } = useMediaStore();
 
-  // 미디어 컨트롤 훅
   const { isMicOn, isVideoOn, toggleMic, toggleVideo } = useMediaControl({
     localStream: localStreamRef.current,
   });
 
-  // WebRTC 연결 (디버그 정보 포함)
   const { remoteStreams, connectionStatus, debugInfo, disconnect, reconnect } =
     useWebRTC({
       roomId: roomId || '',
@@ -51,143 +57,104 @@ const RoomMeeting: React.FC = () => {
       localStream: localStreamRef.current,
     });
 
-  // 미디어 스트림 초기화 (컴포넌트 마운트 시 즉시)
   useEffect(() => {
     const setupStream = async () => {
       try {
         await initializeStream();
         setStreamInitialized(true);
       } catch (error) {
-        // console.error('Failed to initialize media stream:', error);
         setError('카메라/마이크 접근 권한이 필요합니다.');
       }
     };
 
     setupStream();
 
-    // Cleanup
     return () => {
       cleanUpStream();
     };
-  }, []); // 빈 dependency로 한 번만 실행
+  }, []);
 
-  // 초기화
   useEffect(() => {
     const initialize = async () => {
-      // console.log('Room ID:', roomId);
-      // console.log('Stream initialized:', streamInitialized);
-
       try {
-        // 토큰 검증 및 사용자 ID 추출
         const token = AuthUtils.getAccessToken();
-        // console.log('Token exists:', !!token);
-
         if (!token) {
           setError('로그인이 필요합니다.');
           return;
         }
-
         const decodedToken = jwtDecode<DecodedToken>(token);
-        // console.log('Decoded token:', decodedToken);
         setMyKey(decodedToken.sub);
 
-        // 미디어 스트림 상태 확인
-        // console.log('Local stream exists:', !!localStreamRef.current);
-        // if (localStreamRef.current) {
-        //   const tracks = localStreamRef.current.getTracks();
-        //   console.log(
-        //     'Media tracks:',
-        //     tracks.map((t) => `${t.kind}: ${t.enabled}`),
-        //   );
-        // }
-
-        // 방 정보 가져오기
         if (roomId) {
-          // console.log('Fetching room info for:', roomId);
-          const roomInfo = await RoomAPIService.fetchRoomInfo(roomId);
-          // console.log('Room info received:', roomInfo);
-          setParticipants(roomInfo.participantIds || []);
+          const roomInfo = (await apiController.get(`/reservations/detail/${roomId}`)).data.result;
+          setParticipants(roomInfo.participants || []);
+
+          const postData = {
+            jobCategory: roomInfo.jobCategory,
+            modeType: roomInfo.modeType,
+          };
+
+          const response = await apiController.post('/subject', postData);
+
+          if (response.data.isSuccess) {
+            setSubjectResult(response.data.result);
+          } else {
+            setError('주제 정보를 불러오는데 실패했습니다.');
+          }
         }
       } catch (err: any) {
-        // console.error('Initialization error:', err);
         setError(err.message || '초기화 중 오류가 발생했습니다.');
       } finally {
         setLoading(false);
       }
     };
 
-    // 스트림이 초기화된 후에만 나머지 초기화 진행
     if (streamInitialized) {
       initialize();
     }
-  }, [roomId, streamInitialized, localStreamRef, initializeStream]);
+  }, [roomId, streamInitialized]);
 
-  // 타이머 업데이트
   useEffect(() => {
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      const minutes = Math.floor(elapsed / 60);
-      const seconds = elapsed % 60;
-      setTimer(
-        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
-      );
+    if (loading) return;
+    if (countdown <= 0) return;
+
+    const timerId = setInterval(() => {
+      setCountdown((prev) => prev - 1);
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => clearInterval(timerId);
+  }, [countdown, loading]);
 
-  // 수동 재연결
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
   const handleReconnect = useCallback(async () => {
-    // 스트림이 없으면 먼저 초기화
     if (!localStreamRef.current) {
       try {
         await initializeStream();
       } catch (error) {
-        // console.error('Failed to initialize stream:', error);
         setError('미디어 스트림 초기화 실패');
         return;
       }
     }
-
     reconnect();
   }, [reconnect, localStreamRef, initializeStream]);
 
-  // 방 나가기
   const handleExit = useCallback(() => {
     disconnect();
     cleanUpStream();
     navigate('/mypage');
   }, [disconnect, cleanUpStream, navigate]);
 
-  // 키보드 단축키
-  // useEffect(() => {
-  //   const handleKeyPress = (e: KeyboardEvent) => {
-  //     // D 키: 디버그 패널 토글
-  //     if (e.key === 'd' && !e.ctrlKey && !e.metaKey) {
-  //       setShowDebug((prev) => !prev);
-  //     }
-  //     // R 키: 재연결
-  //     if (e.key === 'r' && !e.ctrlKey && !e.metaKey) {
-  //       handleReconnect();
-  //     }
-  //     // ESC: 나가기
-  //     if (e.key === 'Escape') {
-  //       navigate('/mypage');
-  //     }
-  //   };
-
-  //   window.addEventListener('keydown', handleKeyPress);
-  //   return () => window.removeEventListener('keydown', handleKeyPress);
-  // }, [handleReconnect, handleExit]);
-
-  // 로딩 화면 (스트림 초기화 중이거나 기타 로딩 중)
   if (loading || !streamInitialized) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-white">
+      <div className={`min-h-screen flex flex-col items-center justify-center ${theme.myBlack} ${theme.myWhite}`}>
         <Loading />
         {!streamInitialized && (
-          <div className={`mt-4 text-${theme.primary}`}>
+          <div className={`mt-4 ${theme.primary}`}>
             카메라/마이크 접근 권한을 요청 중입니다...
           </div>
         )}
@@ -195,20 +162,34 @@ const RoomMeeting: React.FC = () => {
     );
   }
 
-  // 에러 화면
   if (error) {
     return <ErrorScreen error={error} onBack={() => navigate('/mypage')} />;
   }
 
-  // 메인 렌더링
   return (
-    <div
-      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6 md:px-32`}
-    >
-      <RoomHeader timer={timer} onExit={handleExit} />
+    <div className={`min-h-screen w-full ${theme.myBlack} ${theme.myWhite} flex flex-col px-6 md:px-32`}>
+      {/* subjectResult는 countdown > 0 일 때만 표시 */}
+      {subjectResult && countdown > 0 && (
+        <section
+          className={`min-h-screen flex flex-col items-center justify-center px-8 mt-4 rounded-md text-center border-2 border-${theme.primary} ${theme.myWhite} ${theme.myBlack}`}
+        >
+          <h2 className={`text-4xl font-extrabold mb-6 ${theme.primary}`}>
+            {subjectResult.subject}
+          </h2>
+          <p className={`mb-4 text-lg ${theme.myWhite}`}>
+            <strong className={`text-${theme.primary}`}>상황: </strong>
+            {subjectResult.situation}
+          </p>
+          <p className={`text-lg ${theme.myWhite}`}>
+            <strong className={`text-${theme.primary}`}>제약조건: </strong>
+            {subjectResult.constraints}
+          </p>
+        </section>
+      )}
 
-      {/* 연결 상태 표시 */}
-      <div className={`fixed top-20 left-5 text-sm z-10`}>
+      <RoomHeader timer={formatTime(countdown)} onExit={handleExit} />
+
+      <div className="fixed top-20 left-5 text-sm z-10">
         <div className="text-xs text-gray-400 mt-1">
           스트림: {localStreamRef.current ? '활성' : '비활성'}
         </div>
@@ -220,27 +201,19 @@ const RoomMeeting: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-        {/* 헤더 공간 */}
-      </div>
+      {countdown > 0 ? null : (
+        <div className="flex flex-col lg:flex-row flex-1 min-w-[360px] gap-4">
+          <VideoGrid remoteStreams={remoteStreams} myKey={myKey} participants={participants} />
+          <LocalVideo
+            localStream={localStreamRef.current}
+            onToggleMic={toggleMic}
+            onToggleVideo={toggleVideo}
+            isMicOn={isMicOn}
+            isVideoOn={isVideoOn}
+          />
+        </div>
+      )}
 
-      <div className="flex flex-col lg:flex-row flex-1 min-w-[360px]">
-        <VideoGrid
-          remoteStreams={remoteStreams}
-          myKey={myKey}
-          participants={participants}
-        />
-
-        <LocalVideo
-          localStream={localStreamRef.current}
-          onToggleMic={toggleMic}
-          onToggleVideo={toggleVideo}
-          isMicOn={isMicOn}
-          isVideoOn={isVideoOn}
-        />
-      </div>
-
-      {/* 디버그 패널 */}
       {showDebug && (
         <DebugPanel
           debugInfo={debugInfo}
