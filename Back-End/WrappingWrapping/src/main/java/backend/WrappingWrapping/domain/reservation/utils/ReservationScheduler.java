@@ -7,6 +7,8 @@ import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.mail.MailService;
 import backend.WrappingWrapping.global.subject.dto.SubjectResponse.GenerateResult;
 import backend.WrappingWrapping.global.subject.service.SubjectService;
+
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +40,7 @@ public class ReservationScheduler {
                         participant.getEmail(),
                         meetingUrl,
                         reservation.getTitle(),
-                        reservation.getScheduledTime().toString()
+                        reservation.getScheduledTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
                 );
                 log.info("Sent email to: {}", participant.getEmail());
             }
