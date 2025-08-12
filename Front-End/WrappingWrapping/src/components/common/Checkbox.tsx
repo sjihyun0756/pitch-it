@@ -1,5 +1,6 @@
-import { FC } from 'react';
+import { FC, useId } from 'react';
 import { theme } from '../../styles/theme';
+import { Tooltip } from 'react-tooltip';
 
 import Check from '../../assets/icons/check.svg';
 
@@ -10,6 +11,8 @@ interface CheckboxProps {
 }
 
 const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
+  const tooltipId = useId(); // 최신 React 방식
+
   return (
     <div className="px-1 flex items-center">
       <div
@@ -29,9 +32,16 @@ const Checkbox: FC<CheckboxProps> = ({ label, checked, onChange }) => {
       <label
         className="pl-3 mr-1 cursor-pointer select-none truncate"
         onClick={() => onChange(!checked)}
+        data-tooltip-id={tooltipId}
       >
         {label}
       </label>
+      <Tooltip
+        id={tooltipId}
+        content={label}
+        place="right"
+        className={`bg-${theme.myBlack} text-${theme.myWhite} text-sm`}
+      />
     </div>
   );
 };
