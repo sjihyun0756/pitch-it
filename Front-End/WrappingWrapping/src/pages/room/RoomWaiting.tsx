@@ -73,7 +73,7 @@ const RoomWaiting = () => {
       const now = new Date();
       const diff = Math.floor((meetingStartTime.getTime() - now.getTime()) / 1000); // 남은 초 계산
 
-      if (diff <= 0) {
+      if (diff <= 2640) {
         setRemainingTime('00:00');
         navigate(`/meeting/${roomId}`, {
           state: {
