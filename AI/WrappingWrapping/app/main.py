@@ -1,10 +1,14 @@
 """FastAPI 메인 애플리케이션"""
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from core.config import get_settings
 from api.routes import router, initialize_services
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -15,7 +19,7 @@ async def lifespan(app: FastAPI):
     initialize_services()
     
     yield
-    print("AI 통합 서버 종료")
+    logger.info("AI 통합 서버 종료")
 
 
 # FastAPI 앱 생성
@@ -88,13 +92,8 @@ async def root():
 if __name__ == "__main__":
     import uvicorn
     
-    print(f"""
-    서버 시작 설정:
-    - Host: {settings.host}
-    - Port: {settings.port}
-    - Environment: {settings.environment}
-    - Docs: http://{settings.host}:{settings.port}/docs
-    """)
+    logger.info(f"서버 시작 설정: Host={settings.host}, Port={settings.port}, Environment={settings.environment}")
+    logger.info(f"Docs: http://{settings.host}:{settings.port}/docs")
     
     uvicorn.run(
         "main:app",

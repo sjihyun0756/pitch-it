@@ -1,4 +1,5 @@
-#면접 평가 리포트 생성 서비스 - OpenAI GPT 기반
+"""면접 평가 리포트 생성 서비스 - OpenAI GPT 기반"""
+import logging
 import time
 import json
 from openai import AsyncOpenAI
@@ -6,6 +7,9 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from core.models import ReportRequest, ReportData
 from core.config import get_settings
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class ReportGenerator:
@@ -18,9 +22,9 @@ class ReportGenerator:
                 api_key=self.settings.openai_api_key,
                 base_url=self.settings.openai_base_url
             )
-            print("리포트 생성 서비스 초기화 완료")
+            logger.info("리포트 생성 서비스 초기화 완료")
         except Exception as e:
-            print(f"리포트 생성 서비스 초기화 실패: {str(e)}")
+            logger.error(f"리포트 생성 서비스 초기화 실패: {str(e)}")
             self.client = None
     
     
@@ -37,7 +41,7 @@ class ReportGenerator:
         start_time = time.time()
         
         try:
-            print(f"면접 평가 리포트 생성 시작 - 사용자ID: {request.userId}, 직무: {request.job}, 유형: {request.mode}")
+            logger.info(f"면접 평가 리포트 생성 시작 - 사용자ID: {request.userId}, 직무: {request.job}, 유형: {request.mode}")
             
             # GPT 프롬프트 생성
             prompt = self._create_evaluation_prompt(request)
@@ -51,12 +55,12 @@ class ReportGenerator:
             # 처리 시간 계산
             processing_time = time.time() - start_time
             
-            print(f"면접 평가 리포트 생성 완료 - 제목: {report_data.title} (처리시간: {processing_time:.2f}초)")
+            logger.info(f"면접 평가 리포트 생성 완료 - 제목: {report_data.title} (처리시간: {processing_time:.2f}초)")
             return report_data
             
         except Exception as e:
             processing_time = time.time() - start_time
-            print(f"리포트 생성 실패: {str(e)}")
+            logger.error(f"리포트 생성 실패: {str(e)}")
             raise Exception(f"리포트 생성 중 오류: {str(e)}")
     
     
@@ -105,6 +109,13 @@ class ReportGenerator:
             4. 창의성 (20점) - 독창적인 접근과 아이디어 제시 여부
             5. 적합성 (20점) - 주제·상황·청중·직무와의 연관성
 
+            중요한 채점 규칙:
+            - 평균적인 면접자는 각 영역에서 12-15점 범위를 받아야 합니다
+            - 뛰어난 영역은 17-20점, 부족한 영역은 8-12점으로 차별화하여 평가하세요
+            - 모든 영역에서 17점 이상을 받는 것은 매우 예외적인 경우에만 허용됩니다
+            - 지원자의 강점이 있는 1-2개 영역을 높게 평가하고, 상대적으로 부족한 영역은 낮게 평가하여 명확한 강약점을 드러내세요
+            - 개별 영역별 편차를 크게 두어 개성을 드러내세요
+
             다음 JSON 형식으로 정확히 응답해주세요:
 
             {{
@@ -141,13 +152,14 @@ class ReportGenerator:
             중요한 규칙:
             1. 총점은 각 영역 점수의 합계로 계산 (100점 만점)
             2. 각 영역 점수는 0~20 범위의 정수만 가능하며, 초과 불가
-            3. 모든 key 이름과 순서는 예시와 완전히 동일하게 작성
-            4. 출력은 반드시 JSON 형식만 포함하고, 그 외 텍스트·설명은 절대 금지
-            5. 모든 평가 문장은 반드시 한국어로 작성
-            6. 문제 배경, 조건, 질문의 연관성을 반드시 고려하여 평가
-            7. 정량 점수와 정성 평가가 반드시 일치해야 함
-            8. 텍스트 기반 평가 제한: 제공된 텍스트만으로 평가하며, 비언어적 표현(목소리 톤, 제스처, 표정 등)에 대한 언급은 절대 금지
-            9. 표현력 평가 시 언어적 표현력(논리적 구성, 명확성, 어휘 선택 등)만 평가하고 비언어적 요소는 평가 대상에서 제외
+            3. 점수 차별화 원칙: 지원자마다 강점과 약점이 명확히 구분되도록 점수를 분산시켜야 함
+            4. 모든 key 이름과 순서는 예시와 완전히 동일하게 작성
+            5. 출력은 반드시 JSON 형식만 포함하고, 그 외 텍스트·설명은 절대 금지
+            6. 모든 평가 문장은 반드시 한국어로 작성
+            7. 문제 배경, 조건, 질문의 연관성을 반드시 고려하여 평가
+            8. 정량 점수와 정성 평가가 반드시 일치해야 함
+            9. 텍스트 기반 평가 제한: 제공된 텍스트만으로 평가하며, 비언어적 표현(목소리 톤, 제스처, 표정 등)에 대한 언급은 절대 금지
+            10. 표현력 평가 시 언어적 표현력(논리적 구성, 명확성, 어휘 선택 등)만 평가하고 비언어적 요소는 평가 대상에서 제외
             
             """
         return prompt
@@ -163,7 +175,7 @@ class ReportGenerator:
             response = await self.client.chat.completions.create(
                 model=self.settings.openai_model,
                 messages=[
-                    {"role": "system", "content": "당신은 20년 경력의 면접 평가 전문가이자 인사 컨설턴트입니다. 면접 답변을 정확하고 전문적으로 평가합니다."},
+                    {"role": "system", "content": "당신은 20년 경력의 면접 평가 전문가이자 인사 컨설턴트입니다. 면접 답변을 정확하고 전문적으로 평가하며, 지원자의 강점과 약점을 명확히 구분하여 차별화된 점수를 부여합니다. 평균 점수는 12-15점이며, 뛰어난 영역만 17-20점, 부족한 영역은 8-12점으로 엄격하게 평가합니다."},
                     {"role": "user", "content": prompt}
                 ],
                 max_tokens=self.settings.openai_max_tokens,
@@ -173,7 +185,7 @@ class ReportGenerator:
             return response.choices[0].message.content
             
         except Exception as e:
-            print(f"OpenAI API 호출 실패: {str(e)}")
+            logger.error(f"OpenAI API 호출 실패: {str(e)}")
             raise Exception(f"OpenAI API 호출 실패: {str(e)}")
     
     
@@ -249,9 +261,9 @@ class ReportGenerator:
             )
             
         except json.JSONDecodeError as e:
-            print(f"JSON 파싱 실패: {str(e)}")
-            print(f"GPT 응답: {gpt_response}")
+            logger.error(f"JSON 파싱 실패: {str(e)}")
+            logger.debug(f"GPT 응답: {gpt_response}")
             raise Exception("GPT 응답을 파싱할 수 없습니다")
         except Exception as e:
-            print(f"응답 처리 실패: {str(e)}")
+            logger.error(f"응답 처리 실패: {str(e)}")
             raise Exception(f"응답 처리 실패: {str(e)}")
