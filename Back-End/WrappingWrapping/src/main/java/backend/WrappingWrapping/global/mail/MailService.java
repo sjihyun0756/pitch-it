@@ -51,7 +51,7 @@ public class MailService {
 
                             "<div style='background: #f8f9fa; padding: 20px; text-align: center; font-size: 12px; color: #666;'>" +
                             "이 메일은 Pitch-It에서 자동으로 발송되었습니다.<br>" +
-                            "© 2025 Pitch-It. All rights reserved." +
+                            "© 2025 WrappingWrapping. All rights reserved." +
                             "</div>" +
                             "</div>",
                     true
