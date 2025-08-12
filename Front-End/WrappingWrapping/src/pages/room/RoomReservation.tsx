@@ -43,10 +43,39 @@ const RoomReservation: React.FC = () => {
       return;
     }
 
-    if (!title || !selectedDate || !selectedJob || !maxParticipant) {
-      alert('모든 항목을 입력해 주세요.');
+    if (!title) {
+      alert('제목을 입력해 주세요.');
       return;
     }
+
+    if (!selectedDate) {
+      alert('날짜를 선택해 주세요.');
+      return;
+    }
+
+    if (!selectedTime) {
+      alert('시간을 선택해 주세요.');
+      return;
+    }
+
+    if (!selectedJob) {
+      alert('직무를 선택해 주세요.');
+      return;
+    }
+
+    if (maxParticipant === null) {
+      alert('최대 참여 인원을 선택해 주세요.');
+      return;
+    }
+
+    const selectedJobLabel =
+      jobs.find((job) => job.value === selectedJob)?.label || selectedJob;
+      
+    const res = confirm(
+      `제목: ${title}\n날짜: ${selectedDate.toLocaleDateString()}\n시간: ${selectedTime}\n직무: ${selectedJobLabel}\n최대 참여 인원: ${maxParticipant}명\n\n이대로 예약하시겠습니까?`,
+    );
+
+    if (!res) return;
 
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const combinedDate = new Date(selectedDate);
