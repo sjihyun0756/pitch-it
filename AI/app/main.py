@@ -20,18 +20,22 @@ async def lifespan(app: FastAPI):
 
 # FastAPI 앱 생성
 app = FastAPI(
-    title="AI 통합 회의 리포트 시스템",
+    title="AI 통합 면접 평가 시스템",
     description="""
-    핵심 기능: 음성 파일을 업로드하면 STT → GPT → 회의 리포트까지 한번에 생성
+    핵심 기능: 면접 음성 파일을 업로드하면 STT → 전처리 → 평가 → 정량화된 면접 리포트까지 한번에 생성
 
     ## 주요 특징
-    - Whisper STT: 음성을 정확한 텍스트로 변환
-    - OpenAI GPT: 텍스트를 구조화된 회의록으로 변환  
+    - Whisper STT: 면접 음성을 정확한 텍스트로 변환
+    - AI 전처리: 음성인식 오류 자동 정정 (문맥/어순 유지, 단어만 수정)
+    - GPT 평가: 전문가 수준의 면접 평가 및 정량적 점수화
     - 통합 플로우: 한 번의 API 호출로 전체 과정 처리
-    - Spring 연동: 결과를 자동으로 Spring 서버로 전송
+
+    ## 평가 시스템
+    - 5개 영역 정량 점수화 (총 100점): 논리력(20점), 완성도(20점), 표현력(20점), 창의성(20점), 적합성(20점)
+    - STAR 기법 분석, 개선점 제시, 추가 예상 질문 제공
 
     ## 사용법
-    1. 통합 처리: `/api/v1/process-meeting` - 음성 파일 → 완성된 회의록
+    1. 통합 처리: `/stt/process-interview` - 면접 음성 파일 → 완성된 평가 리포트
     2. 개별 처리: STT만, 리포트 생성만 따로 사용 가능
     """,
     version="1.0.0",
@@ -61,16 +65,20 @@ app.include_router(router)
 async def root():
     """서비스 소개 및 상태"""
     return {
-        "service": "AI 통합 회의 리포트 시스템",
+        "service": "AI 통합 면접 평가 시스템",
         "version": "1.0.0",
-        "description": "음성 파일 → STT → GPT → 회의 리포트를 한번에 생성하는 통합 서비스",
+        "description": "면접 음성 파일 → STT → 전처리 → 평가 → 정량화된 면접 리포트를 한번에 생성하는 통합 서비스",
         "features": [
-            "Whisper STT (음성 → 텍스트)",
-            "OpenAI GPT (텍스트 → 구조화된 리포트)",
+            "Whisper STT (면접 음성 → 텍스트)",
+            "AI 전처리 (음성인식 오류 자동 정정)",
+            "GPT 면접 평가 (정량적 점수화 + 등급제)",
+            "STAR 기법 분석 및 개선점 제시",
             "통합 플로우 (한번에 처리)",
-            "Spring 서버 연동"
         ],
-        "main_endpoint": "/api/v1/process-interview",
+        "evaluation_system": {
+            "scoring": "5개 영역 총 100점 (논리력 20점, 완성도 20점, 표현력 20점, 창의성 20점, 적합성 20점)",
+        },
+        "main_endpoint": "/stt/process-interview",
         "docs": "/docs",
         "health": "/health"
     }
