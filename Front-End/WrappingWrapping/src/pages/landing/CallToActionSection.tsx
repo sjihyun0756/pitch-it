@@ -1,4 +1,6 @@
 import { FC } from 'react';
+import { motion } from 'framer-motion';
+import type { Variants } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import LandingSectionHeader from '../../components/common/LandingSectionHeader';
 import FilledButton from '../../components/common/FilledButton';
@@ -9,32 +11,98 @@ import LogoImage from '../../assets/images/logo_image.png';
 const CallToActionSection: FC = () => {
   const navigate = useNavigate();
 
-  return (
-    <section className="min-h-0 lg:min-h-screen flex flex-col justify-between py-8 sm:py-12 lg:py-20">
-      <div className="bg-black bg-opacity-15 py-16 sm:py-24 lg:py-32 text-center">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <LandingSectionHeader
-            title={
-              <>
-                지금 바로 <span className="text-watermelon">Pitch</span>:It과
-                함께
-                <br />
-                실전처럼 연습하고, AI 피드백으로 성장하세요
-              </>
-            }
-            text="여러분의 떨리는 첫 한마디, 그 용기 있는 시작을 Pitch:It이 옆에서 응원할게요!"
-            showLogo={false}
-          />
+  const containerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        delayChildren: 0.4,
+        staggerChildren: 0.5,
+      },
+    },
+  };
 
-          <div className="mt-8 sm:mt-12 lg:mt-16">
+  const headerVariants: Variants = {
+    hidden: {
+      y: -60,
+      opacity: 0,
+      scale: 0.8,
+    },
+    visible: {
+      y: 0,
+      opacity: 1,
+      scale: 1,
+      transition: {
+        type: 'spring' as const,
+        stiffness: 80,
+        damping: 14,
+      },
+    },
+  };
+
+  const buttonVariants: Variants = {
+    hidden: {
+      scale: 0.8,
+      opacity: 0,
+      y: 30,
+    },
+    visible: {
+      scale: 1,
+      opacity: 1,
+      y: 0,
+      transition: {
+        type: 'spring' as const,
+        stiffness: 100,
+        damping: 16,
+      },
+    },
+  };
+
+  return (
+    <motion.section
+      className="min-h-0 lg:min-h-screen flex flex-col justify-between py-8 sm:py-12 lg:py-20 select-none"
+      variants={containerVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: false, amount: 0.3 }}
+    >
+      <motion.div
+        className="bg-black bg-opacity-15 py-16 sm:py-24 lg:py-32 text-center"
+        whileHover={{
+          backgroundColor: 'rgba(0,0,0,0.2)',
+          transition: { duration: 0.3 },
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div variants={headerVariants}>
+            <LandingSectionHeader
+              title={
+                <>
+                  지금 바로 <span className="text-watermelon">Pitch</span>:It과
+                  함께
+                  <br />
+                  실전처럼 연습하고, AI 피드백으로 성장하세요
+                </>
+              }
+              text="여러분의 떨리는 첫 한마디, 그 용기 있는 시작을 Pitch:It이 옆에서 응원할게요!"
+              showLogo={false}
+            />
+          </motion.div>
+
+          <motion.div
+            className="mt-8 sm:mt-12 lg:mt-16"
+            variants={buttonVariants}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
             <FilledButton
               label="바로 시작하기"
               onClick={() => navigate('/login')}
               size="px-4 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-4 text-base sm:text-lg lg:text-xl font-bold"
             />
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
 
       <div className="text-center mt-16 sm:mt-12 lg:mt-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -47,13 +115,11 @@ const CallToActionSection: FC = () => {
             <img src={LogoText} alt="Pitch:It" className="h-4 sm:h-5" />
           </div>
           <div className="w-4/5 mx-auto border-t border-watermelon pt-4">
-            <div className="text-sm sm:text-base">
-              Copyright Wrapping Wrapping
-            </div>
+            <div className="text-sm sm:text-base">Copyright Wrapping Wrapping</div>
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 };
 
