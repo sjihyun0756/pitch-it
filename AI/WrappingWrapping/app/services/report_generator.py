@@ -1,4 +1,5 @@
-#면접 평가 리포트 생성 서비스 - OpenAI GPT 기반
+"""면접 평가 리포트 생성 서비스 - OpenAI GPT 기반"""
+import logging
 import time
 import json
 from openai import AsyncOpenAI
@@ -6,6 +7,9 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 
 from core.models import ReportRequest, ReportData
 from core.config import get_settings
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class ReportGenerator:
@@ -18,9 +22,9 @@ class ReportGenerator:
                 api_key=self.settings.openai_api_key,
                 base_url=self.settings.openai_base_url
             )
-            print("리포트 생성 서비스 초기화 완료")
+            logger.info("리포트 생성 서비스 초기화 완료")
         except Exception as e:
-            print(f"리포트 생성 서비스 초기화 실패: {str(e)}")
+            logger.error(f"리포트 생성 서비스 초기화 실패: {str(e)}")
             self.client = None
     
     
@@ -37,7 +41,7 @@ class ReportGenerator:
         start_time = time.time()
         
         try:
-            print(f"면접 평가 리포트 생성 시작 - 사용자ID: {request.userId}, 직무: {request.job}, 유형: {request.mode}")
+            logger.info(f"면접 평가 리포트 생성 시작 - 사용자ID: {request.userId}, 직무: {request.job}, 유형: {request.mode}")
             
             # GPT 프롬프트 생성
             prompt = self._create_evaluation_prompt(request)
@@ -51,12 +55,12 @@ class ReportGenerator:
             # 처리 시간 계산
             processing_time = time.time() - start_time
             
-            print(f"면접 평가 리포트 생성 완료 - 제목: {report_data.title} (처리시간: {processing_time:.2f}초)")
+            logger.info(f"면접 평가 리포트 생성 완료 - 제목: {report_data.title} (처리시간: {processing_time:.2f}초)")
             return report_data
             
         except Exception as e:
             processing_time = time.time() - start_time
-            print(f"리포트 생성 실패: {str(e)}")
+            logger.error(f"리포트 생성 실패: {str(e)}")
             raise Exception(f"리포트 생성 중 오류: {str(e)}")
     
     
@@ -173,7 +177,7 @@ class ReportGenerator:
             return response.choices[0].message.content
             
         except Exception as e:
-            print(f"OpenAI API 호출 실패: {str(e)}")
+            logger.error(f"OpenAI API 호출 실패: {str(e)}")
             raise Exception(f"OpenAI API 호출 실패: {str(e)}")
     
     
@@ -249,9 +253,9 @@ class ReportGenerator:
             )
             
         except json.JSONDecodeError as e:
-            print(f"JSON 파싱 실패: {str(e)}")
-            print(f"GPT 응답: {gpt_response}")
+            logger.error(f"JSON 파싱 실패: {str(e)}")
+            logger.debug(f"GPT 응답: {gpt_response}")
             raise Exception("GPT 응답을 파싱할 수 없습니다")
         except Exception as e:
-            print(f"응답 처리 실패: {str(e)}")
+            logger.error(f"응답 처리 실패: {str(e)}")
             raise Exception(f"응답 처리 실패: {str(e)}")

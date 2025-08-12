@@ -1,9 +1,13 @@
-#STT 텍스트 전처리 서비스 - 음성인식 오류 정정
+"""STT 텍스트 전처리 서비스 - 음성인식 오류 정정"""
+import logging
 import time
 from openai import AsyncOpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from core.config import get_settings
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class TextPreprocessor:
@@ -16,9 +20,9 @@ class TextPreprocessor:
                 api_key=self.settings.openai_api_key,
                 base_url=self.settings.openai_base_url
             )
-            print("텍스트 전처리 서비스 초기화 완료")
+            logger.info("텍스트 전처리 서비스 초기화 완료")
         except Exception as e:
-            print(f"텍스트 전처리 서비스 초기화 실패: {str(e)}")
+            logger.error(f"텍스트 전처리 서비스 초기화 실패: {str(e)}")
             self.client = None
     
     
@@ -34,11 +38,11 @@ class TextPreprocessor:
             str: 전처리된 텍스트
         """
         if not self.client:
-            print("OpenAI 클라이언트가 초기화되지 않았습니다. 원본 텍스트 반환")
+            logger.warning("OpenAI 클라이언트가 초기화되지 않았습니다. 원본 텍스트 반환")
             return rawText
             
         try:
-            print("STT 텍스트 전처리 시작...")
+            logger.info("STT 텍스트 전처리 시작...")
             startTime = time.time()
             
             # 전처리 프롬프트 생성
@@ -48,14 +52,14 @@ class TextPreprocessor:
             processedText = await self._call_openai_api(prompt)
             
             processingTime = time.time() - startTime
-            print(f"텍스트 전처리 완료 (처리시간: {processingTime:.2f}초)")
-            print(f"원본 길이: {len(rawText)}자, 처리 후 길이: {len(processedText)}자")
+            logger.info(f"텍스트 전처리 완료 (처리시간: {processingTime:.2f}초)")
+            logger.info(f"원본 길이: {len(rawText)}자, 처리 후 길이: {len(processedText)}자")
             
             return processedText
             
         except Exception as e:
-            print(f"텍스트 전처리 실패: {str(e)}")
-            print("원본 텍스트를 그대로 반환합니다.")
+            logger.error(f"텍스트 전처리 실패: {str(e)}")
+            logger.warning("원본 텍스트를 그대로 반환합니다")
             return rawText
     
     
@@ -115,5 +119,5 @@ class TextPreprocessor:
             return response.choices[0].message.content.strip()
             
         except Exception as e:
-            print(f"OpenAI API 호출 실패: {str(e)}")
+            logger.error(f"OpenAI API 호출 실패: {str(e)}")
             raise Exception(f"OpenAI API 호출 실패: {str(e)}")
