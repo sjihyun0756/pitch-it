@@ -1,6 +1,5 @@
-// components/RoomMeeting.tsx
 import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
@@ -13,7 +12,6 @@ import { theme } from '../../styles/theme';
 import { useMediaControl } from '../../hooks/useMediaControl';
 import { DebugPanel } from '../../components/DebugPanel';
 import Loading from '../Loading';
-import apiController from '../../api/apiController';
 
 interface DecodedToken {
   sub: string;
@@ -27,18 +25,21 @@ interface SubjectResult {
   question: string;
 }
 
+const MEETING_DURATION_SECONDS = 600; // 10분
+
 const RoomMeeting: React.FC = () => {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
+  const location = useLocation();
 
   const [participants, setParticipants] = useState<string[]>([]);
   const [myKey, setMyKey] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
 
-  const [countdown, setCountdown] = useState(600);
+  const [countdown, setCountdown] = useState(MEETING_DURATION_SECONDS);
+  // const [setMeetingStartedAt] = useState<Date | null>(null);
 
   const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
@@ -57,6 +58,7 @@ const RoomMeeting: React.FC = () => {
       localStream: localStreamRef.current,
     });
 
+  // 1. 카메라/마이크 권한 및 스트림 초기화
   useEffect(() => {
     const setupStream = async () => {
       try {
@@ -74,6 +76,7 @@ const RoomMeeting: React.FC = () => {
     };
   }, []);
 
+  // 2. 초기 데이터 로드 + location.state에서 주제와 시작 시간 받아서 설정 (API 호출 금지)
   useEffect(() => {
     const initialize = async () => {
       try {
@@ -86,20 +89,29 @@ const RoomMeeting: React.FC = () => {
         setMyKey(decodedToken.sub);
 
         if (roomId) {
-          const roomInfo = (await apiController.get(`/reservations/detail/${roomId}`)).data.result;
-          setParticipants(roomInfo.participants || []);
+          // participants만 API로 불러오기 (주제 생성 API 호출 금지)
+          const roomInfo = (await fetchParticipantsOnly(roomId)).participants || [];
+          setParticipants(roomInfo);
+          setError(null);
 
-          const postData = {
-            job: roomInfo.jobCategory,
-            mode: roomInfo.modeType,
-          };
+          // location.state 확인
+          if (
+            location.state &&
+            location.state.subjectResult &&
+            location.state.meetingStartedAt
+          ) {
+            setSubjectResult(location.state.subjectResult);
+            // setMeetingStartedAt(new Date(location.state.meetingStartedAt));
 
-          const response = await apiController.post('/subject', postData);
-
-          if (response.data.isSuccess) {
-            setSubjectResult(response.data.result);
+            // 타이머 계산
+            const startedAt = new Date(location.state.meetingStartedAt);
+            const now = new Date();
+            const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+            const remaining = Math.max(MEETING_DURATION_SECONDS - elapsedSeconds, 0);
+            setCountdown(remaining);
           } else {
-            setError('주제 정보를 불러오는데 실패했습니다.');
+            // location.state 없으면 에러 처리
+            setError('주제 정보가 존재하지 않습니다. 대기실에서 진입해 주세요.');
           }
         }
       } catch (err: any) {
@@ -109,11 +121,24 @@ const RoomMeeting: React.FC = () => {
       }
     };
 
+    // participants만 불러오는 간단 함수 (예약 상세정보 API 중 participants만 사용)
+    const fetchParticipantsOnly = async (roomId: string): Promise<{ participants: string[] }> => {
+      try {
+        // API에서 예약정보 가져오기 (participants만)
+        const res = await fetch(`/reservations/detail/${roomId}`);
+        const data = await res.json();
+        return { participants: data.result?.participants || [] };
+      } catch {
+        return { participants: [] };
+      }
+    };
+
     if (streamInitialized) {
       initialize();
     }
-  }, [roomId, streamInitialized]);
+  }, [roomId, streamInitialized, location.state]);
 
+  // 3. 타이머 동작 (countdown 감소)
   useEffect(() => {
     if (loading) return;
     if (countdown <= 0) return;
@@ -125,12 +150,14 @@ const RoomMeeting: React.FC = () => {
     return () => clearInterval(timerId);
   }, [countdown, loading]);
 
+  // 4. 시간 포맷 함수
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  // 5. 재연결 함수
   const handleReconnect = useCallback(async () => {
     if (!localStreamRef.current) {
       try {
@@ -143,6 +170,7 @@ const RoomMeeting: React.FC = () => {
     reconnect();
   }, [reconnect, localStreamRef, initializeStream]);
 
+  // 6. 종료 함수
   const handleExit = useCallback(() => {
     disconnect();
     cleanUpStream();
@@ -176,7 +204,7 @@ const RoomMeeting: React.FC = () => {
           <div className="text-xl">
             <strong className={`text-${theme.primary}`}>문제 </strong>
             <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.question}</p>
-          </div>  
+          </div>
           <div className="text-xl">
             <strong className={`text-${theme.primary}`}>상황 </strong>
             <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.situation}</p>
@@ -186,14 +214,14 @@ const RoomMeeting: React.FC = () => {
             <ul className="list-decimal list-inside space-y-2 text-left">
               {subjectResult.requirements
                 .split('\n')
-                .filter(line => line.trim() !== '')
+                .filter((line) => line.trim() !== '')
                 .map((line, idx) => (
                   <li key={idx} className="leading-relaxed">
                     {line.replace(/^조건\d+:\s*/, '')}
                   </li>
                 ))}
             </ul>
-          </div>        
+          </div>
         </section>
       )}
 

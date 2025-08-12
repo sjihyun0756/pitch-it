@@ -4,7 +4,7 @@ import apiController from '../../api/apiController';
 import type { ReservationInfo } from '../../types/interfaces/mypage';
 
 const formatKoreanDateTime = (isoString: string): string => {
-  const date = new Date(isoString);
+  const date = new Date(isoString); // 백엔드가 ISO로 준다고 가정
   return date.toLocaleString('ko-KR', {
     year: 'numeric',
     month: 'long',
@@ -13,6 +13,7 @@ const formatKoreanDateTime = (isoString: string): string => {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
+    // timeZone: 'Asia/Seoul', // 필요 시 고정
   });
 };
 
@@ -21,7 +22,7 @@ export default function ReservationList() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 예약 목록 조회
+  // 예약 목록 조회 (초기 로딩 시 과거 예약 제거)
   useEffect(() => {
     const fetchReservations = async () => {
       try {
@@ -33,16 +34,26 @@ export default function ReservationList() {
           url: '/users/reservations',
         });
 
-        // 응답 데이터 안전하게 처리
-        const reservationsData = response.data?.result?.simpleInfoList;
-        if (Array.isArray(reservationsData)) {
-          setReservations(reservationsData);
-        } else {
-          // console.error('예약 데이터가 배열이 아닙니다:', reservationsData);
-          setReservations([]);
-        }
+        const reservationsData: ReservationInfo[] =
+          response.data?.result?.simpleInfoList ?? [];
+
+        const now = Date.now();
+
+        // 과거(= 예약 정각이 이미 지난 항목)는 처음부터 제외
+        // 만약 정각~정각+1분 사이도 보여주고 싶으면: const GRACE = 60_000; 그리고 > now - GRACE 로 변경
+        const futureOnly = reservationsData.filter(
+          (r) => new Date(r.scheduledTime).getTime() > now,
+        );
+
+        // 가까운 일정이 위(오름차순)
+        const sorted = futureOnly.sort(
+          (a, b) =>
+            new Date(a.scheduledTime).getTime() -
+            new Date(b.scheduledTime).getTime(),
+        );
+
+        setReservations(sorted);
       } catch (err) {
-        // console.error('예약 목록 조회 실패:', err);
         setError('예약 목록을 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
@@ -58,11 +69,15 @@ export default function ReservationList() {
         method: 'DELETE' as const,
         url: `/reservations/cancel/${id}`,
       });
-
       setReservations((prev) => prev.filter((res) => res.id !== id));
     } catch (err) {
-      // console.error('예약 취소 실패:', err);
+      console.error('예약 취소 실패:', err);
     }
+  };
+
+  // 카드 내부에서 시간이 지나 숨겨질 때 호출됨
+  const handleHide = (id: number) => {
+    setReservations((prev) => prev.filter((res) => res.id !== id));
   };
 
   if (isLoading) {
@@ -100,10 +115,12 @@ export default function ReservationList() {
             <ReservationCard
               key={res.id}
               id={res.id}
-              date={formatKoreanDateTime(res.scheduledTime)}
-              job={res.jobCategory}
+              date={formatKoreanDateTime(res.scheduledTime)} // 표시용
+              job={res.jobCategory} // 예: "Developer"
               title={res.title}
+              scheduledTime={res.scheduledTime} // ISO 그대로
               onCancel={handleCancel}
+              onHide={handleHide} // 사라지면 목록에서 제거
             />
           ))
         )}

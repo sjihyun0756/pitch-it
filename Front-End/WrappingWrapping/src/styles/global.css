@@ -21,4 +21,12 @@
     --os-handle-bg-hover: rgb(252, 108, 134, 0.5) !important;
     --os-handle-bg-active: rgb(252, 108, 134, 0.8) !important;
   }
+
+  img {
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+    user-drag: none;
+  }
 }
