@@ -70,6 +70,8 @@ const RoomLists = () => {
 
         const data = response.data.result;
 
+        console.log('방 리스트 조회 성공:', data);
+
         setRooms(data.detailInfoList);
         setTotalItems(data.totalElements); // 서버에서 전체 개수 받기
       } catch (error: any) {
@@ -79,11 +81,6 @@ const RoomLists = () => {
     },
     [],
   );
-
-  // 초기 데이터 로드
-  useEffect(() => {
-    fetchRooms(undefined, currentPage - 1); // 1-based를 0-based로 변환
-  }, [fetchRooms, currentPage]);
 
   // 필터 변경 시 데이터 재로드 (첫 페이지로 이동)
   useEffect(() => {
