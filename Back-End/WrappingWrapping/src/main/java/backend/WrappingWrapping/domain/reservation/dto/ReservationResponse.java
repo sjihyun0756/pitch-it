@@ -17,7 +17,6 @@ public class ReservationResponse {
         String title;
         LocalDateTime scheduledTime;
         boolean isActive;
-        Long creatorId;
         int participants;
         int maxParticipant;
         String jobCategory;
@@ -77,6 +76,8 @@ public class ReservationResponse {
     @NoArgsConstructor
     public static class Basic {
         private LocalDateTime scheduledTime;
+        private List<Long> participantIds;
+        private String title;
         private String jobCategory;
         private String modeType;
     }

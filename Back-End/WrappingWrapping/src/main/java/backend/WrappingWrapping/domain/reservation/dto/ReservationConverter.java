@@ -14,7 +14,6 @@ public class ReservationConverter {
                         .id(reservation.getId())
                         .title(reservation.getTitle())
                         .scheduledTime(reservation.getScheduledTime())
-                        .creatorId(reservation.getCreator().getId())
                         .participants(reservation.getParticipantIds().size())
                         .maxParticipant(reservation.getMax_participant())
                         .jobCategory(reservation.getJob().toString())
@@ -62,6 +61,8 @@ public class ReservationConverter {
                 .scheduledTime(r.getScheduledTime())
                 .jobCategory(r.getJob().toString())
                 .modeType(r.getMode().toString())
+                .participantIds(r.getParticipantIds())
+                .title(r.getTitle())
                 .build();
     }
 
