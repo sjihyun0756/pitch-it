@@ -1,5 +1,6 @@
 import { FC } from 'react';
 import { motion } from 'framer-motion';
+import type { Variants } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import LandingSectionHeader from '../../components/common/LandingSectionHeader';
 import FilledButton from '../../components/common/FilledButton';
@@ -10,94 +11,66 @@ import LogoImage from '../../assets/images/logo_image.png';
 const CallToActionSection: FC = () => {
   const navigate = useNavigate();
 
-  const containerVariants = {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
       transition: {
         delayChildren: 0.4,
-        staggerChildren: 0.5
-      }
-    }
+        staggerChildren: 0.5,
+      },
+    },
   };
 
-  const headerVariants = {
-    hidden: { 
+  const headerVariants: Variants = {
+    hidden: {
       y: -60,
       opacity: 0,
-      scale: 0.8
+      scale: 0.8,
     },
     visible: {
       y: 0,
       opacity: 1,
       scale: 1,
       transition: {
-        duration: 1.2,
-        type: "spring",
-        stiffness: 80
-      }
-    }
+        type: 'spring' as const,
+        stiffness: 80,
+        damping: 14,
+      },
+    },
   };
 
-  const buttonVariants = {
-    hidden: { 
-      scale: 0.8, 
+  const buttonVariants: Variants = {
+    hidden: {
+      scale: 0.8,
       opacity: 0,
-      y: 30
+      y: 30,
     },
     visible: {
       scale: 1,
       opacity: 1,
       y: 0,
       transition: {
-        duration: 1,
-        type: "spring",
-        stiffness: 100
-      }
-    }
-  };
-
-  const footerVariants = {
-    hidden: { 
-      opacity: 0,
-      y: 50
+        type: 'spring' as const,
+        stiffness: 100,
+        damping: 16,
+      },
     },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 1.2,
-        delay: 0.8
-      }
-    }
-  };
-
-  const logoVariants = {
-    hidden: { scale: 0, rotate: -180 },
-    visible: {
-      scale: 1,
-      rotate: 0,
-      transition: {
-        duration: 1,
-        type: "spring",
-        stiffness: 150
-      }
-    }
   };
 
   return (
-    <motion.section 
+    <motion.section
       className="min-h-0 lg:min-h-screen flex flex-col justify-between py-8 sm:py-12 lg:py-20 select-none"
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: false, amount: 0.3 }}
     >
-      <motion.div 
+      <motion.div
         className="bg-black bg-opacity-15 py-16 sm:py-24 lg:py-32 text-center"
-        whileHover={{ 
-          backgroundColor: "rgba(0,0,0,0.2)",
-          transition: { duration: 0.3 }
+        whileHover={{
+          backgroundColor: 'rgba(0,0,0,0.2)',
+          transition: { duration: 0.3 },
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -116,7 +89,7 @@ const CallToActionSection: FC = () => {
             />
           </motion.div>
 
-          <motion.div 
+          <motion.div
             className="mt-8 sm:mt-12 lg:mt-16"
             variants={buttonVariants}
             whileHover={{ scale: 1.05 }}
@@ -139,16 +112,10 @@ const CallToActionSection: FC = () => {
               alt="Pitch:It 로고"
               className="w-5 sm:w-6 h-5 sm:h-6"
             />
-            <img 
-              src={LogoText} 
-              alt="Pitch:It" 
-              className="h-4 sm:h-5"
-            />
+            <img src={LogoText} alt="Pitch:It" className="h-4 sm:h-5" />
           </div>
           <div className="w-4/5 mx-auto border-t border-watermelon pt-4">
-            <div className="text-sm sm:text-base">
-              Copyright Wrapping Wrapping
-            </div>
+            <div className="text-sm sm:text-base">Copyright Wrapping Wrapping</div>
           </div>
         </div>
       </div>
