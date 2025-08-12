@@ -2,13 +2,13 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import ReportDetail from './ReportDetail';
-import { ReportListItem } from '../../types/interfaces/mypage';
+import { Report } from '../../api/report';
 
 interface ReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   nickname: string;
-  selectedReport?: ReportListItem;
+  selectedReport?: Report;
 }
 
 export default function ReportModal({
@@ -21,13 +21,11 @@ export default function ReportModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* 배경 오버레이 */}
       <div
         className="absolute inset-0 bg-black bg-opacity-60 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* 모달 카드 */}
       <OverlayScrollbarsComponent
         element="div"
         options={{

@@ -1,13 +1,9 @@
-// ReportDetail.tsx
 import { useState, useEffect } from 'react';
-import {
-  ReportDetailData,
-  ReportListItem,
-} from '../../types/interfaces/mypage';
+import { ReportDetailData } from '../../types/interfaces/mypage';
 import apiController from '../../api/apiController';
 
 interface ReportDetailProps {
-  selectedReport?: ReportListItem;
+  selectedReport?: { id: number };
 }
 
 interface ReportData {
@@ -19,61 +15,60 @@ interface ReportData {
 }
 
 export default function ReportDetail({ selectedReport }: ReportDetailProps) {
-  const [apiData, setApiData] = useState<ReportDetailData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [parsedData, setParsedData] = useState<ReportDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchReportDetail = async () => {
+    const fetchDetail = async () => {
       if (!selectedReport?.id) return;
 
       try {
-        setLoading(true);
         setError(null);
+        setLoading(true);
 
         const response = await apiController({
-          method: 'GET' as const,
+          method: 'GET',
           url: `/reports/${selectedReport.id}`,
         });
 
-        const reportData = response.data.result;
+        const content = response.data?.result?.content;
 
-        if (reportData && typeof reportData.content === 'string') {
+        if (typeof content === 'string') {
           try {
-            const parsed = JSON.parse(reportData.content);
-            setApiData(parsed);
+            const parsed = JSON.parse(content);
+            setParsedData(parsed);
           } catch (e) {
             console.error('JSON 파싱 실패:', e);
-            setError('리포트 정보 파싱에 실패했습니다.');
+            setError('리포트 내용을 파싱하는 데 실패했습니다.');
           }
         } else {
-          console.warn('API 응답이 예상한 형태가 아닙니다:', reportData);
-          setError('리포트 정보를 불러오는데 실패했습니다.');
+          setError('리포트 내용이 비어있거나 잘못된 형식입니다.');
         }
-      } catch (err) {
-        console.error('리포트 상세 정보 조회 실패:', err);
-        setError('리포트 정보를 불러오는데 실패했습니다.');
+      } catch (e) {
+        console.error('상세 리포트 요청 실패:', e);
+        setError('리포트 정보를 불러오는 데 실패했습니다.');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchReportDetail();
+    fetchDetail();
   }, [selectedReport]);
 
   const getTransformedData = (): ReportData => {
     if (
-      apiData &&
-      Array.isArray(apiData.key_points) &&
-      Array.isArray(apiData.star_method)
+      parsedData &&
+      Array.isArray(parsedData.key_points) &&
+      Array.isArray(parsedData.star_method)
     ) {
       return {
-        logic: apiData.key_points[0] || '',
-        problems: apiData.key_points[1] || '',
-        improvements: apiData.key_points[2] || '',
-        starMethod: apiData.star_method.join('\n'),
-        expectedQuestions: Array.isArray(apiData.additional_questions)
-          ? apiData.additional_questions
+        logic: parsedData.key_points[0] || '',
+        problems: parsedData.key_points[1] || '',
+        improvements: parsedData.key_points[2] || '',
+        starMethod: parsedData.star_method.join('\n'),
+        expectedQuestions: Array.isArray(parsedData.additional_questions)
+          ? parsedData.additional_questions
           : [],
       };
     }
