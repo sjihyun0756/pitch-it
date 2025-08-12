@@ -25,7 +25,9 @@ const RoomWaiting = () => {
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const [speakingVolumes, setSpeakingVolumes] = useState<Record<string, number>>({});
+  const [speakingVolumes, setSpeakingVolumes] = useState<
+    Record<string, number>
+  >({});
 
   const user = AuthUtils.getUserData();
   const myKey = user?.nickname || 'unknown';
@@ -33,7 +35,9 @@ const RoomWaiting = () => {
   const [remainingTime, setRemainingTime] = useState('00:00');
   const [meetingStartTime, setMeetingStartTime] = useState<Date | null>(null);
 
-  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
+  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(
+    null,
+  );
 
   // 1. 예약 상세 정보 및 주제 API 호출
   useEffect(() => {
@@ -71,7 +75,9 @@ const RoomWaiting = () => {
 
     const updateTimer = () => {
       const now = new Date();
-      const diff = Math.floor((meetingStartTime.getTime() - now.getTime()) / 1000); // 남은 초 계산
+      const diff = Math.floor(
+        (meetingStartTime.getTime() - now.getTime()) / 1000,
+      ); // 남은 초 계산
 
       if (diff <= 0) {
         setRemainingTime('00:00');
@@ -86,7 +92,9 @@ const RoomWaiting = () => {
 
       const minutes = Math.floor(diff / 60);
       const seconds = diff % 60;
-      setRemainingTime(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
+      setRemainingTime(
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
+      );
     };
 
     updateTimer();
@@ -160,7 +168,9 @@ const RoomWaiting = () => {
       setVideoOn(false);
     } else {
       try {
-        const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+        });
         const newVideoTrack = newStream.getVideoTracks()[0];
         const updatedStream = new MediaStream([
           ...localStream.getAudioTracks(),
@@ -179,7 +189,9 @@ const RoomWaiting = () => {
   };
 
   return (
-    <div className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}>
+    <div
+      className={`min-h-screen w-full bg-${theme.myBlack} text-${theme.myWhite} flex flex-col px-6`}
+    >
       {/* 타이머 & 종료 버튼 */}
       <div className="flex justify-between items-center mb-8">
         <RoomHeader timer={remainingTime} onExit={handleExit} />
@@ -187,7 +199,10 @@ const RoomWaiting = () => {
           className={`fixed right-5 top-5 bg-${theme.primary} p-3 rounded-full hover:scale-110 transition`}
           onClick={handleExit}
         >
-          <LogOut className={`text-${theme.myBlack} w-6 h-6`} strokeWidth={2.5} />
+          <LogOut
+            className={`text-${theme.myBlack} w-6 h-6`}
+            strokeWidth={2.5}
+          />
         </button>
       </div>
 
@@ -195,8 +210,9 @@ const RoomWaiting = () => {
       <div className="flex flex-col flex-1">
         <div className="flex-1 flex flex-col justify-center order-1">
           <p className="mb-5 text-xl font-light text-center">
-            <span className={`text-${theme.primary} font-medium`}>카메라</span> /{' '}
-            <span className={`text-${theme.primary} font-medium`}>음성</span> 상태를 점검하세요.
+            <span className={`text-${theme.primary} font-medium`}>카메라</span>{' '}
+            / <span className={`text-${theme.primary} font-medium`}>음성</span>{' '}
+            상태를 점검하세요.
           </p>
 
           <div
@@ -230,9 +246,15 @@ const RoomWaiting = () => {
               className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
             >
               {audioOn ? (
-                <Mic className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
+                <Mic
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
               ) : (
-                <MicOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
+                <MicOff
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
               )}
             </button>
             <button
@@ -240,9 +262,15 @@ const RoomWaiting = () => {
               className={`bg-${theme.primary} p-2 rounded-full hover:scale-110 transition`}
             >
               {videoOn ? (
-                <Video className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
+                <Video
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
               ) : (
-                <VideoOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
+                <VideoOff
+                  className={`text-${theme.myBlack} w-5 h-5`}
+                  strokeWidth={2.5}
+                />
               )}
             </button>
           </div>
