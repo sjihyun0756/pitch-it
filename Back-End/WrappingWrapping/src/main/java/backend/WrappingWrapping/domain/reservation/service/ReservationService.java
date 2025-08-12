@@ -55,6 +55,11 @@ public class ReservationService {
                 result.getTotalElements()
         );
     }
+    
+    @Transactional
+    public void updateReservation(Reservation reservation) {
+        reservationRepository.save(reservation);
+    }
 
     public void createReservation(ReservationRequest.CreateDTO request, User creator) {
         List<Reservation> reservations = reservationRepository.findAll().stream()

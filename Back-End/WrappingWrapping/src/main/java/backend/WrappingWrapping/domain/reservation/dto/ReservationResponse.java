@@ -80,5 +80,8 @@ public class ReservationResponse {
         private String title;
         private String jobCategory;
         private String modeType;
+        private String situation;
+        private String requirements;
+        private String question;
     }
 }

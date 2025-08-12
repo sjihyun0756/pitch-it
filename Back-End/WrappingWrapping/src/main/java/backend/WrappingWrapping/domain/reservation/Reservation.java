@@ -64,6 +64,18 @@ public class Reservation extends BaseRDBEntity {
     @Setter
     private List<Long> order = new ArrayList<>();
 
+    @Setter
+    @Column(columnDefinition = "TEXT")
+    private String requirements;
+
+    @Setter
+    @Column(columnDefinition = "TEXT")
+    private String situation;
+
+    @Setter
+    @Column(columnDefinition = "TEXT")
+    private String question;
+
 
     @Builder
     public Reservation(String title, LocalDateTime scheduledTime, User creator, JobCategory job, ModeType mode,

@@ -2,10 +2,11 @@ package backend.WrappingWrapping.global.subject.service;
 
 import backend.WrappingWrapping.domain.prompt.Prompt;
 import backend.WrappingWrapping.domain.prompt.PromptService;
+import backend.WrappingWrapping.domain.reservation.JobCategory;
+import backend.WrappingWrapping.domain.reservation.ModeType;
 import backend.WrappingWrapping.global.openai.OpenAiClient;
 import backend.WrappingWrapping.global.openai.dto.OpenAiResponse;
 import backend.WrappingWrapping.global.subject.dto.SubjectConverter;
-import backend.WrappingWrapping.global.subject.dto.SubjectRequest;
 import backend.WrappingWrapping.global.subject.dto.SubjectResponse;
 import backend.WrappingWrapping.response.exception.GeneralException;
 import backend.WrappingWrapping.response.status.ErrorStatus;
@@ -21,9 +22,9 @@ public class SubjectService {
     public final PromptService promptService;
     private final ObjectMapper objectMapper;
 
-    public SubjectResponse.GenerateResult getSubject(SubjectRequest.Request request) {
-        Prompt promptTemplate = promptService.findByMode(request.getMode());
-        String prompt = String.format(promptTemplate.getPromptText(), request.getJob());
+    public SubjectResponse.GenerateResult getSubject(JobCategory job, ModeType mode) {
+        Prompt promptTemplate = promptService.findByMode(mode);
+        String prompt = String.format(promptTemplate.getPromptText(), job);
 
         String raw = openAiClient.sendChatRequest(prompt);
 
@@ -62,6 +63,7 @@ public class SubjectService {
         return new ParsedSubject(situation, constraints, subject);
     }
 
-    private record ParsedSubject(String situation, String constraints, String subject) {}
+    private record ParsedSubject(String situation, String constraints, String subject) {
+    }
 
 }

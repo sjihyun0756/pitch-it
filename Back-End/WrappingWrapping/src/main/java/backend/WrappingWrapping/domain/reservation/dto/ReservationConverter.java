@@ -63,6 +63,9 @@ public class ReservationConverter {
                 .modeType(r.getMode().toString())
                 .participantIds(r.getParticipantIds())
                 .title(r.getTitle())
+                .question(r.getQuestion())
+                .requirements(r.getRequirements())
+                .situation(r.getSituation())
                 .build();
     }
 

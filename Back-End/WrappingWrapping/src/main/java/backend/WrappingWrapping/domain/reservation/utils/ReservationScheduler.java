@@ -5,6 +5,8 @@ import backend.WrappingWrapping.domain.member.service.UserService;
 import backend.WrappingWrapping.domain.reservation.Reservation;
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.mail.MailService;
+import backend.WrappingWrapping.global.subject.dto.SubjectResponse.GenerateResult;
+import backend.WrappingWrapping.global.subject.service.SubjectService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +20,7 @@ public class ReservationScheduler {
     private final ReservationService reservationService;
     private final UserService userService;
     private final MailService mailService;
+    private final SubjectService subjectService;
 
     private final String URL = "https://pitch-it.co.kr/waiting/";
 
@@ -39,6 +42,13 @@ public class ReservationScheduler {
                 );
                 log.info("Sent email to: {}", participant.getEmail());
             }
+            GenerateResult subject = subjectService.getSubject(reservation.getJob(), reservation.getMode());
+            reservation.setRequirements(subject.getRequirements());
+            reservation.setSituation(subject.getSituation());
+            reservation.setQuestion(subject.getQuestion());
+
+            // DB 업데이트
+            reservationService.updateReservation(reservation);
         }
     }
 }
