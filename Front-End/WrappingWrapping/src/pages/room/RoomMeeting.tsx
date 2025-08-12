@@ -23,8 +23,8 @@ interface DecodedToken {
 
 interface SubjectResult {
   situation: string;
-  constraints: string;
-  subject: string;
+  requirements: string;
+  question: string;
 }
 
 const RoomMeeting: React.FC = () => {
@@ -90,8 +90,8 @@ const RoomMeeting: React.FC = () => {
           setParticipants(roomInfo.participants || []);
 
           const postData = {
-            jobCategory: roomInfo.jobCategory,
-            modeType: roomInfo.modeType,
+            job: roomInfo.jobCategory,
+            mode: roomInfo.modeType,
           };
 
           const response = await apiController.post('/subject', postData);
@@ -173,17 +173,27 @@ const RoomMeeting: React.FC = () => {
         <section
           className={`min-h-screen flex flex-col items-center justify-center px-8 mt-4 rounded-md text-center border-2 border-${theme.primary} ${theme.myWhite} ${theme.myBlack}`}
         >
-          <h2 className={`text-4xl font-extrabold mb-6 ${theme.primary}`}>
-            {subjectResult.subject}
-          </h2>
-          <p className={`mb-4 text-lg ${theme.myWhite}`}>
-            <strong className={`text-${theme.primary}`}>상황: </strong>
-            {subjectResult.situation}
-          </p>
-          <p className={`text-lg ${theme.myWhite}`}>
-            <strong className={`text-${theme.primary}`}>제약조건: </strong>
-            {subjectResult.constraints}
-          </p>
+          <div className="text-xl">
+            <strong className={`text-${theme.primary}`}>문제 </strong>
+            <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.question}</p>
+          </div>  
+          <div className="text-xl">
+            <strong className={`text-${theme.primary}`}>상황 </strong>
+            <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.situation}</p>
+          </div>
+          <div className="text-xl">
+            <strong className={`text-${theme.primary} block mb-2`}>제약조건</strong>
+            <ul className="list-decimal list-inside space-y-2 text-left">
+              {subjectResult.requirements
+                .split('\n')
+                .filter(line => line.trim() !== '')
+                .map((line, idx) => (
+                  <li key={idx} className="leading-relaxed">
+                    {line.replace(/^조건\d+:\s*/, '')}
+                  </li>
+                ))}
+            </ul>
+          </div>        
         </section>
       )}
 
