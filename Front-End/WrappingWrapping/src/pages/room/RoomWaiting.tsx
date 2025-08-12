@@ -6,7 +6,13 @@ import FilledButton from '../../components/common/FilledButton';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
 import { RoomHeader } from '../../components/layout/videos/RoomHeader';
-import apiController from '../../api/apiController';  
+import apiController from '../../api/apiController';
+
+interface SubjectResult {
+  situation: string;
+  requirements: string;
+  question: string;
+}
 
 const RoomWaiting = () => {
   const navigate = useNavigate();
@@ -28,25 +34,39 @@ const RoomWaiting = () => {
   const [remainingTime, setRemainingTime] = useState('00:00');
   const [meetingStartTime, setMeetingStartTime] = useState<Date | null>(null);
 
-    // 1. API 호출하여 scheduledTime 불러오기
+  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
+
+  // 1. 예약 상세 정보 및 주제 API 호출
   useEffect(() => {
-    const fetchReservationDetail = async () => {
+    const fetchReservationAndSubject = async () => {
+      if (!roomId) return;
+
       try {
         const res = await apiController.get(`/reservations/detail/${roomId}`);
-        const scheduledTime = res.data?.result?.scheduledTime;
-        if (scheduledTime) {
-          setMeetingStartTime(new Date(scheduledTime));
+        const roomInfo = res.data?.result;
+
+        if (roomInfo?.scheduledTime) {
+          setMeetingStartTime(new Date(roomInfo.scheduledTime));
         }
-      } catch (error) {
-        // console.error('예약 상세 조회 실패:', error);
+
+        // PT 주제 API 호출
+        const response = await apiController.post('/subject', {
+          job: roomInfo.jobCategory,
+          mode: roomInfo.modeType,
+        });
+
+        if (response.data.isSuccess) {
+          setSubjectResult(response.data.result);
+        }
+      } catch (e) {
+        // console.error(e);
       }
     };
 
-    if (roomId) {
-      fetchReservationDetail();
-    }
+    fetchReservationAndSubject();
   }, [roomId]);
 
+  // 2. 남은 시간 카운트다운 (회의 시작시간 기준)
   useEffect(() => {
     if (!meetingStartTime) return;
 
@@ -56,7 +76,12 @@ const RoomWaiting = () => {
 
       if (diff <= 0) {
         setRemainingTime('00:00');
-        navigate(`/meeting/${roomId}`); // 자동 이동
+        navigate(`/meeting/${roomId}`, {
+          state: {
+            subjectResult,
+            meetingStartedAt: meetingStartTime.toISOString(),
+          },
+        });
         return;
       }
 
@@ -68,9 +93,9 @@ const RoomWaiting = () => {
     updateTimer();
     const intervalId = setInterval(updateTimer, 1000);
     return () => clearInterval(intervalId);
-  }, [meetingStartTime, navigate, roomId]);
+  }, [meetingStartTime, navigate, roomId, subjectResult]);
 
-  // 아래는 기존 setupVoiceDetection 등 기존 기능 유지
+  // 3. 미디어 스트림 초기화 및 음성 탐지 세팅
   useEffect(() => {
     const setup = async () => {
       try {
@@ -119,14 +144,6 @@ const RoomWaiting = () => {
     }
     useMediaStore.getState().cleanUpStream();
     navigate('/mypage');
-  };
-
-  const handleStart = () => {
-    if (!localStream) {
-      alert('카메라 또는 마이크가 비활성화되어 있습니다.');
-      return;
-    }
-    navigate(`/meeting/${roomId}`);
   };
 
   const toggleAudio = () => {
@@ -229,11 +246,6 @@ const RoomWaiting = () => {
                 <VideoOff className={`text-${theme.myBlack} w-5 h-5`} strokeWidth={2.5} />
               )}
             </button>
-            <FilledButton
-              label="회의 참여"
-              onClick={handleStart}
-              size="pl-2 pr-2 pt-2 pb-2"
-            />
           </div>
         </div>
       </div>
