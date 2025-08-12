@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FilledButton from '../../components/common/FilledButton';
+import { findLabelByValue } from '../../utils/roomUtils';
 
 interface ReservationCardProps {
   id: number;
@@ -77,7 +78,7 @@ export default function ReservationCard({
         <div className="text-left">
           <p className="text-sm">{date}</p>
           <p className="text-sm break-words">{title}</p>
-          <p className="font-medium">직무 : {job}</p>
+          <p className="font-medium">직무 : {findLabelByValue(job)}</p>
         </div>
       </div>
 
