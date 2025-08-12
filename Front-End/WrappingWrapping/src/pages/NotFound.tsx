@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, useState, useEffect } from 'react';
 import { theme } from '../styles/theme';
 import { notFoundTexts } from '../types/texts/404Texts';
 import LinedButton from '../components/common/LinedButton';
@@ -6,17 +6,23 @@ import { useNavigate } from 'react-router-dom';
 
 const NotFound: FC = () => {
   const navigate = useNavigate();
+  const [svgContent, setSvgContent] = useState('');
+
+  useEffect(() => {
+    fetch(`/src/assets/icons/404Icon.svg?t=${Date.now()}`)
+      .then((response) => response.text())
+      .then((svg) => setSvgContent(svg));
+  }, []);
 
   return (
     <div className="flex flex-col h-screen">
       <div className="flex flex-col items-center justify-center h-full">
-        <div className="flex flex-col items-center sm:items-start sm:flex-row py-12 gap-2 sm:gap-12 w-full justify-center bg-black/20">
-          <img
-            src={`/src/assets/icons/404Icon.svg?v=${Date.now()}`}
-            className="max-w-[200px]"
-            alt="404 Not Found Icon"
-          ></img>
-          <div className="flex flex-col items-center sm:items-start justify-center">
+        <div className="flex flex-col items-center md:items-start md:flex-row py-12 gap-2 md:gap-12 w-full justify-center bg-black/20">
+          <div
+            className="max-w-[200px] flex items-center justify-center md:mt-3"
+            dangerouslySetInnerHTML={{ __html: svgContent }}
+          />
+          <div className="flex flex-col items-center md:items-start justify-center">
             <h1 className={`text-6xl font-extrabold text-${theme.primary}`}>
               {notFoundTexts.code}
             </h1>
@@ -31,7 +37,7 @@ const NotFound: FC = () => {
             <LinedButton
               label="메인 페이지로 돌아가기"
               onClick={() => navigate('/')}
-              size="py-1 px-5 mt-6 sm:mt-4"
+              size="py-1 px-5 mt-6 md:mt-4"
             />
           </div>
         </div>
