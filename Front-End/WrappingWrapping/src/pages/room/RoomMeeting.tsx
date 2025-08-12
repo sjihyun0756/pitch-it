@@ -211,7 +211,7 @@ const RoomMeeting: React.FC = () => {
         </button>
       </div>
 
-      {countdown > 0 ? null : (
+      {countdown < 0 && (
         <div className="flex flex-col lg:flex-row flex-1 min-w-[360px] gap-4">
           <VideoGrid remoteStreams={remoteStreams} myKey={myKey} participants={participants} />
           <LocalVideo
@@ -221,6 +221,12 @@ const RoomMeeting: React.FC = () => {
             isMicOn={isMicOn}
             isVideoOn={isVideoOn}
           />
+        </div>
+      )}
+
+      {countdown === 0 && (
+        <div className="text-center mt-10 text-2xl font-semibold">
+          PT 공개 시간이 종료되었습니다.
         </div>
       )}
 
