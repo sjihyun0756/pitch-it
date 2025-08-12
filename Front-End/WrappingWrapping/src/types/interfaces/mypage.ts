@@ -19,24 +19,20 @@ export interface ReservationInfo {
 
 // 리포트 상세 정보 인터페이스
 export interface ReportDetailData {
-  user_id: number;
-  interview_type: string;
-  job_category: string;
-  question: string;
+  summary: string;
   key_points: string[];
   star_method: string[];
   additional_questions: string[];
-}
-
-// 리포트 목록 아이템 인터페이스
-export interface ReportListItem {
-  id: number;
-  date: string;
-  job: string;
-  topic: string;
-  content: string;
-  job_category: string;
-  question: string;
-  created_at: string;
-  reportDetail?: ReportDetailData;
+  pros_and_cons: {
+    장점: string;
+    단점: string;
+  };
+  scores: {
+    total: number;
+    논리력: number;
+    완성도: number;
+    표현력: number;
+    창의성: number;
+    적합성: number;
+  };
 }
