@@ -16,7 +16,10 @@ public abstract class ReportResponse {
     @NoArgsConstructor
     public static class DetailListDTO {
         private Long id;
-        private String content;
+        private LocalDateTime meetingAt;
+        private String job;
+        private String mode;
+        private String title;
         private LocalDateTime createdAt;
     }
 
@@ -26,6 +29,13 @@ public abstract class ReportResponse {
     @NoArgsConstructor
     public static class DetailInfoDTO {
         private Long id;
+        private LocalDateTime meetingAt;
+        private String job;
+        private String mode;
+        private String title;
+        private String situation;
+        private String requirements;
+        private String question;
         private String content;
         private LocalDateTime createdAt;
     }
