@@ -51,19 +51,18 @@ const RoomReservation: React.FC = () => {
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const combinedDate = new Date(selectedDate);
 
-    // 지금 시점에서 한시간 이후 예약만 가능
-    // 날짜는 캘린더에서 선택 불가능하게 만들어서 시간만 비교하면 됨
-    const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
-
-    if (combinedDate < oneHourLater) {
-      alert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
-      return;
-    }
-
     combinedDate.setHours(hours);
     combinedDate.setMinutes(minutes);
     combinedDate.setSeconds(0);
     combinedDate.setMilliseconds(0);
+
+    // 지금 시점에서 한시간 이후 예약만 가능
+    // 날짜는 캘린더에서 선택 불가능하게 만들어서 시간만 비교하면 됨
+    const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
+    if (combinedDate < oneHourLater) {
+      alert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
+      return;
+    }
 
     const year = combinedDate.getFullYear();
     const month = pad(combinedDate.getMonth() + 1);
