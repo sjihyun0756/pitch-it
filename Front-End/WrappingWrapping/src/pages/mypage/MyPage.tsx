@@ -48,6 +48,18 @@ export default function MyPage() {
     fetchUserInfo();
   }, [setNickname]);
 
+  // ReportList 렌더링 확인용
+  useEffect(() => {
+    console.log('🔍 MyPage에서 ReportList 렌더링됨, nickname:', nickname);
+    console.log('🔍 nickname 타입:', typeof nickname);
+    console.log('🔍 nickname 값:', nickname);
+  }, [nickname]);
+
+  // ReportList 렌더링 시점 확인
+  useEffect(() => {
+    console.log('🔍 MyPage 렌더링 상태:', { isLoading, error, nickname });
+  }, [isLoading, error, nickname]);
+
   const handleSetNickname = async (newNickname: string) => {
     try {
       const response = await apiController({
