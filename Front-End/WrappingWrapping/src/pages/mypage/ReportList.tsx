@@ -1,11 +1,11 @@
+// src/pages/mypage/ReportList.tsx
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ReportCard from './ReportCard';
 import Pagination from '../../components/layout/Pagination';
 import ReportModal from '../report/ReportModal';
 import { validatePageNumber } from '../../utils/paginationUtils';
-import { getReports } from '../../api/report';
-import { Report } from '../../api/report';
+import { getReports, type Report } from '../../api/report';
 
 const PER_PAGE = 5;
 
@@ -15,31 +15,54 @@ interface ReportListProps {
 
 export default function ReportList({ nickname }: ReportListProps) {
   const [reports, setReports] = useState<Report[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
-  const [searchParams] = useSearchParams();
 
-  const totalPages = Math.ceil(reports.length / PER_PAGE);
-  const pageParam = parseInt(searchParams.get('page') || '1');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pageParam = Number(searchParams.get('page') ?? '1') || 1;
   const currentPage = validatePageNumber(pageParam, totalPages || 1);
 
-  const currentReports = reports.slice(
-    (currentPage - 1) * PER_PAGE,
-    currentPage * PER_PAGE,
-  );
-
   useEffect(() => {
-    const fetchReports = async () => {
+    let ignore = false;
+
+    (async () => {
       try {
-        const data = await getReports(currentPage, PER_PAGE);
-        setReports(data.items || []);
-      } catch (err) {
-        console.error('리포트 불러오기 실패:', err);
-        setReports([]);
+        const cur = await getReports(currentPage, PER_PAGE);
+        const nxt = await getReports(currentPage + 1, 1);
+
+        if (ignore) return;
+
+        const curCount = cur.items?.length ?? 0;
+        const hasNext = (nxt.items?.length ?? 0) > 0;
+
+        setReports(cur.items || []);
+
+        const base = (currentPage - 1) * PER_PAGE + curCount;
+        const displayTotal = hasNext ? base + 1 : base;
+
+        setTotalItems(displayTotal);
+        setTotalPages(Math.max(1, Math.ceil(displayTotal / PER_PAGE)));
+
+        if (curCount === 0 && currentPage > 1) {
+          setSearchParams({ page: '1' });
+        }
+      } catch (e) {
+        console.error('리포트 불러오기 실패:', e);
+        if (!ignore) {
+          setReports([]);
+          setTotalItems(0);
+          setTotalPages(1);
+          if (currentPage !== 1) setSearchParams({ page: '1' });
+        }
       }
+    })();
+
+    return () => {
+      ignore = true;
     };
-    fetchReports();
-  }, [currentPage]);
+  }, [currentPage, setSearchParams]);
 
   const handleCardClick = (report: Report) => {
     setSelectedReport(report);
@@ -57,21 +80,22 @@ export default function ReportList({ nickname }: ReportListProps) {
 
       <div className="flex flex-col h-full">
         <div className="h-[380px] flex flex-col space-y-4 overflow-y-auto">
-          {currentReports.length === 0 ? (
+          {reports.length === 0 ? (
             <div className="h-full flex items-center justify-center text-gray-500">
               리포트가 없습니다.
             </div>
           ) : (
-            currentReports.map((report) => (
+            reports.map((report) => (
               <ReportCard
                 key={report.id}
-                {...report}
+                date={report.date}
+                job={report.job}
+                topic={report.topic}
+                pt={report.question ?? ''}
                 onClick={() => handleCardClick(report)}
                 onDeleteClick={() => {
-                  const updatedReports = reports.filter(
-                    (r) => r.id !== report.id,
-                  );
-                  setReports(updatedReports);
+                  setReports((prev) => prev.filter((r) => r.id !== report.id));
+                  setTotalItems((n) => Math.max(0, n - 1));
                 }}
               />
             ))
@@ -81,7 +105,7 @@ export default function ReportList({ nickname }: ReportListProps) {
         <div className="h-5 flex items-center justify-center">
           {totalPages > 1 && (
             <Pagination
-              totalItems={reports.length}
+              totalItems={totalItems}
               itemsPerPage={PER_PAGE}
               currentPage={currentPage}
             />

@@ -3,6 +3,7 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import ReportDetail from './ReportDetail';
 import { Report } from '../../api/report';
+import { findLabelByValue } from '../../utils/roomUtils';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -48,7 +49,7 @@ export default function ReportModal({
             </h2>
             {selectedReport && (
               <p className="text-sm text-gray-300">
-                {`${selectedReport.date} | 직무: ${selectedReport.job} | PT 주제: ${selectedReport.topic}`}
+                {`${selectedReport.date} | 직무: ${findLabelByValue(selectedReport.job)} | 회의 제목 : ${selectedReport.topic}`}
               </p>
             )}
           </div>
