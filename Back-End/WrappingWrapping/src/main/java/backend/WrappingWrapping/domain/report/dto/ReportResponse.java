@@ -47,5 +47,6 @@ public abstract class ReportResponse {
     public static class DetailListResponse {
         private List<DetailListDTO> reports;
         private int totalPages;
+        private long totalElements;
     }
 }

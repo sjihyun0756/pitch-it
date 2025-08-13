@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 @Component
 public class ReportConverter {
-    public ReportResponse.DetailListResponse toListResponse(List<Report> reports, int totalPages) {
+    public ReportResponse.DetailListResponse toListResponse(List<Report> reports, int totalPages, long totalElements) {
         List<ReportResponse.DetailListDTO> reportDTOs = reports.stream()
                 .map(report -> ReportResponse.DetailListDTO.builder()
                         .id(report.getId())
@@ -24,6 +24,7 @@ public class ReportConverter {
         return ReportResponse.DetailListResponse.builder()
                 .reports(reportDTOs)
                 .totalPages(totalPages)
+                .totalElements(totalElements)
                 .build();
     }
 

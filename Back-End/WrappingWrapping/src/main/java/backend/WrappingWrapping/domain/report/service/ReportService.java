@@ -25,7 +25,7 @@ public class ReportService {
     @Transactional(readOnly = true)
     public ReportResponse.DetailListResponse getReportList(Long userId, Pageable pageable) {
         Page<Report> reportPage = repository.findByUserId(userId, pageable);
-        return reportConverter.toListResponse(reportPage.getContent(), reportPage.getTotalPages());
+        return reportConverter.toListResponse(reportPage.getContent(), reportPage.getTotalPages(), reportPage.getTotalElements());
     }
 
     @Transactional(readOnly = true)
