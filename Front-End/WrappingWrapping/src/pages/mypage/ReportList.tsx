@@ -17,43 +17,41 @@ interface ReportListProps {
 
 export default function ReportList({ nickname }: ReportListProps) {
   const [reports, setReports] = useState<Report[]>([]);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0); // = backend totalElements
+  const [totalPages, setTotalPages] = useState(1); // = backend totalPages
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
 
-  // 삭제 확인 모달(메시지 제거, 제목만 사용)
+  // 삭제 확인 모달
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [confirmTitle, setConfirmTitle] = useState('확인'); // 제목만 유지
+  const [confirmTitle, setConfirmTitle] = useState('확인');
   const [targetId, setTargetId] = useState<number | null>(null);
   const [confirmText, setConfirmText] = useState('삭제');
 
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // URL의 page 값을 먼저 사용
   const pageParam = Number(searchParams.get('page') ?? '1') || 1;
   const currentPage = validatePageNumber(pageParam, totalPages || 1);
 
   useEffect(() => {
     let ignore = false;
-
     (async () => {
       try {
-        const cur = await getReports(currentPage, PER_PAGE);
-        const nxt = await getReports(currentPage + 1, 1);
+        const {
+          items,
+          totalPages: tp,
+          totalItems: ti,
+        } = await getReports(currentPage, PER_PAGE);
         if (ignore) return;
 
-        const curCount = cur.items?.length ?? 0;
-        const hasNext = (nxt.items?.length ?? 0) > 0;
+        setReports(items || []);
+        setTotalItems(ti ?? 0);
+        setTotalPages(tp ?? 1);
 
-        setReports(cur.items || []);
-
-        const base = (currentPage - 1) * PER_PAGE + curCount;
-        const displayTotal = hasNext ? base + 1 : base;
-
-        setTotalItems(displayTotal);
-        setTotalPages(Math.max(1, Math.ceil(displayTotal / PER_PAGE)));
-
-        if (curCount === 0 && currentPage > 1) {
-          setSearchParams({ page: '1' });
+        // 현재 페이지가 범위를 벗어나면 마지막 페이지로 보정
+        if ((tp ?? 1) > 0 && currentPage > (tp ?? 1)) {
+          setSearchParams({ page: String(tp ?? 1) });
         }
       } catch (e) {
         console.error('리포트 불러오기 실패:', e);
@@ -65,7 +63,6 @@ export default function ReportList({ nickname }: ReportListProps) {
         }
       }
     })();
-
     return () => {
       ignore = true;
     };
@@ -81,7 +78,6 @@ export default function ReportList({ nickname }: ReportListProps) {
     setSelectedReport(null);
   };
 
-  // 먼저 확인 모달만 띄우기(메시지 없이)
   const askDeleteReport = (id: number) => {
     setTargetId(id);
     setConfirmTitle('리포트를 삭제할까요?');
@@ -89,7 +85,6 @@ export default function ReportList({ nickname }: ReportListProps) {
     setIsConfirmOpen(true);
   };
 
-  // 모달 확인 → 실제 삭제 API
   const confirmDeleteReport = async () => {
     if (targetId == null) return;
     try {
@@ -99,11 +94,21 @@ export default function ReportList({ nickname }: ReportListProps) {
         url: `reports/${targetId}`,
       });
 
-      setReports((prev) => prev.filter((r) => r.id !== targetId));
-      setTotalItems((n) => Math.max(0, n - 1));
+      const {
+        items,
+        totalPages: tp,
+        totalItems: ti,
+      } = await getReports(currentPage, PER_PAGE);
 
-      if (reports.length === 1 && currentPage > 1) {
-        setSearchParams({ page: '1' });
+      if (items.length === 0 && currentPage > 1) {
+        setSearchParams({ page: String(Math.max(1, currentPage - 1)) });
+      } else {
+        setReports(items || []);
+        setTotalItems(ti ?? 0);
+        setTotalPages(tp ?? 1);
+        setSearchParams({
+          page: String(validatePageNumber(currentPage, tp ?? 1)),
+        });
       }
     } catch (e) {
       console.error('리포트 삭제 실패:', e);

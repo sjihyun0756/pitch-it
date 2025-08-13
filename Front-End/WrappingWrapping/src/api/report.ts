@@ -3,67 +3,73 @@ import apiController from '../api/apiController';
 
 export interface Report {
   id: number;
-  date: string; // YY-MM-DD 로 변환된 문자열 (예: 25-08-12)
-  job: string;
-  topic: string; // title
-  mode: string;
-  question?: string; // PT 주제
+  date: string; // "YY-MM-DD"
+  job: string; // enum name()
+  topic: string; // = title
+  mode: string; // enum name()
+  question?: string;
 }
 
 export interface PagedReports {
   items: Report[];
-  totalPages: number;
-  totalItems: number;
+  totalPages: number; // backend totalPages
+  totalItems: number; // backend totalElements
 }
 
-// ISO → "YY-MM-DD" (예: 2025-08-12T14:30:00 → 25-08-12)
+/** ISO → "YY-MM-DD" */
 function formatDate(isoString: string): string {
   if (!isoString) return '';
   const d = new Date(isoString);
-  if (isNaN(d.getTime())) return ''; // 파싱 실패 대비
+  if (isNaN(d.getTime())) return '';
   const yy = String(d.getFullYear()).slice(-2);
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   return `${yy}-${mm}-${dd}`;
 }
 
+/** 리포트 목록 조회 (Spring 0-based page) */
 export async function getReports(
   page: number,
   size: number,
 ): Promise<PagedReports> {
-  try {
-    const res = await apiController({
-      method: 'GET' as const,
-      url: '/reports', // ✅ baseURL에 /api/v1 포함 가정
-      params: { page: Math.max(0, page - 1), size },
-    });
+  const res = await apiController({
+    method: 'GET' as const,
+    url: '/reports', // baseURL에 /api/v1 포함 가정
+    params: { page: Math.max(0, page - 1), size },
+  });
 
-    const result = res?.data?.result;
-    const rawItems = Array.isArray(result?.reports) ? result.reports : [];
+  // 컨트롤러에서 result로 감싸는 경우/안 감싸는 경우 모두 대응
+  const payload = res?.data?.result ?? res?.data ?? {};
 
-    const items: Report[] = rawItems.map((it: any) => ({
-      id: Number(it?.id),
-      date: formatDate(it?.meetingAt || it?.createdAt || ''), // ✅ 포맷 적용
-      job: String(it?.job ?? ''),
-      topic: String(it?.title ?? ''),
-      mode: String(it?.mode ?? ''),
-      question: it?.question != null ? String(it.question) : undefined, // ✅ PT 주제
-    }));
+  // { reports: [...] } 또는 { content: [...] }
+  const rawItems: any[] = Array.isArray(payload.reports)
+    ? payload.reports
+    : Array.isArray(payload.content)
+      ? payload.content
+      : [];
 
-    return {
-      items,
-      totalPages: Number(result?.totalPages ?? 1) || 1,
-      totalItems: items.length,
-    };
-  } catch (error) {
-    console.error('getReports API 에러:', error);
-    throw error;
-  }
+  const items: Report[] = rawItems.map((it) => ({
+    id: Number(it?.id),
+    date: formatDate(it?.meetingAt ?? it?.createdAt ?? ''),
+    job: String(it?.job ?? ''),
+    topic: String(it?.title ?? ''),
+    mode: String(it?.mode ?? ''),
+    question: it?.question != null ? String(it.question) : undefined,
+  }));
+
+  // ✅ 백엔드 값을 그대로 사용
+  const totalPages = Number(payload.totalPages ?? 1) || 1;
+  const totalItems =
+    Number(payload.totalElements) || // ← 정확한 총 개수
+    0; // (없다면 0; 백엔드에서 넣어주면 자동으로 반영됨)
+
+  return { items, totalPages, totalItems };
 }
 
+/** 리포트 삭제 */
 export async function deleteReport(reportId: number): Promise<void> {
   await apiController({
     method: 'DELETE' as const,
-    url: `/reports/${reportId}`, // ✅ 동일 기준
+    url: `/reports/${reportId}`,
   });
 }

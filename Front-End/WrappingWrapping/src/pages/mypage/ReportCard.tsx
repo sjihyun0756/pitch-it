@@ -6,7 +6,6 @@ interface ReportCardProps {
   date: string;
   job: string;
   topic: string;
-  pt?: string;
   onClick: () => void;
   onDeleteClick: () => void;
 }
@@ -15,10 +14,11 @@ export default function ReportCard({
   date,
   job,
   topic,
-  pt,
   onClick,
   onDeleteClick,
 }: ReportCardProps) {
+  const mainLine = `${date} | 직무: ${findLabelByValue(job)} | 회의 제목: ${topic}`;
+
   return (
     <div
       className={`border border-watermelon rounded-2xl p-4 flex items-center cursor-pointer hover:bg-${theme.primaryLight} hover:bg-opacity-20 transition-colors duration-200`}
@@ -26,16 +26,23 @@ export default function ReportCard({
     >
       {/* 내용을 세로로 묶는 래퍼 */}
       <div className="flex-1 flex flex-col justify-center">
-        <div className="text-center">
-          {date} | 직무: {findLabelByValue(job)} | 회의 제목: {topic}
+        {/* 메인 한 줄: 반응형 max-width + 줄임표 */}
+        <div
+          className="
+            text-center
+            truncate
+            overflow-hidden
+            whitespace-nowrap
+            mx-auto
+            max-w-[180px]
+            sm:max-w-[260px]
+            md:max-w-[360px]
+            lg:max-w-[520px]
+          "
+          title={mainLine}
+        >
+          {mainLine}
         </div>
-
-        {/* PT 주제는 값 있을 때만 표시 */}
-        {pt && (
-          <div className="mt-1 text-sm text-my-white text-center">
-            PT 주제: {pt}
-          </div>
-        )}
       </div>
 
       <button
