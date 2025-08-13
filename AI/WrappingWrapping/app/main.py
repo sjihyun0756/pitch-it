@@ -10,9 +10,6 @@ from api.routes import router, _services
 # 로거 설정
 logger = logging.getLogger(__name__)
 
-# 로거 설정
-logger = logging.getLogger(__name__)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
