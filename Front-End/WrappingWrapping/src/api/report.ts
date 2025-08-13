@@ -34,7 +34,7 @@ export async function getReports(
 ): Promise<PagedReports> {
   const res = await apiController({
     method: 'GET' as const,
-    url: '/reports', // baseURL에 /api/v1 포함 가정
+    url: '/reports',
     params: { page: Math.max(0, page - 1), size },
   });
 
@@ -57,7 +57,7 @@ export async function getReports(
     question: it?.question != null ? String(it.question) : undefined,
   }));
 
-  // ✅ 백엔드 값을 그대로 사용
+  // 백엔드 값을 그대로 사용
   const totalPages = Number(payload.totalPages ?? 1) || 1;
   const totalItems =
     Number(payload.totalElements) || // ← 정확한 총 개수
@@ -66,7 +66,7 @@ export async function getReports(
   return { items, totalPages, totalItems };
 }
 
-/** 리포트 삭제 */
+/* 리포트 삭제 */
 export async function deleteReport(reportId: number): Promise<void> {
   await apiController({
     method: 'DELETE' as const,

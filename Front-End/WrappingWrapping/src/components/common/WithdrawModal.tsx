@@ -10,6 +10,8 @@ interface WithdrawModalProps {
   message?: string;
   confirmText?: string;
   cancelText?: string;
+  /** 확인 버튼만 보이게 하고 싶을 때 true */
+  hideCancel?: boolean;
 }
 
 export default function WithdrawModal({
@@ -20,6 +22,7 @@ export default function WithdrawModal({
   message,
   confirmText = '예',
   cancelText = '아니오',
+  hideCancel = false,
 }: WithdrawModalProps) {
   // ESC 닫기 + 스크롤 잠금
   useEffect(() => {
@@ -45,9 +48,9 @@ export default function WithdrawModal({
 
   if (!isOpen) return null;
 
-    // message가 비어 문자열로 올 수도 있으니 트리밍 체크
-  const hasMessage = typeof message === 'string' ? message.trim().length > 0 : !!message;
-
+  // message가 비어 문자열로 올 수도 있으니 트리밍 체크
+  const hasMessage =
+    typeof message === 'string' ? message.trim().length > 0 : !!message;
 
   return (
     <div
@@ -62,20 +65,26 @@ export default function WithdrawModal({
           <h3 className="text-my-white text-lg font-semibold mb-6">{title}</h3>
 
           {hasMessage && (
-            <p className="text-my-white text-sm mb-6">{message}</p>
+            // 줄바꿈(\n) 표시되도록
+            <p className="text-my-white text-sm mb-6 whitespace-pre-line">
+              {message}
+            </p>
           )}
 
-          <div className="flex gap-3">
+          <div className={`flex ${hideCancel ? '' : 'gap-3'}`}>
             <FilledButton
               label={confirmText}
               onClick={onConfirm}
               size="w-full py-2"
             />
-            <LinedButton
-              label={cancelText}
-              onClick={onClose}
-              size="w-full py-2"
-            />
+            {/* alert 스타일일 때 취소 숨김 */}
+            {!hideCancel && (
+              <LinedButton
+                label={cancelText}
+                onClick={onClose}
+                size="w-full py-2"
+              />
+            )}
           </div>
         </div>
       </div>
