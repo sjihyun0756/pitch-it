@@ -1,4 +1,4 @@
-// src/pages/report/ReportModal.tsx
+import { useEffect } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
 import ReportDetail from './ReportDetail';
@@ -18,6 +18,13 @@ export default function ReportModal({
   nickname,
   selectedReport,
 }: ReportModalProps) {
+  // ESC로 닫기
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (isOpen) window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
