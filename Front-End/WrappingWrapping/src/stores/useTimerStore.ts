@@ -42,10 +42,6 @@ export const useTimerStore = create<TimerState & TimerActions>()(
       setCountdown: (countdown) => {
         const newCountdown = typeof countdown === 'function' ? countdown(get().countdown) : countdown;
         console.log('setCountdown 호출:', get().countdown, '->', newCountdown);
-        set((state) => ({ 
-          countdown: newCountdown,
-          lastUpdateTime: Date.now() // setCountdown과 함께 lastUpdateTime 업데이트
-        }));
       },
       setCurrentSpeakerIndex: (index) => {
         console.log('setCurrentSpeakerIndex 호출:', get().currentSpeakerIndex, '->', index);
