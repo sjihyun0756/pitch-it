@@ -10,43 +10,49 @@ const FeatureSection: FC = () => {
     visible: {
       opacity: 1,
       transition: {
-        delayChildren: 0.5,
-        staggerChildren: 0.4,
+        delayChildren: 0.2,
+        staggerChildren: 0.12,
+        duration: 0.8,
+        ease: [0.25, 0.46, 0.45, 0.94]
       },
     },
   };
 
   const headerVariants: Variants = {
     hidden: {
-      y: -60,
+      y: -30,
       opacity: 0,
-      scale: 0.8,
+      scale: 0.95,
     },
     visible: {
       y: 0,
       opacity: 1,
       scale: 1,
       transition: {
-        duration: 0.8,
-        ease: 'easeOut',
+        duration: 1.2,
+        ease: [0.16, 1, 0.3, 1],
       },
     },
   };
 
   const cardVariants: Variants = {
     hidden: {
-      y: 80,
+      y: 50,
       opacity: 0,
-      rotateY: -15,
+      rotateY: -8,
+      scale: 0.95
     },
     visible: {
       y: 0,
       opacity: 1,
       rotateY: 0,
+      scale: 1,
       transition: {
-        duration: 1,
+        duration: 0.9,
         type: 'spring',
-        stiffness: 100,
+        stiffness: 70,
+        damping: 18,
+        ease: [0.16, 1, 0.3, 1]
       },
     },
   };
@@ -56,8 +62,8 @@ const FeatureSection: FC = () => {
     visible: {
       opacity: 1,
       transition: {
-        delayChildren: 0.8,
-        staggerChildren: 0.4,
+        delayChildren: 0.3,
+        staggerChildren: 0.15,
       },
     },
   };
@@ -68,7 +74,11 @@ const FeatureSection: FC = () => {
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.2 }}
+      viewport={{ 
+        once: false, 
+        amount: 0.1,
+        margin: "-5% 0px -15% 0px"
+      }}
     >
       <motion.div variants={headerVariants}>
         <LandingSectionHeader

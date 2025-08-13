@@ -16,17 +16,19 @@ const CallToActionSection: FC = () => {
     visible: {
       opacity: 1,
       transition: {
-        delayChildren: 0.4,
-        staggerChildren: 0.5,
+        delayChildren: 0.2,
+        staggerChildren: 0.3,
+        duration: 0.8,
+        ease: [0.25, 0.46, 0.45, 0.94]
       },
     },
   };
 
   const headerVariants: Variants = {
     hidden: {
-      y: -60,
+      y: -30,
       opacity: 0,
-      scale: 0.8,
+      scale: 0.95,
     },
     visible: {
       y: 0,
@@ -34,17 +36,19 @@ const CallToActionSection: FC = () => {
       scale: 1,
       transition: {
         type: 'spring' as const,
-        stiffness: 80,
-        damping: 14,
+        stiffness: 60,
+        damping: 15,
+        duration: 1.2,
+        ease: [0.16, 1, 0.3, 1]
       },
     },
   };
 
   const buttonVariants: Variants = {
     hidden: {
-      scale: 0.8,
+      scale: 0.9,
       opacity: 0,
-      y: 30,
+      y: 20,
     },
     visible: {
       scale: 1,
@@ -52,8 +56,10 @@ const CallToActionSection: FC = () => {
       y: 0,
       transition: {
         type: 'spring' as const,
-        stiffness: 100,
-        damping: 16,
+        stiffness: 70,
+        damping: 18,
+        duration: 0.9,
+        ease: [0.16, 1, 0.3, 1]
       },
     },
   };
@@ -64,7 +70,11 @@ const CallToActionSection: FC = () => {
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.3 }}
+      viewport={{ 
+        once: false, 
+        amount: 0.1,
+        margin: "-10% 0px -10% 0px"
+      }}
     >
       <motion.div
         className="bg-black bg-opacity-15 py-16 sm:py-24 lg:py-32 text-center"
