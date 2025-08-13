@@ -217,7 +217,7 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
   return (
     <div className="space-y-6 h-full overflow-y-auto pr-2">
       {/* 1) 스크립트 */}
-      <DetailBlock title="스크립트" content={script} />
+      <DetailBlock title="문제 배경" content={script} />
 
       {/* 2) 조건 */}
       <DetailBlock title="조건" content={condition} />
