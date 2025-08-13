@@ -59,7 +59,7 @@ export default function NicknameBox({
           <>
             <h1 className="text-xl font-bold">
               <span className="text-watermelon">{nickname}</span>
-              <span className="text-my-white">님 환영합니다!</span>
+              <span className="text-my-white">님의 페이지</span>
             </h1>
             <p className="text-my-white text-sm">{email}</p>
           </>
@@ -75,15 +75,15 @@ export default function NicknameBox({
           탈퇴하기
         </button>
 
-        {/* 닉네임 편집 버튼 */}
+        {/* 닉네임 편집/저장 버튼 */}
         <button
           onClick={isEditing ? handleSave : handleEdit}
           className="text-my-white"
         >
           {isEditing ? (
-            <CheckCircleIcon className="w-6 h-6 text-white" />
+            <CheckCircleIcon className="w-6 h-6 text-white hover:text-watermelon transition-colors" />
           ) : (
-            <PencilSquareIcon className="w-6 h-6 text-white" />
+            <PencilSquareIcon className="w-6 h-6 text-white hover:text-watermelon transition-colors" />
           )}
         </button>
       </div>
