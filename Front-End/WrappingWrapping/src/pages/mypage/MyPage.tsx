@@ -38,7 +38,6 @@ export default function MyPage() {
         setUserInfo(userData);
         setNickname(userData.nickname);
       } catch (err) {
-        // console.error('사용자 정보 조회 실패:', err);
         setError('사용자 정보를 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
@@ -60,6 +59,7 @@ export default function MyPage() {
     console.log('🔍 MyPage 렌더링 상태:', { isLoading, error, nickname });
   }, [isLoading, error, nickname]);
 
+  // ✅ 닉네임 변경 후 email이 사라지지 않도록 기존 userInfo와 병합해서 갱신
   const handleSetNickname = async (newNickname: string) => {
     try {
       const response = await apiController({
@@ -68,11 +68,18 @@ export default function MyPage() {
         data: { nickname: newNickname },
       });
 
-      const updatedUser = response.data.result;
-      setUserInfo(updatedUser);
-      setNickname(updatedUser.nickname);
+      // 어떤 백엔드는 전체 유저가 아니라 { nickname: '...' }만 주기도 함
+      const result = response?.data?.result ?? {};
+      const patchedNickname = result?.nickname ?? newNickname;
+
+      // 전역 스토어 닉네임 갱신
+      setNickname(patchedNickname);
+
+      // 기존 userInfo 유지 + 닉네임만 교체 (email 등 다른 필드 보존)
+      setUserInfo((prev) =>
+        prev ? { ...prev, nickname: patchedNickname } : prev
+      );
     } catch (err) {
-      // console.error('닉네임 수정 실패:', err);
       setError('닉네임 수정에 실패했습니다.');
     }
   };
@@ -92,8 +99,7 @@ export default function MyPage() {
 
       if (data.isSuccess) {
         AuthUtils.clearAuth(); // 인증 정보 삭제
-        // 로그인 페이지로 리다이렉트
-        navigate('/');
+        navigate('/'); // 홈(또는 로그인)으로 이동
       }
     } catch (e: any) {
       console.log('탈퇴 실패:', e);
