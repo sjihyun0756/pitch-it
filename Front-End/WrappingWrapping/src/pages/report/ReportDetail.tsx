@@ -227,13 +227,13 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
 
       {/* 4) 차트 */}
       <section className="bg-black/30 p-4 rounded-xl">
-        <h3 className="font-semibold text-base text-my-white mb-3">차트</h3>
+        {/* <h3 className="font-semibold text-base text-my-white mb-3"></h3> */}
         <div className="h-64 rounded-lg">
           <Radar data={radarData} options={radarOptions} />
         </div>
         {/* 5) 한줄요약 */}
         <section className="py-2">
-          <p className="text-center text-base text-my-white font-semibold">
+          <p className="text-center text-base text-my-white">
             {summary || ' '}
           </p>
         </section>

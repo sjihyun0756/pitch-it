@@ -24,7 +24,7 @@ export default function ReportCard({
       className={`border border-watermelon rounded-2xl p-4 flex items-center cursor-pointer hover:bg-${theme.primaryLight} hover:bg-opacity-20 transition-colors duration-200`}
       onClick={onClick}
     >
-      {/* ⬇️ 내용을 세로로 묶는 래퍼 */}
+      {/* 내용을 세로로 묶는 래퍼 */}
       <div className="flex-1 flex flex-col justify-center">
         <div className="text-center">
           {date} | 직무: {findLabelByValue(job)} | 회의 제목: {topic}
