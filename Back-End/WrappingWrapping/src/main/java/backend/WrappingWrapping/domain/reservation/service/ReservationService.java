@@ -164,6 +164,12 @@ public class ReservationService {
         }
 
         participantIds.remove(userId);
+
+        // 참가자 0명이면 회의 삭제
+        if (participantIds.isEmpty()) {
+            reservationRepository.delete(reservation);
+            return;
+        }
         reservation.setParticipantIds(participantIds);
     }
 
