@@ -1,9 +1,24 @@
 import { bannerTexts } from '../../types/texts/MainTexts';
 import FilledButton from '../../components/common/FilledButton';
 import { useNavigate } from 'react-router-dom';
+import apiController from '../../api/apiController';
+import type { ReservationInfo } from '../../types/interfaces/mypage';
 
 const Banner = () => {
   const navigate = useNavigate();
+
+  const handleOnClick = async () => {
+    const response = await apiController({
+      method: 'GET' as const,
+      url: '/users/reservations',
+    });
+
+    const reservationsData: ReservationInfo[] =
+      response.data?.result?.simpleInfoList ?? [];
+
+    if (reservationsData.length < 3) navigate('/room/reservation');
+    else alert('회의는 최대 3개까지만 만들 수 있습니다.');
+  };
 
   return (
     <div
@@ -13,7 +28,7 @@ const Banner = () => {
         {bannerTexts.bannerMessage}
         <FilledButton
           label="회의 만들기"
-          onClick={() => navigate('/room/reservation')}
+          onClick={handleOnClick}
           size="mt-6 px-6 py-2"
         />
       </div>
