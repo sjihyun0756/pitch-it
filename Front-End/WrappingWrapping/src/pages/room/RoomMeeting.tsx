@@ -4,14 +4,16 @@ import { jwtDecode } from 'jwt-decode';
 import { AuthUtils } from '../../utils/authUtils';
 import { useMediaStore } from '../../stores/useMediaStore';
 import { useWebRTC } from '../../hooks/useWebRTC';
+import { useTimer } from '../../hooks/useTimer';
+import { useTimerStore } from '../../stores/useTimerStore';
 import { VideoGrid } from '../../components/layout/videos/VideoGrid';
 import { LocalVideo } from '../../components/layout/videos/LocalVideo';
 import { RoomHeader } from '../../components/layout/videos/RoomHeader';
 import { ErrorScreen } from '../Error';
 import { theme } from '../../styles/theme';
-import { useMediaControl } from '../../hooks/useMediaControl';
 import { DebugPanel } from '../../components/DebugPanel';
 import Loading from '../Loading';
+import apiController from '../../api/apiController';
 
 interface DecodedToken {
   sub: string;
@@ -25,8 +27,6 @@ interface SubjectResult {
   question: string;
 }
 
-const MEETING_DURATION_SECONDS = 600; // 10분
-
 const RoomMeeting: React.FC = () => {
   const navigate = useNavigate();
   const { roomId } = useParams<{ roomId: string }>();
@@ -37,17 +37,31 @@ const RoomMeeting: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
-
-  const [countdown, setCountdown] = useState(MEETING_DURATION_SECONDS);
+  const [order, setOrder] = useState<number[]>([]);
 
   const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
 
-  const { localStreamRef, cleanUpStream, initializeStream } = useMediaStore();
+  // 타이머 store 사용
+  const {
+    setRoomId,
+    setMeetingStartedAt,
+    resetTimer,
+    clearAllData,
+    meetingStartedAt,
+  } = useTimerStore();
 
-  const { isMicOn, isVideoOn, toggleMic, toggleVideo } = useMediaControl({
-    localStream: localStreamRef.current,
-  });
+  // 타이머 hook 사용
+  const {
+    countdown,
+    currentSpeakerIndex,
+    isPresentationActive,
+    meetingCompleted,
+    restoreTimerState,
+    initializeTimer,
+  } = useTimer(order);
+
+  const { localStreamRef, cleanUpStream, initializeStream } = useMediaStore();
 
   const { remoteStreams, connectionStatus, debugInfo, disconnect, reconnect } =
     useWebRTC({
@@ -97,12 +111,40 @@ const RoomMeeting: React.FC = () => {
       setParticipants(roomInfo.participantIds.map((id: number | string) => String(id)));
     }
 
-    // 타이머 계산
-    const startedAt = new Date(location.state.meetingStartedAt);
-    const now = new Date();
-    const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
-    const remaining = Math.max(MEETING_DURATION_SECONDS - elapsedSeconds, 0);
-    setCountdown(remaining);
+    // order 정보 가져오기
+    const fetchOrder = async () => {
+      try {
+        const response = await apiController.get(`/reservations/order/${roomId}`);
+        if (response.data.isSuccess) {
+          setOrder(response.data.result.order);
+        } else {
+          console.warn('Order 정보를 가져올 수 없습니다:', response.data.message);
+          setOrder([]); // 빈 배열로 설정
+        }
+      } catch (error) {
+        console.error('Order 정보 가져오기 실패:', error);
+        setOrder([]); // 에러 시에도 빈 배열로 설정
+      }
+    };
+
+    fetchOrder();
+
+    // 타이머 초기화
+    if (roomId) {
+      console.log('타이머 초기화 시작 - roomId:', roomId);
+      
+      // 새로운 회의 시작 시 기존 상태 완전 초기화
+      clearAllData();
+      
+      setRoomId(roomId);
+      setMeetingStartedAt(location.state.meetingStartedAt);
+      
+      // order 정보를 가져온 후 타이머 초기화
+      setTimeout(() => {
+        console.log('타이머 초기화 실행');
+        initializeTimer(roomId, location.state.meetingStartedAt);
+      }, 300); // order 정보를 가져올 시간을 주기 위해 300ms 지연
+    }
 
     // 토큰에서 내 키(sub) 추출
     const token = AuthUtils.getAccessToken();
@@ -119,28 +161,35 @@ const RoomMeeting: React.FC = () => {
     }
 
     setLoading(false);
-  }, [streamInitialized, location.state]);
+  }, [streamInitialized, location.state, roomId, setRoomId, setMeetingStartedAt, initializeTimer, order.length, restoreTimerState, clearAllData]);
 
-  // 3. 타이머 동작
+  // 3. 새로고침 시 타이머 상태 복원
   useEffect(() => {
-    if (loading) return;
-    if (countdown <= 0) return;
+    if (!loading && meetingStartedAt && roomId && order.length > 0) {
+      console.log('새로고침 시 타이머 상태 복원 시도');
+      console.log('현재 상태 - subjectResult:', subjectResult, 'countdown:', countdown, 'isPresentationActive:', isPresentationActive);
+      
+      // order 정보가 로드된 후에만 상태 복원
+      setTimeout(() => {
+        restoreTimerState();
+      }, 100);
+    }
+  }, [loading, meetingStartedAt, roomId, order.length, restoreTimerState]);
 
-    const timerId = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-
-    return () => clearInterval(timerId);
-  }, [countdown, loading]);
-
-  // 4. 시간 포맷 함수
+  // 5. 시간 포맷 함수
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // 5. 재연결 함수
+  // 6. Order 관련 유틸리티 함수들
+  const getCurrentSpeaker = useCallback(() => {
+    if (order.length === 0 || currentSpeakerIndex >= order.length) return null;
+    return order[currentSpeakerIndex];
+  }, [order, currentSpeakerIndex]);
+
+  // 7. 재연결 함수
   const handleReconnect = useCallback(async () => {
     if (!localStreamRef.current) {
       try {
@@ -153,12 +202,13 @@ const RoomMeeting: React.FC = () => {
     reconnect();
   }, [reconnect, localStreamRef, initializeStream]);
 
-  // 6. 종료 함수
+  // 8. 종료 함수
   const handleExit = useCallback(() => {
+    resetTimer(); // 타이머 상태 초기화
     disconnect();
     cleanUpStream();
     navigate('/mypage');
-  }, [disconnect, cleanUpStream, navigate]);
+  }, [disconnect, cleanUpStream, navigate, resetTimer]);
 
   if (loading || !streamInitialized) {
     return (
@@ -179,11 +229,12 @@ const RoomMeeting: React.FC = () => {
 
   return (
     <div className={`min-h-screen w-full ${theme.myBlack} ${theme.myWhite} flex flex-col px-6 md:px-32`}>
-      {/* subjectResult는 countdown > 0 일 때만 표시 */}
-      {subjectResult && countdown > 0 && (
+      {/* subjectResult는 발표 모드가 시작되기 전까지 표시 */}
+      {subjectResult && !isPresentationActive && (
         <section
           className={`min-h-screen flex flex-col items-center justify-center px-8 mt-4 rounded-md text-center border-2 border-${theme.primary} ${theme.myWhite} ${theme.myBlack}`}
         >
+
           <div className="text-xl">
             <strong className={`text-${theme.primary}`}>문제 </strong>
             <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.question}</p>
@@ -205,6 +256,15 @@ const RoomMeeting: React.FC = () => {
                 ))}
             </ul>
           </div>
+          
+          {/* 주제 읽기 시간이 끝났을 때 안내 메시지 */}
+          {countdown === 0 && (
+            <div className={`mt-6 p-4 bg-${theme.primary} rounded-lg text-white`}>
+              <div className="text-2xl mb-2">🎤</div>
+              <h3 className="text-lg font-bold mb-2">10분 주제 읽기 시간이 완료되었습니다!</h3>
+              <p className="text-base">곧 발표가 시작됩니다. 준비해 주세요.</p>
+            </div>
+          )}
         </section>
       )}
 
@@ -222,32 +282,52 @@ const RoomMeeting: React.FC = () => {
         </button>
       </div>
 
-      {countdown < 0 && (
+      {/* 발표 중일 때 비디오 화면 표시 */}
+      {isPresentationActive && (
         <div className="flex flex-col lg:flex-row flex-1 min-w-[360px] gap-4">
-          <VideoGrid remoteStreams={remoteStreams} myKey={myKey} participants={participants} />
+          {/* 발표 준비 중일 때 메시지를 비디오 위쪽에 표시 */}
+          {countdown > 0 && (
+            <div className="w-full mb-4 p-4 rounded-lg text-center text-white">
+              <div className="text-2xl mb-2">🎤</div>
+              <h2 className="text-lg font-bold mb-1">
+                {getCurrentSpeaker() === Number(myKey) ? '당신의 발표 차례입니다!' : `${getCurrentSpeaker()}번 사용자의 발표 차례입니다.`}
+              </h2>
+              <p className="text-base">
+                발표 시작까지 <span className={`text-${theme.primary} font-bold`}>{formatTime(countdown)}</span> 남았습니다.
+              </p>
+            </div>
+          )}
+          
+          <VideoGrid 
+            remoteStreams={remoteStreams} 
+            myKey={myKey} 
+            participants={participants}
+            currentSpeakerId={getCurrentSpeaker()}
+            isPresentationActive={isPresentationActive}
+          />
           <LocalVideo
             localStream={localStreamRef.current}
-            onToggleMic={toggleMic}
-            onToggleVideo={toggleVideo}
-            isMicOn={isMicOn}
-            isVideoOn={isVideoOn}
           />
         </div>
       )}
 
-      {countdown === 0 && (
-        <div className="text-center mt-10 text-2xl font-semibold">PT 공개 시간이 종료되었습니다.</div>
+      {/* countdown이 0이고 발표가 시작되지 않았을 때만 기존 화면 표시 */}
+      {countdown === 0 && !isPresentationActive && (
+        <div className="flex flex-col lg:flex-row flex-1 min-w-[360px] gap-4">
+          <VideoGrid 
+            remoteStreams={remoteStreams} 
+            myKey={myKey} 
+            participants={participants}
+            currentSpeakerId={getCurrentSpeaker()}
+            isPresentationActive={isPresentationActive}
+          />
+          <LocalVideo
+            localStream={localStreamRef.current}
+          />
+        </div>
       )}
 
-      {showDebug && (
-        <DebugPanel
-          debugInfo={debugInfo}
-          connectionStatus={connectionStatus}
-          participants={participants}
-          myKey={myKey}
-          remoteStreamsCount={remoteStreams.size}
-        />
-      )}
+
     </div>
   );
 };

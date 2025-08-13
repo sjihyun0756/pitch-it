@@ -9,6 +9,11 @@ interface DebugPanelProps {
   participants: string[];
   myKey: string;
   remoteStreamsCount: number;
+  order: number[];
+  currentSpeakerIndex?: number;
+  countdown?: number;
+  isPresentationActive?: boolean;
+  meetingCompleted?: boolean;
 }
 
 export const DebugPanel: React.FC<DebugPanelProps> = ({
@@ -17,6 +22,11 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   participants,
   myKey,
   remoteStreamsCount,
+  order,
+  currentSpeakerIndex = 0,
+  countdown = 0,
+  isPresentationActive = false,
+  meetingCompleted = false,
 }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [filter, setFilter] = useState<'all' | 'errors' | 'connections'>('all');
@@ -81,6 +91,32 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 <span className="text-gray-400">Remote Streams:</span>{' '}
                 <span>{remoteStreamsCount}</span>
               </div>
+              <div>
+                <span className="text-gray-400">Order:</span>{' '}
+                <span className="font-mono">{order.length > 0 ? order.join(', ') : 'N/A'}</span>
+              </div>
+              <div>
+                <span className="text-gray-400">Presentation:</span>{' '}
+                <span className={`font-semibold ${
+                  meetingCompleted ? 'text-green-400' : 
+                  isPresentationActive ? 'text-blue-400' : 'text-gray-400'
+                }`}>
+                  {meetingCompleted ? 'Completed' : 
+                   isPresentationActive ? 'Active' : 'Waiting'}
+                </span>
+              </div>
+              {isPresentationActive && (
+                <>
+                  <div>
+                    <span className="text-gray-400">Current Speaker:</span>{' '}
+                    <span className="font-mono">{order[currentSpeakerIndex] || 'N/A'}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-400">Speaker Time:</span>{' '}
+                    <span className="font-mono">{Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, '0')}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
