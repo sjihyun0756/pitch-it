@@ -447,10 +447,19 @@ export const useWebRTC = ({
     }, 300);
   }, [connectWebSocket, addDebugLog]);
 
+  // 실제로 연결된 참여자만 필터링
+  const connectedParticipants = useCallback(() => {
+    return participants.filter(participantId => {
+      // 내가 아닌 참여자 중에서 실제로 스트림이 연결된 사용자만
+      return participantId !== myKey && remoteStreams.has(participantId);
+    });
+  }, [participants, myKey, remoteStreams]);
+
   return {
     remoteStreams,
     connectionStatus,
     debugInfo,
+    connectedParticipants: connectedParticipants(),
     disconnect: () => {
       addDebugLog('Disconnecting...');
       webRTCService.current.closeAllConnections?.();
