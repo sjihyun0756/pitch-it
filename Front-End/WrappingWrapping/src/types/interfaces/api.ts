@@ -2,7 +2,7 @@
 
 // API 기본 URL
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+  import.meta.env.VITE_API_BASE_URL || 'https://pitch-it.co.kr/api/v1';
 
 // API 응답 타입 정의
 export interface ApiResponse<T = any> {
@@ -24,25 +24,6 @@ export interface ApiErrorResponse {
 export interface TokenResponse {
   accessToken: string;
   refreshToken?: string;
-}
-
-// 예약 상세 정보 타입
-export interface ReservationDetail {
-  id: number;
-  order: number[];
-  participantIds: number[];
-  situation: string;
-  requirements: string;
-  question: string;
-}
-
-// 발표 모드 관련 타입
-export interface PresentationMode {
-  isActive: boolean;
-  currentOrder: number;
-  currentPresenterId: string | null;
-  presentationTime: number;
-  isPresentationEnded: boolean;
 }
 
 export interface UseApiReturn<T> {

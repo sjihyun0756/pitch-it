@@ -11,7 +11,6 @@ import { LocalVideo } from '../../components/layout/videos/LocalVideo';
 import { RoomHeader } from '../../components/layout/videos/RoomHeader';
 import { ErrorScreen } from '../Error';
 import { theme } from '../../styles/theme';
-import { DebugPanel } from '../../components/DebugPanel';
 import Loading from '../Loading';
 import apiController from '../../api/apiController';
 
@@ -39,7 +38,6 @@ const RoomMeeting: React.FC = () => {
   const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
   const [order, setOrder] = useState<number[]>([]);
 
-  const [showDebug] = useState(true);
   const [streamInitialized, setStreamInitialized] = useState(false);
 
   // 타이머 store 사용
@@ -56,14 +54,13 @@ const RoomMeeting: React.FC = () => {
     countdown,
     currentSpeakerIndex,
     isPresentationActive,
-    meetingCompleted,
     restoreTimerState,
     initializeTimer,
   } = useTimer(order);
 
   const { localStreamRef, cleanUpStream, initializeStream } = useMediaStore();
 
-  const { remoteStreams, connectionStatus, debugInfo, disconnect, reconnect } =
+  const { remoteStreams, disconnect, reconnect } =
     useWebRTC({
       roomId: roomId || '',
       myKey,
