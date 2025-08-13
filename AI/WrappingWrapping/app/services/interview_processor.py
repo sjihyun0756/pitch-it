@@ -1,8 +1,12 @@
-#면접 처리 플로우 서비스 - 4단계 통합 처리
+"""면접 처리 플로우 서비스 - 4단계 통합 처리"""
+import logging
 from fastapi import UploadFile, HTTPException
 
 from core.models import ReportRequest, ReportData
 from core.service_manager import ServiceManager
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class InterviewProcessor:
@@ -51,7 +55,7 @@ class InterviewProcessor:
         self._validate_services()
         
         try:
-            print(f"면접 평가 처리 시작 - UserId: {userId}, 직무: {job}, 모드: {mode}")
+            logger.info(f"면접 평가 처리 시작 - UserId: {userId}, 직무: {job}, 모드: {mode}")
             
             # 1단계: STT (음성 → 텍스트)
             raw_text = await self._step1_stt(audio)
@@ -67,12 +71,12 @@ class InterviewProcessor:
             # 4단계: DB 저장
             await self._step4_save_to_db(report_result)
             
-            print(f"면접 평가 처리 완료 - 제목: {report_result.title}")
+            logger.info(f"면접 평가 처리 완료 - 제목: {report_result.title}")
             return report_result
             
         except Exception as e:
             error_msg = f"면접 평가 처리 중 오류 발생: {str(e)}"
-            print(error_msg)
+            logger.error(error_msg)
             raise HTTPException(status_code=500, detail=error_msg)
     
     def _validate_services(self):
@@ -91,24 +95,24 @@ class InterviewProcessor:
     
     async def _step1_stt(self, audio: UploadFile) -> str:
         #1단계: STT (음성 → 텍스트)
-        print("음성을 텍스트로 변환 중...")
+        logger.info("음성을 텍스트로 변환 중...")
         stt_result = await self.service_manager.stt_service.transcribe_audio(audio)
         raw_text = stt_result.text
-        print(f"STT 변환 완료 - 텍스트 길이: {len(raw_text)}자")
+        logger.info(f"STT 변환 완료 - 텍스트 길이: {len(raw_text)}자")
         return raw_text
     
     async def _step2_preprocess(self, raw_text: str, job: str, mode: str) -> str:
         #2단계: 텍스트 전처리 (음성인식 오류 정정)
-        print("텍스트 전처리 중...")
+        logger.info("텍스트 전처리 중...")
         processedText = await self.service_manager.text_preprocessor.preprocess_text(
             rawText=raw_text,
             context=f"{job} {mode} 면접답변"
         )
-        print(f"전처리 완료 - 원본: {len(raw_text)}자 → 처리후: {len(processedText)}자")
-        print(f"\n=== 전처리 결과 비교 ===")
-        print(f"[원본 STT] {raw_text[:500]}...")
-        print(f"[전처리후] {processedText[:500]}...")
-        print("========================\n")
+        logger.info(f"전처리 완료 - 원본: {len(raw_text)}자 → 처리후: {len(processedText)}자")
+        logger.debug("전처리 결과 비교 시작")
+        logger.debug(f"[원본 STT] {raw_text[:500]}...")
+        logger.debug(f"[전처리후] {processedText[:500]}...")
+        logger.debug("전처리 결과 비교 완료")
         return processedText
     
     async def _step3_generate_report(
@@ -124,7 +128,7 @@ class InterviewProcessor:
         question: str
     ) -> ReportData:
         #3단계: 리포트 생성 (전처리된 텍스트 → 면접 평가)
-        print("면접 평가 리포트 생성 중...")
+        logger.info("면접 평가 리포트 생성 중...")
         report_request = ReportRequest(
             text=processedText,  # 전처리된 텍스트 사용
             userId=userId,
@@ -139,15 +143,15 @@ class InterviewProcessor:
         )
         
         report_result = await self.service_manager.report_generator.generate_report(report_request)
-        print(f"리포트 생성 완료 - 총점: {report_result.scores['total']}점")
+        logger.info(f"리포트 생성 완료 - 총점: {report_result.scores['total']}점")
         return report_result
     
     async def _step4_save_to_db(self, report_result: ReportData):
         #4단계: DB 저장
-        print("DB에 리포트 저장 중...")
+        logger.info("DB에 리포트 저장 중...")
         saved = await self.service_manager.database_service.save_report(report_result)
         
         if not saved:
             raise HTTPException(status_code=500, detail="리포트 DB 저장에 실패했습니다")
         
-        print("DB 저장 완료")
+        logger.info("DB 저장 완료")

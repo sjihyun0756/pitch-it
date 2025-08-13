@@ -127,7 +127,7 @@ const RoomReservation: React.FC = () => {
 
         <div className="relative">
           <div
-            className={`flex items-center px-5 w-full p-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
+            className={`flex gap-3 items-center px-5 w-full p-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
                       focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base sm:text-lg
                       ${titleLength > 50 ? 'bg-watermelon bg-opacity-20' : ''}`}
           >
@@ -166,7 +166,9 @@ const RoomReservation: React.FC = () => {
                 className={`pl-5 pr-10 w-full py-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
                             focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base appearance-none`}
               >
-                <option value="">직무 선택</option>
+                <option value="" disabled>
+                  직무 선택
+                </option>
                 {jobs.map((job) => (
                   <option key={job.value} value={job.value}>
                     {job.label}
@@ -188,7 +190,9 @@ const RoomReservation: React.FC = () => {
                 className={`pl-5 pr-10 w-full py-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
                             focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base appearance-none`}
               >
-                <option value="">최대 참여 인원</option>
+                <option value="" disabled>
+                  최대 참여 인원
+                </option>
                 {participantOptions.map((num) => (
                   <option key={num} value={num}>
                     {num}

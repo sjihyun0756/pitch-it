@@ -1,4 +1,5 @@
 """STT(Speech-to-Text) 서비스 - Whisper 기반"""
+import logging
 import whisper
 import torch
 import os
@@ -9,6 +10,9 @@ from typing import Optional
 from fastapi import UploadFile
 
 from core.models import STTResponse, STTStatus
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class STTService:
@@ -30,12 +34,12 @@ class STTService:
         try:
             # Linux/Unix 환경 (EC2 포함)
             if os.name != 'nt':
-                print("Linux 환경 감지: 시스템 FFmpeg 사용 예정")
-                print("EC2 배포 시: sudo apt update && sudo apt install ffmpeg")
+                logger.info("Linux 환경 감지: 시스템 FFmpeg 사용 예정")
+                logger.info("EC2 배포 시: sudo apt update && sudo apt install ffmpeg")
                 return
             
             # Windows 환경: 로컬 바이너리 찾기 -> 현재 로컬환경에선 이렇게 했음
-            print("Windows 환경: 로컬 FFmpeg 바이너리 검색 중...")
+            logger.info("Windows 환경: 로컬 FFmpeg 바이너리 검색 중...")
             ai_folder = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
             
             possible_paths = [
@@ -59,15 +63,15 @@ class STTService:
             
             if ffmpeg_exe and exec_path:
                 os.environ["PATH"] = exec_path + ";" + os.environ["PATH"]
-                print(f"Windows FFmpeg 설정 완료: {exec_path}")
+                logger.info(f"Windows FFmpeg 설정 완료: {exec_path}")
             else:
-                print(" Windows FFmpeg 바이너리를 찾을 수 없습니다.")
-                print(" ffmpeg-7.1.1 폴더가 AI 디렉토리에 있는지 확인하세요.")
+                logger.warning("Windows FFmpeg 바이너리를 찾을 수 없습니다")
+                logger.warning("ffmpeg-7.1.1 폴더가 AI 디렉토리에 있는지 확인하세요")
                 
         except Exception as e:
-            print(f"FFmpeg 설정 중 오류: {e}")
+            logger.error(f"FFmpeg 설정 중 오류: {e}")
             if os.name != 'nt':
-                print("Linux 환경에서는 시스템 FFmpeg가 자동으로 사용됩니다.")
+                logger.info("Linux 환경에서는 시스템 FFmpeg가 자동으로 사용됩니다")
     
     def _load_whisper_model(self):
         """
@@ -80,17 +84,17 @@ class STTService:
             # CPU GPU 선택 (기존 로직 
             if torch.cuda.is_available():
                 self.device = "cuda"
-                print(f"GPU: {torch.cuda.get_device_name()}")
+                logger.info(f"GPU: {torch.cuda.get_device_name()}")
             else:
                 self.device = "cpu"
-                print("CPU 사용")
+                logger.info("CPU 사용")
             
             # 모델 로드 (기존 로직 그대로)
             self.model = whisper.load_model(model_size, device=self.device)
-            print("Whisper 모델 로드 완료")
+            logger.info("Whisper 모델 로드 완료")
             
         except Exception as e:
-            print(f"[ERROR] 모델 로드 실패: {e}")
+            logger.error(f"모델 로드 실패: {e}")
             self.model, self.device = None, None
     
     def get_status(self) -> STTStatus:
@@ -144,7 +148,7 @@ class STTService:
             text = stt_result["text"]
             processing_time = time.time() - start_time
             
-            print(f"[LOG] 변환 완료: {text[:50]}...")
+            logger.info(f"변환 완료: {text[:50]}...")
             
             return STTResponse(
                 text=text,
@@ -153,7 +157,7 @@ class STTService:
             
         except Exception as e:
             processing_time = time.time() - start_time
-            print(f"[ERROR] 변환 실패: {e}")
+            logger.error(f"변환 실패: {e}")
             raise Exception(f"음성 변환 실패: {str(e)}")
             
         finally:

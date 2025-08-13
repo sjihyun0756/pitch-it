@@ -1,9 +1,13 @@
 """데이터베이스 서비스 - MySQL 연결 및 리포트 저장"""
+import logging
 import aiomysql
 import json
 from typing import Optional
 from core.models import ReportData
 from core.config import get_settings
+
+# 로거 설정
+logger = logging.getLogger(__name__)
 
 
 class DatabaseService:
@@ -28,9 +32,9 @@ class DatabaseService:
                 maxsize=10,
                 minsize=1
             )
-            print("MySQL 연결 풀 생성 완료")
+            logger.info("MySQL 연결 풀 생성 완료")
         except Exception as e:
-            print(f"MySQL 연결 풀 생성 실패: {e}")
+            logger.error(f"MySQL 연결 풀 생성 실패: {e}")
             self.pool = None
     
     async def close_pool(self):
@@ -38,7 +42,7 @@ class DatabaseService:
         if self.pool:
             self.pool.close()
             await self.pool.wait_closed()
-            print("MySQL 연결 풀 종료")
+            logger.info("MySQL 연결 풀 종료")
     
     async def save_report(self, report_data: ReportData) -> bool:
         """
@@ -54,7 +58,7 @@ class DatabaseService:
             await self.create_pool()
         
         if not self.pool:
-            print("DB 연결 실패로 리포트 저장 불가")
+            logger.error("DB 연결 실패로 리포트 저장 불가")
             return False
         
         try:
@@ -99,11 +103,11 @@ class DatabaseService:
                     # 삽입된 행의 ID 가져오기
                     report_id = cursor.lastrowid
                     
-                    print(f"리포트 DB 저장 완료 - ID: {report_id}, UserID: {report_data.userId}")
+                    logger.info(f"리포트 DB 저장 완료 - ID: {report_id}, UserID: {report_data.userId}")
                     return True
                     
         except Exception as e:
-            print(f"리포트 DB 저장 실패: {e}")
+            logger.error(f"리포트 DB 저장 실패: {e}")
             return False
     
     async def get_report(self, report_id: int) -> Optional[dict]:
@@ -146,5 +150,5 @@ class DatabaseService:
                     return None
                     
         except Exception as e:
-            print(f"리포트 조회 실패: {e}")
+            logger.error(f"리포트 조회 실패: {e}")
             return None
