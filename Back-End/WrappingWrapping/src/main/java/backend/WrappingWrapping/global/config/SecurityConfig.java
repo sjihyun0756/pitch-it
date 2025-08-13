@@ -54,6 +54,7 @@ public class SecurityConfig {
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         var configuration = new org.springframework.web.cors.CorsConfiguration();
         configuration.addAllowedOrigin("http://localhost:5173");
+        configuration.addAllowedOrigin("http://localhost:5080");
         configuration.addAllowedOrigin("http://localhost:8080");
         configuration.addAllowedOrigin("https://pitch-it.co.kr");
         configuration.addAllowedOrigin("https://www.pitch-it.co.kr");

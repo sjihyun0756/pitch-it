@@ -1,8 +1,6 @@
 package backend.WrappingWrapping.domain.livekit.controller;
 
 import backend.WrappingWrapping.domain.livekit.dto.LivekitRequest;
-import backend.WrappingWrapping.domain.member.User;
-import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
 import backend.WrappingWrapping.response.status.ErrorStatus;
 import io.livekit.server.AccessToken;
@@ -29,7 +27,7 @@ public class SignalController {
     private String LIVEKIT_API_SECRET;
 
     @PostMapping(value = "/token")
-    public ApiResponse<?> createToken(@RequestBody LivekitRequest request, @LoginMember User user) {
+    public ApiResponse<?> createToken(@RequestBody LivekitRequest request) {
         String roomId = request.getRoomId();
         String participantId = request.getParticipantId();
 
