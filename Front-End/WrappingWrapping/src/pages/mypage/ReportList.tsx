@@ -17,8 +17,8 @@ interface ReportListProps {
 
 export default function ReportList({ nickname }: ReportListProps) {
   const [reports, setReports] = useState<Report[]>([]);
-  const [totalItems, setTotalItems] = useState(0); // = backend totalElements
-  const [totalPages, setTotalPages] = useState(1); // = backend totalPages
+  const [totalItems, setTotalItems] = useState(0); // = totalElements
+  const [totalPages, setTotalPages] = useState(1); // = totalPages
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
 
