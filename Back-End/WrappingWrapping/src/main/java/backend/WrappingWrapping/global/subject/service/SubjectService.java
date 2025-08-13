@@ -23,9 +23,7 @@ public class SubjectService {
     private final ObjectMapper objectMapper;
 
     public SubjectResponse.GenerateResult getSubject(JobCategory job, ModeType mode) {
-        Prompt promptTemplate = promptService.findByMode(mode);
-        String prompt = String.format(promptTemplate.getPromptText(), job);
-
+        String prompt = promptService.findByModeAndJob(mode, job).getPromptText();
         String raw = openAiClient.sendChatRequest(prompt);
 
         OpenAiResponse response;

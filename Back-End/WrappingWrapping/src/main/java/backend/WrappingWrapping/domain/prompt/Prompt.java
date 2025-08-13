@@ -2,6 +2,7 @@ package backend.WrappingWrapping.domain.prompt;
 
 import static jakarta.persistence.EnumType.STRING;
 
+import backend.WrappingWrapping.domain.reservation.JobCategory;
 import backend.WrappingWrapping.domain.reservation.ModeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,6 +22,11 @@ public class Prompt {
     @Column(nullable = false)
     @Enumerated(STRING)
     private ModeType modeType;
+
+    @Getter
+    @Column(nullable = false)
+    @Enumerated(STRING)
+    private JobCategory jobCategory;
 
     @Getter
     @Column(nullable = false, length = 2000)
