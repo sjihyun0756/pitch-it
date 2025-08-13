@@ -38,7 +38,8 @@ public class OpenAiClient {
                 List.of(
                         new OpenAiRequest.Message("developer", "너는 실제 기업의 면접관이다."),
                         new OpenAiRequest.Message("user", prompt)
-                )
+                ),
+                1.0
         );
 
         try {

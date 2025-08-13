@@ -10,6 +10,7 @@ import java.util.List;
 public class OpenAiRequest {
     private String model;
     private List<Message> messages;
+    private Double temperature;
 
     @AllArgsConstructor
     @Getter
