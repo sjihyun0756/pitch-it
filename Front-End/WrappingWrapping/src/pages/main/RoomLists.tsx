@@ -144,11 +144,7 @@ const RoomLists = () => {
         );
       } else {
         // 실패 모달
-        openAlert(
-          `예약에 실패했습니다.\n사유: ${data.message ?? '알 수 없음'}`,
-          undefined,
-          '예약 실패',
-        );
+        openAlert(`${data.message ?? '알 수 없음'}`, undefined, '예약 실패');
       }
     } catch (error: any) {
       const code = error?.data?.code || error?.response?.data?.code;
