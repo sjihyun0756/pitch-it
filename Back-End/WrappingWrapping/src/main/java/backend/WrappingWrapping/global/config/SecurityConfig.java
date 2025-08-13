@@ -29,6 +29,7 @@ public class SecurityConfig {
                                 "/api/v1/users/join",
                                 "/ws",
                                 "/ws/**",
+                                "/token",
                                 "/auth/**",
                                 "/api/v1/auth/google/**",
                                 "/api/v1/subject").permitAll()

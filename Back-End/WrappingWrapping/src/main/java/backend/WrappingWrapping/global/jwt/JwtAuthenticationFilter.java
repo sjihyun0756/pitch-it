@@ -35,6 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/css",
             "/js",
             "/ws",
+            "/token",
             "/auth",
             "/api/v1/users/join",
             "/api/v1/auth/google",
@@ -46,8 +47,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
-        if (!path.startsWith("/api/")) return true;
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        if (!path.startsWith("/api/")) {
+            return true;
+        }
         return EXCLUDE_URL_PATTERN_LIST.stream()
                 .anyMatch(path::startsWith);
     }
@@ -61,7 +66,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 1. Authorization 헤더에서 JWT 토큰 추출
         String token = jwtTokenProvider.getTokenFromRequest(request);
-        
+
         // 2. 토큰이 없는 경우 -> 401 반환
         if (token == null) {
             throw new GeneralException(ErrorStatus.UNAUTHORIZED);
