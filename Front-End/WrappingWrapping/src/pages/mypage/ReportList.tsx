@@ -131,7 +131,6 @@ export default function ReportList({ nickname }: ReportListProps) {
                 date={report.date}
                 job={report.job}
                 topic={report.topic}
-                participants={(report as any).participants ?? 0}
                 onClick={() => handleCardClick(report)}
                 onDeleteClick={() => askDeleteReport(report.id)}
               />
