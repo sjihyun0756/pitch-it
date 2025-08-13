@@ -42,6 +42,10 @@ export const useTimerStore = create<TimerState & TimerActions>()(
       setCountdown: (countdown) => {
         const newCountdown = typeof countdown === 'function' ? countdown(get().countdown) : countdown;
         console.log('setCountdown 호출:', get().countdown, '->', newCountdown);
+        set({ 
+          countdown: newCountdown,
+          lastUpdateTime: Date.now()
+        });
       },
       setCurrentSpeakerIndex: (index) => {
         console.log('setCurrentSpeakerIndex 호출:', get().currentSpeakerIndex, '->', index);

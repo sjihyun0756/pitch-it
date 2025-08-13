@@ -1,7 +1,7 @@
 import { useEffect, useCallback, useRef } from 'react';
 import { useTimerStore } from '../stores/useTimerStore';
 
-const MEETING_DURATION_SECONDS = 300; // 10분
+const MEETING_DURATION_SECONDS = 60; // 10분
 const PRESENTATION_DURATION_SECONDS = 60; // 5분
 
 export const useTimer = (order: number[]) => {
