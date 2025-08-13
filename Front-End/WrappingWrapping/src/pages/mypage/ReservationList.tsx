@@ -1,10 +1,12 @@
+// src/pages/mypage/ReservationList.tsx
 import { useState, useEffect } from 'react';
 import ReservationCard from './ReservationCard';
 import apiController from '../../api/apiController';
 import type { ReservationInfo } from '../../types/interfaces/mypage';
+import WithdrawModal from '../../components/common/WithdrawModal';
 
 const formatKoreanDateTime = (isoString: string): string => {
-  const date = new Date(isoString); // 백엔드가 ISO로 준다고 가정
+  const date = new Date(isoString);
   return date.toLocaleString('ko-KR', {
     year: 'numeric',
     month: 'long',
@@ -13,7 +15,6 @@ const formatKoreanDateTime = (isoString: string): string => {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-    // timeZone: 'Asia/Seoul', // 필요 시 고정
   });
 };
 
@@ -22,7 +23,12 @@ export default function ReservationList() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 예약 목록 조회 (초기 로딩 시 과거 예약 제거)
+  // 모달 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState('확인'); 
+  const [targetId, setTargetId] = useState<number | null>(null);
+  const [confirmText, setConfirmText] = useState('예');
+
   useEffect(() => {
     const fetchReservations = async () => {
       try {
@@ -38,14 +44,10 @@ export default function ReservationList() {
           response.data?.result?.simpleInfoList ?? [];
 
         const now = Date.now();
-
-        // 과거(= 예약 정각이 이미 지난 항목)는 처음부터 제외
-        // 만약 정각~정각+1분 사이도 보여주고 싶으면: const GRACE = 60_000; 그리고 > now - GRACE 로 변경
         const futureOnly = reservationsData.filter(
           (r) => new Date(r.scheduledTime).getTime() > now,
         );
 
-        // 가까운 일정이 위(오름차순)
         const sorted = futureOnly.sort(
           (a, b) =>
             new Date(a.scheduledTime).getTime() -
@@ -53,7 +55,7 @@ export default function ReservationList() {
         );
 
         setReservations(sorted);
-      } catch (err) {
+      } catch {
         setError('예약 목록을 불러오는데 실패했습니다.');
       } finally {
         setIsLoading(false);
@@ -63,19 +65,34 @@ export default function ReservationList() {
     fetchReservations();
   }, []);
 
-  const handleCancel = async (id: number) => {
+  // 카드에서 "취소" 누르면 확인 모달 오픈
+  const handleAskCancel = (id: number) => {
+    setTargetId(id);
+    setModalTitle('예약을 취소할까요?');
+    setConfirmText('확인');
+    setIsModalOpen(true);
+  };
+
+  // 모달 확인 → 실제 취소 API 호출
+  const handleConfirmCancel = async () => {
+    if (targetId == null) return;
     try {
+      setConfirmText('처리 중...');
       await apiController({
         method: 'DELETE' as const,
-        url: `/reservations/cancel/${id}`,
+        url: `/reservations/cancel/${targetId}`,
       });
-      setReservations((prev) => prev.filter((res) => res.id !== id));
+      setReservations((prev) => prev.filter((res) => res.id !== targetId));
     } catch (err) {
       console.error('예약 취소 실패:', err);
+    } finally {
+      setConfirmText('취소');
+      setIsModalOpen(false);
+      setTargetId(null);
     }
   };
 
-  // 카드 내부에서 시간이 지나 숨겨질 때 호출됨
+  // 카드에서 사라질 때 리스트에서도 제거
   const handleHide = (id: number) => {
     setReservations((prev) => prev.filter((res) => res.id !== id));
   };
@@ -115,16 +132,26 @@ export default function ReservationList() {
             <ReservationCard
               key={res.id}
               id={res.id}
-              date={formatKoreanDateTime(res.scheduledTime)} // 표시용
-              job={res.jobCategory} // 예: "Developer"
+              date={formatKoreanDateTime(res.scheduledTime)}
+              job={res.jobCategory}
               title={res.title}
-              scheduledTime={res.scheduledTime} // ISO 그대로
-              onCancel={handleCancel}
-              onHide={handleHide} // 사라지면 목록에서 제거
+              scheduledTime={res.scheduledTime}
+              onCancel={() => handleAskCancel(res.id)}
+              onHide={handleHide}
             />
           ))
         )}
       </div>
+
+      {/* 확인 모달 */}
+      <WithdrawModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onConfirm={handleConfirmCancel}
+        title={modalTitle}
+        confirmText={confirmText}
+        cancelText="아니오"
+      />
     </div>
   );
 }
