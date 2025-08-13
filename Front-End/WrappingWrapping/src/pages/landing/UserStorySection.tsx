@@ -11,37 +11,47 @@ const UserStorySection: FC = () => {
     visible: {
       opacity: 1,
       transition: {
-        delayChildren: 0.4,
-        staggerChildren: 0.5,
+        delayChildren: 0.2,
+        staggerChildren: 0.15,
+        duration: 0.8,
+        ease: [0.25, 0.46, 0.45, 0.94]
       },
     },
   };
 
   const headerVariants: Variants = {
     hidden: {
-      y: -60,
+      y: -30,
       opacity: 0,
-      scale: 0.8,
+      scale: 0.95,
     },
     visible: {
       y: 0,
       opacity: 1,
       scale: 1,
       transition: {
-        duration: 0.8,
-        ease: "easeOut" as const,
+        duration: 1.2,
+        ease: [0.16, 1, 0.3, 1],
       },
     },
   };
 
   const cardVariants: Variants = {
-    hidden: { scale: 0.8, opacity: 0 },
+    hidden: { 
+      scale: 0.9, 
+      opacity: 0,
+      y: 40
+    },
     visible: {
       scale: 1,
       opacity: 1,
+      y: 0,
       transition: {
-        duration: 1,
-        ease: 'easeOut' as const,
+        duration: 0.9,
+        ease: [0.16, 1, 0.3, 1],
+        type: "spring",
+        stiffness: 60,
+        damping: 15
       },
     },
   };
@@ -52,7 +62,11 @@ const UserStorySection: FC = () => {
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.3 }}
+      viewport={{ 
+        once: false, 
+        amount: 0.1,
+        margin: "-10% 0px -10% 0px"
+      }}
     >
       <motion.div variants={headerVariants}>
         <LandingSectionHeader title="혼자 연습하다 보면, 나만 부족한 것 같아 불안하죠" />
