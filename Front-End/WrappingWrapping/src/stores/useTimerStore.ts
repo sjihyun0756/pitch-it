@@ -24,6 +24,8 @@ interface TimerActions {
   resetTimer: () => void;
   initializeTimer: (roomId: string, startedAt: string) => void;
   clearAllData: () => void; // 새로운 회의 시작 시 모든 데이터 초기화
+  syncFromMessage: (message: any) => void; // 동기화 메시지로부터 상태 업데이트
+  setIsHost: (isHost: boolean) => void; // 호스트 여부 설정
 }
 
 export const useTimerStore = create<TimerState & TimerActions>()(
@@ -61,7 +63,13 @@ export const useTimerStore = create<TimerState & TimerActions>()(
           lastUpdateTime: Date.now() // setIsPresentationActive와 함께 lastUpdateTime 업데이트
         });
       },
-      setMeetingCompleted: (completed) => set({ meetingCompleted: completed }),
+      setMeetingCompleted: (completed) => {
+        console.log('setMeetingCompleted 호출:', get().meetingCompleted, '->', completed);
+        set({ 
+          meetingCompleted: completed,
+          lastUpdateTime: Date.now()
+        });
+      },
       setMeetingStartedAt: (startedAt) => set({ meetingStartedAt: startedAt }),
       setRoomId: (roomId) => set({ roomId }),
       updateLastUpdateTime: () => set({ lastUpdateTime: Date.now() }),
@@ -79,8 +87,14 @@ export const useTimerStore = create<TimerState & TimerActions>()(
       initializeTimer: (roomId, startedAt) => {
         const currentState = get();
         
-        // 같은 방이거나 처음 입장하는 경우에만 상태 설정
-        if (!currentState.roomId || currentState.roomId === roomId) {
+        // 같은 방이고 이미 초기화된 경우 새로고침으로 간주하여 상태 유지
+        if (currentState.roomId === roomId && currentState.meetingStartedAt) {
+          console.log('새로고침 감지 - 기존 타이머 상태 유지');
+          return;
+        }
+        
+        // 다른 방이거나 처음 입장하는 경우에만 상태 설정
+        if (!currentState.roomId || currentState.roomId !== roomId) {
           console.log('타이머 초기화 - 주제 읽기 모드로 시작');
           set({
             roomId,
@@ -91,7 +105,6 @@ export const useTimerStore = create<TimerState & TimerActions>()(
             lastUpdateTime: Date.now(),
           });
         }
-        // 다른 방으로 이동하는 경우는 상태를 건드리지 않음 (새로고침 방지)
       },
 
       clearAllData: () => {
@@ -105,6 +118,22 @@ export const useTimerStore = create<TimerState & TimerActions>()(
           roomId: null,
           lastUpdateTime: Date.now(),
         });
+      },
+
+      syncFromMessage: (message) => {
+        console.log('동기화 메시지로부터 상태 업데이트:', message);
+        set({
+          countdown: message.countdown,
+          currentSpeakerIndex: message.currentSpeakerIndex,
+          isPresentationActive: message.isPresentationActive,
+          lastUpdateTime: Date.now(),
+        });
+      },
+
+      setIsHost: (isHost) => {
+        // 호스트 여부는 별도 상태로 관리하지 않고, 
+        // useTimer에서 TimerSyncService를 통해 관리
+        console.log('호스트 여부 설정:', isHost);
       },
     }),
     {
