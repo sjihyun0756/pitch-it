@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { VideoTrackInfo } from '../../../types/interfaces/rooms';
+import { getIndexByParticipantId } from '../../../utils/roomUtils';
 
 interface VideoSmallListsProps {
   videoTracks: VideoTrackInfo[];
@@ -8,8 +9,7 @@ interface VideoSmallListsProps {
 const VideoSmallLists = ({ videoTracks }: VideoSmallListsProps) => {
   return (
     <div>
-      <h3>다른 참가자들 ({videoTracks.length})</h3>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+      <div className="flex flex-wrap gap-4 justify-center">
         {videoTracks.map((track) => (
           <VideoSmallItem key={track.trackSid} track={track} />
         ))}
@@ -32,7 +32,7 @@ const VideoSmallItem = ({ track }: { track: VideoTrackInfo }) => {
   return (
     <div className="mb-4">
       <div style={{ fontSize: 12, marginBottom: 4 }}>
-        {track.participantIdentity}
+        {getIndexByParticipantId(track.participantIdentity) + 1}번 참가자
       </div>
       <video
         ref={videoRef}

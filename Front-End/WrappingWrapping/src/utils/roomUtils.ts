@@ -3,6 +3,7 @@ import type { ReservationInfo } from '../types/interfaces/mypage';
 import { roomApiController } from '../api/roomApiController';
 import { jwtDecode } from 'jwt-decode';
 import { AuthUtils } from './authUtils';
+import { useRoomStore } from '../stores/useRoomStore';
 
 export const findLabelByValue = (value: string): string => {
   const job = jobs.find((job) => job.value === value);
@@ -41,4 +42,10 @@ export const getToken = async (roomId: string): Promise<string> => {
   });
   const liveKitToken = response.data.result;
   return liveKitToken;
+};
+
+export const getIndexByParticipantId = (id: string): number => {
+  const roomStore = useRoomStore.getState();
+  const participants = roomStore.presentationOrder;
+  return participants.indexOf(id);
 };

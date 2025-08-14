@@ -22,27 +22,25 @@ import { useRoom } from '../../hooks/useRooms';
 import { usePresentationOrder } from '../../hooks/usePresentationOrder';
 
 const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
-// const REQUIREMENT_DISPLAY_TIME = 10 * 60 * 1000; // 10분
-const REQUIREMENT_DISPLAY_TIME = 20 * 1000; // 10분
-// const PRESENTATION_TIME = 5 * 60 * 1000; // 5분 (발표 시간)
-const PRESENTATION_TIME = 20 * 1000; // 5분 (발표 시간)
+// const REQUIREMENT_DISPLAY_TIME = 10 * 60 * 1000;
+const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
+// const PRESENTATION_TIME = 5 * 60 * 1000;
+const PRESENTATION_TIME = 10 * 1000;
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
-  if (!roomId) {
-    return <div>방 ID가 없습니다.</div>;
-  }
+  if (!roomId) return <div>방 ID가 없습니다.</div>;
 
-  // 화면 상태 관리
+  // 화면 상태
   const [showRequirements, setShowRequirements] = useState(true);
   const [currentPresenterIndex, setCurrentPresenterIndex] = useState(0);
   const [presentationStartTime, setPresentationStartTime] = useState<
     number | null
   >(null);
 
-  // 방 상태 관리
+  // 방 상태
   const [roomState, setRoomState] = useState({
     liveKitRoom: null as Room | null,
     localTrack: null as LocalVideoTrack | null,
@@ -55,47 +53,44 @@ export default function RoomMeeting() {
   const cleanupRef = useRef<(() => void) | null>(null);
   const startTimeRef = useRef<number>(Date.now());
 
-  // 방 정보 가져오기
+  // 🔊 오디오 엘리먼트를 숨겨서 보관할 컨테이너
+  const audioSinkRef = useRef<HTMLDivElement>(null);
+
+  // 방/순서
   const { room } = useRoom(roomId);
   const { order } = usePresentationOrder(roomId);
 
-  // 요구사항 화면 타이머를 위한 endTime 계산
-  const requirementEndTime = useMemo(() => {
-    return new Date(
-      startTimeRef.current + REQUIREMENT_DISPLAY_TIME,
-    ).toISOString();
-  }, []);
+  const requirementEndTime = useMemo(
+    () =>
+      new Date(startTimeRef.current + REQUIREMENT_DISPLAY_TIME).toISOString(),
+    [],
+  );
 
-  // 발표 타이머를 위한 endTime 계산
   const presentationEndTime = useMemo(() => {
     if (!presentationStartTime) return null;
     return new Date(presentationStartTime + PRESENTATION_TIME).toISOString();
   }, [presentationStartTime]);
 
-  // 현재 발표자 정보
   const currentPresenter = useMemo(() => {
     if (order.length === 0) return null;
     return order[currentPresenterIndex];
   }, [order, currentPresenterIndex]);
 
-  // 내가 현재 발표자인지 확인
-  const isMyTurn = useMemo(() => {
-    return roomState.myKey === currentPresenter;
-  }, [roomState.myKey, currentPresenter]);
+  const isMyTurn = useMemo(
+    () => roomState.myKey === currentPresenter,
+    [roomState.myKey, currentPresenter],
+  );
 
-  // 수동으로 비디오 화면으로 전환하는 함수
   const skipToVideo = useCallback(() => {
     setShowRequirements(false);
     setPresentationStartTime(Date.now());
   }, []);
 
-  // 요구사항 표시 시간 만료 시 자동으로 발표 시작
   const handleRequirementExpire = useCallback(() => {
     setShowRequirements(false);
     setPresentationStartTime(Date.now());
   }, []);
 
-  // 발표 시간 만료 시 다음 발표자로 이동
   const handlePresentationExpire = useCallback(() => {
     if (currentPresenterIndex < order.length - 1) {
       setCurrentPresenterIndex((prev) => prev + 1);
@@ -103,7 +98,6 @@ export default function RoomMeeting() {
     }
   }, [currentPresenterIndex, order.length]);
 
-  // 수동으로 다음 발표자로 이동
   const nextPresenter = useCallback(() => {
     if (currentPresenterIndex < order.length - 1) {
       setCurrentPresenterIndex((prev) => prev + 1);
@@ -111,7 +105,6 @@ export default function RoomMeeting() {
     }
   }, [currentPresenterIndex, order.length]);
 
-  // 로그 최적화 - 데이터가 모두 로드된 후에만 출력
   useEffect(() => {
     if (room && order.length > 0) {
       console.log('✅ 방 정보 로드 완료:', room);
@@ -119,7 +112,6 @@ export default function RoomMeeting() {
     }
   }, [room, order]);
 
-  // 이벤트 핸들러들을 useCallback으로 메모이제이션
   const handleConnected = useCallback((room: Room) => {
     console.log('✅ LiveKit 서버 연결 성공');
     const identity = room.localParticipant.identity;
@@ -131,9 +123,8 @@ export default function RoomMeeting() {
     }));
 
     console.log('내 참가자 ID:', identity);
-    console.log('=== 기존 참가자 트랙 상태 ===');
-    room.remoteParticipants.forEach((participant) => {
-      console.log(`참가자 ${participant.identity}`);
+    room.remoteParticipants.forEach((p) => {
+      console.log(`참가자 ${p.identity}`);
     });
   }, []);
 
@@ -156,6 +147,7 @@ export default function RoomMeeting() {
     [],
   );
 
+  // ⬇️ 오디오를 body에 붙이지 말고 숨긴 컨테이너에 관리
   const handleTrackSubscribed = useCallback(
     (
       track: RemoteTrack,
@@ -164,16 +156,19 @@ export default function RoomMeeting() {
     ) => {
       if (publication.kind === 'audio') {
         try {
-          const audioElement = document.createElement('audio');
-          audioElement.autoplay = true;
-          audioElement.controls = true;
-          audioElement.style.display = 'block';
-          audioElement.style.margin = '10px';
-
-          track.attach(audioElement);
-          document.body.appendChild(audioElement);
-
-          console.log('🔊 오디오 엘리먼트에 연결됨');
+          const sid = publication.trackSid;
+          const exists = audioSinkRef.current?.querySelector<HTMLAudioElement>(
+            `audio[data-track-sid="${sid}"]`,
+          );
+          if (!exists) {
+            const el = document.createElement('audio');
+            el.autoplay = true;
+            el.controls = false; // 화면에 노출 금지
+            el.dataset.trackSid = sid; // 중복 방지 키
+            track.attach(el as HTMLMediaElement);
+            audioSinkRef.current?.appendChild(el);
+          }
+          console.log('🔊 오디오 attached:', publication.trackSid);
         } catch (error) {
           console.error('오디오 연결 실패:', error);
         }
@@ -199,12 +194,26 @@ export default function RoomMeeting() {
       publication: RemoteTrackPublication,
       _participant: RemoteParticipant,
     ) => {
-      console.log('📹 원격 트랙 구독 해제됨');
+      if (publication.kind === 'audio') {
+        const sid = publication.trackSid;
+        const el = audioSinkRef.current?.querySelector<HTMLAudioElement>(
+          `audio[data-track-sid="${sid}"]`,
+        );
+        if (el) {
+          try {
+            _track.detach(el as HTMLMediaElement);
+          } catch (e) {
+            console.error('오디오 detach 실패:', e);
+          }
+          el.remove();
+          console.log('🔇 오디오 detached & removed:', sid);
+        }
+      }
 
       setRoomState((prev) => ({
         ...prev,
         remoteTracks: prev.remoteTracks.filter(
-          (track) => track.trackPublication.trackSid !== publication.trackSid,
+          (t) => t.trackPublication.trackSid !== publication.trackSid,
         ),
       }));
     },
@@ -213,27 +222,19 @@ export default function RoomMeeting() {
 
   const handleLocalTrackPublished = useCallback((publication: any) => {
     console.log('📹 로컬 트랙 발행됨:', publication.kind);
-
     if (publication.kind === 'video' && publication.videoTrack) {
-      setRoomState((prev) => ({
-        ...prev,
-        localTrack: publication.videoTrack,
-      }));
+      setRoomState((prev) => ({ ...prev, localTrack: publication.videoTrack }));
     }
   }, []);
 
   const handleLocalTrackUnpublished = useCallback((publication: any) => {
     console.log('📹 로컬 트랙 발행 해제됨:', publication.kind);
-
     if (publication.kind === 'video') {
-      setRoomState((prev) => ({
-        ...prev,
-        localTrack: null,
-      }));
+      setRoomState((prev) => ({ ...prev, localTrack: null }));
     }
   }, []);
 
-  // Room 초기 연결 (요구사항 화면과 상관없이 백그라운드에서 진행)
+  // 초기 연결
   useEffect(() => {
     if (isConnecting.current || !roomId) return;
 
@@ -251,7 +252,6 @@ export default function RoomMeeting() {
             : undefined,
         });
 
-        // 이벤트 리스너 등록
         r.on(RoomEvent.Connected, () => handleConnected(r!));
         r.on(RoomEvent.Disconnected, handleDisconnected);
         r.on(RoomEvent.ParticipantConnected, handleParticipantConnected);
@@ -261,7 +261,6 @@ export default function RoomMeeting() {
         r.on(RoomEvent.LocalTrackPublished, handleLocalTrackPublished);
         r.on(RoomEvent.LocalTrackUnpublished, handleLocalTrackUnpublished);
 
-        // 토큰 획득 및 연결
         const token = await getToken(roomId);
         console.log('🗝️ 토큰 획득:', token);
 
@@ -270,24 +269,16 @@ export default function RoomMeeting() {
           maxRetries: 5,
         });
 
-        // 카메라와 마이크 활성화
+        // 초기 미디어 상태 반영
         await r.localParticipant.enableCameraAndMicrophone();
-
-        // 초기 설정 적용
         await r.localParticipant.setCameraEnabled(isCameraOn);
         await r.localParticipant.setMicrophoneEnabled(isMicOn);
 
-        setRoomState((prev) => ({
-          ...prev,
-          liveKitRoom: r,
-        }));
-
+        setRoomState((prev) => ({ ...prev, liveKitRoom: r }));
         console.log('✅ Room 초기화 완료');
       } catch (error) {
         console.error('Room 초기화 실패:', error);
-        if (r) {
-          await r.disconnect();
-        }
+        if (r) await r.disconnect();
       } finally {
         isConnecting.current = false;
       }
@@ -295,22 +286,25 @@ export default function RoomMeeting() {
 
     initializeRoom();
 
-    // cleanup 함수
     cleanupRef.current = async () => {
       if (r) {
         r.removeAllListeners();
         await r.disconnect();
-
-        setRoomState({
-          liveKitRoom: null,
-          localTrack: null,
-          remoteTracks: [],
-          myKey: '',
-          isConnected: false,
-        });
-
-        console.log('✅ Room 정리 완료');
       }
+      // 🔥 숨김 컨테이너 정리
+      audioSinkRef.current
+        ?.querySelectorAll('audio')
+        .forEach((a) => a.remove());
+
+      setRoomState({
+        liveKitRoom: null,
+        localTrack: null,
+        remoteTracks: [],
+        myKey: '',
+        isConnected: false,
+      });
+
+      console.log('✅ Room 정리 완료');
     };
 
     return () => {
@@ -330,7 +324,7 @@ export default function RoomMeeting() {
     handleLocalTrackUnpublished,
   ]);
 
-  // 미디어 설정 변경 처리
+  // 미디어 설정 변경
   useEffect(() => {
     if (!roomState.liveKitRoom || !roomState.isConnected) return;
 
@@ -351,31 +345,29 @@ export default function RoomMeeting() {
     updateMediaSettings();
   }, [roomState.liveKitRoom, roomState.isConnected, isCameraOn, isMicOn]);
 
-  // 메모이제이션된 값들
   const participantCount = useMemo(() => {
     if (!roomState.liveKitRoom) return 0;
     return roomState.liveKitRoom.remoteParticipants.size + 1;
   }, [roomState.liveKitRoom]);
 
-  const connectionStatus = useMemo(() => {
-    return roomState.isConnected ? '연결됨' : '연결 안됨';
-  }, [roomState.isConnected]);
+  const connectionStatus = useMemo(
+    () => (roomState.isConnected ? '연결됨' : '연결 안됨'),
+    [roomState.isConnected],
+  );
 
-  // 현재 발표자의 비디오 트랙 찾기
   const presenterVideoTrack = useMemo(() => {
-    if (isMyTurn) {
-      return { type: 'local', track: roomState.localTrack };
-    }
+    if (isMyTurn)
+      return { type: 'local' as const, track: roomState.localTrack };
 
     const presenterTrack = roomState.remoteTracks.find(
-      (track) =>
-        track.participantIdentity === currentPresenter &&
-        track.trackPublication.kind === 'video',
+      (t) =>
+        t.participantIdentity === currentPresenter &&
+        t.trackPublication.kind === 'video',
     );
 
     return presenterTrack
       ? {
-          type: 'remote',
+          type: 'remote' as const,
           track: presenterTrack.trackPublication.videoTrack,
         }
       : null;
@@ -386,11 +378,8 @@ export default function RoomMeeting() {
     roomState.remoteTracks,
   ]);
 
-  // 나머지 참가자들의 비디오 트랙들 (발표자 제외)
   const otherVideoTracks = useMemo(() => {
     const tracks: VideoTrackInfo[] = [];
-
-    // 로컬 트랙 (내가 발표자가 아닐 때만)
     if (!isMyTurn && roomState.localTrack) {
       tracks.push({
         type: 'local',
@@ -399,23 +388,19 @@ export default function RoomMeeting() {
         trackSid: 'local',
       });
     }
-
-    // 원격 트랙들 (현재 발표자 제외)
     const remoteVideoTracks = roomState.remoteTracks.filter(
-      (track) =>
-        track.trackPublication.kind === 'video' &&
-        track.participantIdentity !== currentPresenter,
+      (t) =>
+        t.trackPublication.kind === 'video' &&
+        t.participantIdentity !== currentPresenter,
     );
-
-    remoteVideoTracks.forEach((track) => {
+    remoteVideoTracks.forEach((t) => {
       tracks.push({
         type: 'remote',
-        track: track.trackPublication.videoTrack,
-        participantIdentity: track.participantIdentity,
-        trackSid: track.trackPublication.trackSid,
+        track: t.trackPublication.videoTrack,
+        participantIdentity: t.participantIdentity,
+        trackSid: t.trackPublication.trackSid,
       });
     });
-
     return tracks;
   }, [
     isMyTurn,
@@ -425,7 +410,7 @@ export default function RoomMeeting() {
     roomState.myKey,
   ]);
 
-  // 요구사항 화면 표시
+  // 요구사항 화면
   if (showRequirements && room) {
     return (
       <RequirementDisplay
@@ -443,83 +428,67 @@ export default function RoomMeeting() {
 
   // 비디오 회의 화면
   return (
-    <div style={{ padding: 24, position: 'relative' }}>
+    <div>
       {/* 타이머 */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 24,
-          left: 24,
-          backgroundColor: 'rgba(0, 0, 0, 0.7)',
-          color: 'white',
-          padding: '8px 12px',
-          borderRadius: 8,
-          fontSize: 18,
-          fontWeight: 'bold',
-          zIndex: 10,
-        }}
-      >
-        <Timer
-          endTime={presentationEndTime}
-          onExpire={handlePresentationExpire}
-        />
+      <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8 z-50">
+        <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
+          <Timer
+            endTime={presentationEndTime}
+            onExpire={handlePresentationExpire}
+          />
+        </span>
       </div>
 
-      <h2>회의실 {roomId}</h2>
-
+      {/* <h2>회의실 {roomId}</h2>
       <div style={{ marginBottom: 16 }}>
         연결 상태: {connectionStatus}
         {roomState.myKey && ` | 내 ID: ${roomState.myKey}`}
-      </div>
+      </div> */}
 
-      {roomState.liveKitRoom && (
-        <div style={{ marginBottom: 16 }}>참가자 수: {participantCount}</div>
-      )}
-
-      {/* 발표 순서 정보 */}
-      {order.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <div>
-            현재 발표자: {currentPresenter} ({currentPresenterIndex + 1}/
-            {order.length})
+      <div className="m-4">
+        {order.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            {currentPresenterIndex < order.length - 1 &&
+              currentPresenter === roomState.myKey && ( // 내 차례일 때만 버튼 표시
+                <button
+                  onClick={nextPresenter}
+                  style={{
+                    marginTop: 8,
+                    padding: '4px 8px',
+                    backgroundColor: '#007bff',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: 4,
+                    cursor: 'pointer',
+                  }}
+                >
+                  다음 발표자
+                </button>
+              )}
           </div>
-          <div>발표 순서: {order.join(' → ')}</div>
-          {currentPresenterIndex < order.length - 1 && (
-            <button
-              onClick={nextPresenter}
-              style={{
-                marginTop: 8,
-                padding: '4px 8px',
-                backgroundColor: '#007bff',
-                color: 'white',
-                border: 'none',
-                borderRadius: 4,
-                cursor: 'pointer',
-              }}
-            >
-              다음 발표자
-            </button>
-          )}
-        </div>
-      )}
+        )}
 
-      {/* 발표자 비디오 */}
-      <VideoBig
-        localTrack={
-          presenterVideoTrack?.type === 'local'
-            ? presenterVideoTrack.track
-            : null
-        }
-        remoteTrack={
-          presenterVideoTrack?.type === 'remote'
-            ? presenterVideoTrack.track
-            : null
-        }
-        presenterName={currentPresenter}
-      />
+        {/* 발표자 비디오 */}
+        <VideoBig
+          localTrack={
+            presenterVideoTrack?.type === 'local'
+              ? presenterVideoTrack.track
+              : null
+          }
+          remoteTrack={
+            presenterVideoTrack?.type === 'remote'
+              ? presenterVideoTrack.track
+              : null
+          }
+          presenterName={currentPresenter}
+        />
 
-      {/* 다른 참가자들의 비디오 */}
-      <VideoSmallLists videoTracks={otherVideoTracks} />
+        {/* 다른 참가자들 비디오 */}
+        <VideoSmallLists videoTracks={otherVideoTracks} />
+
+        {/* 🔇 숨김 오디오 컨테이너: 여기로만 오디오 엘리먼트를 붙임 */}
+        <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
+      </div>
     </div>
   );
 }

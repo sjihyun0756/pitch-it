@@ -22,7 +22,7 @@ const RequirementDisplay = ({
   return (
     <div>
       <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8">
-        <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
+        <span className="text-2xl w-[100px] bg-watermelon rounded-full px-2 py-1 text-center font-bold">
           <Timer endTime={endTime} onExpire={onSkip} />
         </span>
       </div>

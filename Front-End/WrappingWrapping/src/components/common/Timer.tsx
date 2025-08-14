@@ -49,7 +49,7 @@ const Timer = ({ endTime, onExpire }: TimerProps) => {
   return (
     <div>
       {minute !== null && second !== null ? (
-        <span className={isExpired ? 'text-red-500' : ''}>
+        <span>
           {isExpired ? '00:00' : `${minute}:${second < 10 ? '0' : ''}${second}`}
         </span>
       ) : (

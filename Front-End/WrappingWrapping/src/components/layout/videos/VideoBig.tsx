@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
+import { getIndexByParticipantId } from '../../../utils/roomUtils';
 
 interface VideoBigProps {
   localTrack?: LocalVideoTrack | RemoteVideoTrack | null;
@@ -33,17 +34,13 @@ const VideoBig = ({
   return (
     <div style={{ marginBottom: 16 }}>
       {presenterName && (
-        <h3 style={{ marginBottom: 8 }}>발표자: {presenterName}</h3>
+        <h3 style={{ marginBottom: 8 }}>
+          발표자: {getIndexByParticipantId(presenterName) + 1}
+        </h3>
       )}
       <video
         ref={videoRef}
-        style={{
-          width: '100%',
-          maxWidth: 800,
-          height: 450,
-          backgroundColor: '#000',
-          borderRadius: 8,
-        }}
+        className="w-full max-w-[800px] rounded-2xl scale-x-[-1]"
         autoPlay
         playsInline
         muted={!!localTrack} // 로컬 트랙일 때만 음소거
