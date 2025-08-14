@@ -17,7 +17,6 @@ export class TimerSyncService {
   private roomId: string | null = null;
   private myKey: string | null = null;
   private isHost: boolean = false;
-  private lastSyncTime: number = 0;
   private syncInterval: NodeJS.Timeout | null = null;
 
   constructor(stompService: StompService) {

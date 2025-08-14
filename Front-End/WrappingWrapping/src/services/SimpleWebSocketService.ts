@@ -15,9 +15,6 @@ export class SimpleWebSocketService {
   private roomId: string | null = null;
   private myKey: string | null = null;
   private isHost: boolean = false;
-  private reconnectAttempts: number = 0;
-  private maxReconnectAttempts: number = 5;
-  private reconnectDelay: number = 1000;
 
   constructor() {
     // WebSocket 서버 URL (실제 환경에 맞게 수정 필요)
