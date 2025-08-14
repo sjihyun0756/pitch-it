@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import { getToken } from '../../utils/roomUtils';
-import VideoSmall from '../../components/layout/videos/VideoSmall';
+import VideoBig from '../../components/layout/videos/VideoBig';
+import VideoSmallLists from '../../components/layout/videos/VideoSmallLists';
 // import { useRooms } from '../../hooks/useRooms';
 // import { useRoomStore } from '../../stores/useRoomStore';
 
@@ -251,63 +252,10 @@ export default function RoomMeeting() {
       )}
 
       {/* 내 비디오 */}
-      <div className="mb-4">
-        <h3>내 비디오</h3>
-        {localTrack ? (
-          <video
-            ref={(videoElement) => {
-              if (videoElement && localTrack) {
-                localTrack.attach(videoElement);
-              }
-            }}
-            className="w-[300px] h-[200px] scale-x-[-1]"
-            autoPlay
-            muted
-          />
-        ) : (
-          <div
-            style={{
-              width: 300,
-              height: 200,
-              border: '2px dashed gray',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            카메라 꺼짐
-          </div>
-        )}
-      </div>
+      <VideoBig localTrack={localTrack} />
 
       {/* 다른 참가자들의 비디오 */}
-      <div>
-        <h3>다른 참가자들 ({remoteTracks.length / 2})</h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {remoteTracks.map((remoteTrack) => (
-            <div key={remoteTrack.trackPublication.trackSid} className="mb-4">
-              {remoteTrack.trackPublication.kind === 'video' ? (
-                <video
-                  ref={(videoElement) => {
-                    if (
-                      videoElement &&
-                      remoteTrack.trackPublication.videoTrack
-                    ) {
-                      remoteTrack.trackPublication.videoTrack.attach(
-                        videoElement,
-                      );
-                    }
-                  }}
-                  className="w-[100px] scale-x-[-1]"
-                  autoPlay
-                />
-              ) : (
-                ''
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      <VideoSmallLists remoteTracks={remoteTracks} />
     </div>
   );
 }
