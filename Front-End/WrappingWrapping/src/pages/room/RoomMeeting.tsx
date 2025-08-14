@@ -22,8 +22,10 @@ import { useRoom } from '../../hooks/useRooms';
 import { usePresentationOrder } from '../../hooks/usePresentationOrder';
 
 const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
-const REQUIREMENT_DISPLAY_TIME = 10 * 1000; // 10분
-const PRESENTATION_TIME = 5 * 1000; // 5분 (발표 시간)
+// const REQUIREMENT_DISPLAY_TIME = 10 * 60 * 1000; // 10분
+const REQUIREMENT_DISPLAY_TIME = 20 * 1000; // 10분
+// const PRESENTATION_TIME = 5 * 60 * 1000; // 5분 (발표 시간)
+const PRESENTATION_TIME = 20 * 1000; // 5분 (발표 시간)
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
