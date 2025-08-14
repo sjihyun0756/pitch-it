@@ -48,3 +48,14 @@ export const jobs = [
   { label: '미디어', value: 'MEDIA' },
   { label: '디자인', value: 'DESIGN' },
 ];
+
+export interface RoomMeetingProps {
+  jobCategory: string;
+  modeType: string;
+  participantIds: number[];
+  question: string | null;
+  requirements: string | null;
+  scheduledTime: string;
+  situation: string | null;
+  title: string;
+}

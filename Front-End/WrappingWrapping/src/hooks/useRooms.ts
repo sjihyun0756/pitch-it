@@ -1,65 +1,46 @@
-// src/hooks/useRooms.ts
-
+// src/hooks/useRoom.ts
 import { useEffect, useState } from 'react';
 import { useRoomStore } from '../stores/useRoomStore';
 import apiController from '../api/apiController';
+import { RoomMeetingProps } from '../types/interfaces/mainPage';
 
-// 방 정보 가져오기
-export const useRooms = (roomId: string) => {
-  const [room, setRoom] = useState(null);
-  const [order, setOrder] = useState<string[]>([]);
+export const useRoom = (roomId: string) => {
+  const [room, setRoom] = useState<RoomMeetingProps | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // 방 정보
+    if (!roomId || roomId === '') return;
+
     const fetchRoom = async () => {
+      setLoading(true);
+      setError(null);
+
       try {
         const response = await apiController({
           method: 'GET' as const,
           url: `/reservations/detail/${roomId}`,
         });
+        const data: RoomMeetingProps = response.data.result;
 
-        console.log('방 정보:', response.data);
-
-        setRoom(response.data);
+        setRoom(data);
       } catch (error) {
         console.error('방 정보 가져오기 실패:', error);
+        setError('방 정보를 가져오는데 실패했습니다.');
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchRoom();
-
-    // 발표 순서
-    const fetchOrder = async () => {
-      try {
-        const response = await apiController({
-          method: 'GET' as const,
-          url: `/reservations/order/${roomId}`,
-        });
-
-        console.log('발표 순서:', response.data);
-
-        // order string으로
-        const orderData = response.data.result.order.map(String);
-        setOrder(orderData);
-      } catch (error) {
-        console.error('발표 순서 가져오기 실패:', error);
-      }
-    };
-
-    fetchOrder();
   }, [roomId]);
 
   useEffect(() => {
-    const roomStore = useRoomStore.getState();
+    if (!room) return;
 
+    const roomStore = useRoomStore.getState();
     roomStore.setRoomId(roomId);
-  }, [room]);
+  }, [room, roomId]);
 
-  useEffect(() => {
-    const roomStore = useRoomStore.getState();
-
-    roomStore.setPresentationOrder(order);
-  }, [order]);
-
-  return { room, order };
+  return { room, loading, error };
 };

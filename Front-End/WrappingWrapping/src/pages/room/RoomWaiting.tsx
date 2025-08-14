@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import FilledButton from '../../components/common/FilledButton';
 import Checkbox from '../../components/common/Checkbox';
+import Timer from '../../components/common/Timer';
+import { useRoom } from '../../hooks/useRooms';
 
 type MD = { deviceId: string; label: string };
 
@@ -36,6 +38,9 @@ export default function RoomWaiting() {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const micSrcRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const rafRef = useRef<number | null>(null);
+
+  // 방 정보 가져오기
+  const { room } = useRoom(roomId || '');
 
   // 초기 설정
   useEffect(() => {
@@ -290,10 +295,14 @@ export default function RoomWaiting() {
 
   return (
     <div className="w-full min-h-full py-8 justify-center flex flex-col items-center">
-      <div className="w-full max-w-7xl h-full mx-auto px-4">
-        <h2 className="w-full text-2xl text-center font-semibold mb-6">
+      <div className="flex flex-col w-full max-w-7xl h-full mx-auto px-4">
+        <h2 className="w-full text-3xl text-center font-light mb-1">
           카메라와 마이크 상태를 확인해주세요.
         </h2>
+        <div className="flex gap-2 text-2xl font-thin justify-center mb-4">
+          <div>회의 시작까지</div>
+          <Timer endTime={room?.scheduledTime || null} />
+        </div>
 
         {/* 메인 레이아웃: 1열 -> md에서 (프리뷰 1fr | 패널 280px) */}
         <div className="w-full h-full min-h-fit grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
@@ -314,7 +323,7 @@ export default function RoomWaiting() {
           </div>
 
           {/* 컨트롤 패널 */}
-          <div className="h-full min-w-0 flex flex-col items-stretch justify-between">
+          <div className="h-full min-w-0 flex flex-col items-stretch justify-between gap-6">
             <div className="flex flex-col justify-between gap-3">
               <label className="block">
                 <div className="mb-1">카메라</div>
