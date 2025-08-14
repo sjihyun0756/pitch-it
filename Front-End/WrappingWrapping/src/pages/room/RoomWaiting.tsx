@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import FilledButton from '../../components/common/FilledButton';
+import PreviewFrame from '../../components/layout/videos/PreviewFrame';
 
 type MD = { deviceId: string; label: string };
 
@@ -36,12 +37,10 @@ export default function RoomWaiting() {
   const micSrcRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const rafRef = useRef<number | null>(null);
 
-  // 장치 나열 + 권한 요청 + 프리뷰/레벨계 구성
   useEffect(() => {
     let mounted = true;
     const setup = async () => {
       try {
-        // 권한 요청 (초기 장치 모름 → 기본값으로 요청)
         const stream = await navigator.mediaDevices.getUserMedia({
           video: true,
           audio: true,
@@ -54,12 +53,14 @@ export default function RoomWaiting() {
           await videoRef.current.play().catch(() => {});
         }
 
-        // 장치 목록
         const devices = await navigator.mediaDevices.enumerateDevices();
         setCams(
           devices
             .filter((d) => d.kind === 'videoinput')
-            .map((d) => ({ deviceId: d.deviceId, label: d.label || 'Camera' })),
+            .map((d) => ({
+              deviceId: d.deviceId,
+              label: d.label || 'Camera',
+            })),
         );
         setMics(
           devices
@@ -70,7 +71,6 @@ export default function RoomWaiting() {
             })),
         );
 
-        // 마이크 레벨 미터
         audioCtxRef.current = new AudioContext();
         analyserRef.current = audioCtxRef.current.createAnalyser();
         analyserRef.current.fftSize = 512;
@@ -86,7 +86,7 @@ export default function RoomWaiting() {
           g.clearRect(0, 0, c.width, c.height);
           g.fillStyle = '#222';
           g.fillRect(0, 0, c.width, c.height);
-          // 단순 RMS 바
+
           let sum = 0;
           for (let i = 0; i < data.length; i++) {
             const v = (data[i] - 128) / 128;
@@ -100,7 +100,7 @@ export default function RoomWaiting() {
           rafRef.current = requestAnimationFrame(draw);
         };
         draw();
-      } catch (e: any) {
+      } catch (e) {
         console.error(e);
         setPermError('카메라/마이크 권한이 필요합니다.');
       }
@@ -117,7 +117,6 @@ export default function RoomWaiting() {
     };
   }, []);
 
-  // 장치 변경 시 프리뷰 스트림 갱신
   useEffect(() => {
     const applyDevices = async () => {
       const constraints: MediaStreamConstraints = {
@@ -134,16 +133,13 @@ export default function RoomWaiting() {
       };
       try {
         const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        // 기존 스트림 정리
         previewStreamRef.current?.getTracks().forEach((t) => t.stop());
         previewStreamRef.current = stream;
 
-        // 비디오 프리뷰 교체
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
         }
-        // 마이크 레벨계 입력 교체
         if (audioCtxRef.current && analyserRef.current) {
           micSrcRef.current?.disconnect();
           micSrcRef.current =
@@ -154,103 +150,110 @@ export default function RoomWaiting() {
         console.warn('장치 적용 실패:', e);
       }
     };
-    // 카메라/마이크 on/off 또는 deviceId 바뀔 때마다 반영
     applyDevices();
   }, [isCameraOn, isMicOn, videoDeviceId, audioDeviceId]);
 
   const enterMeeting = () => navigate(`/meeting/${roomId}`);
 
   return (
-    <div style={{ padding: 24, display: 'grid', gap: 16 }}>
-      <h2>대기실 - 장치 확인</h2>
-      {permError && <p style={{ color: 'tomato' }}>{permError}</p>}
+    <div className="w-full min-h-full py-8 justify-center flex flex-col items-center">
+      <div className="max-w-5xl mx-auto px-4">
+        <h2 className="text-2xl text-center font-semibold mb-6">
+          카메라와 마이크 상태를 확인해주세요.
+        </h2>
 
-      <div
-        style={{ display: 'grid', gridTemplateColumns: '1fr 240px', gap: 16 }}
-      >
-        {/* 비디오 프리뷰 */}
-        <div>
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            className="w-[100%] rounded-lg scale-x-[-1]"
-          />
-        </div>
-
-        {/* 컨트롤 패널 */}
-        <div className="grid gap-4">
-          <label>
-            카메라
-            <select
-              value={videoDeviceId || ''}
-              onChange={(e) => setVideoDevice(e.target.value || undefined)}
-              className="w-[100%] bg-my-black"
-            >
-              <option value="">기본</option>
-              {cams.map((d) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            마이크
-            <select
-              value={audioDeviceId || ''}
-              onChange={(e) => setAudioDevice(e.target.value || undefined)}
-              className="w-[100%] bg-my-black"
-            >
-              <option value="">기본</option>
-              {mics.map((d) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div>
-            <label style={{ display: 'block', marginBottom: 6 }}>
-              마이크 입력 레벨
-            </label>
-            <canvas
-              ref={canvasRef}
-              width={220}
-              height={30}
-              className="w-[100%] bg-my-black rounded-lg"
-            />
+        {/* 메인 레이아웃: 1열 -> md에서 (프리뷰 1fr | 패널 280px) */}
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
+          {/* 비디오 프리뷰 */}
+          <div className="min-w-0">
+            <PreviewFrame>
+              {permError ? (
+                <p className="w-full h-48 md:h-[360px] flex text-watermelon text-xl items-center justify-center text-center">
+                  {permError}
+                </p>
+              ) : (
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="w-full aspect-video object-cover rounded-lg scale-x-[-1]"
+                />
+              )}
+            </PreviewFrame>
           </div>
 
-          <div className="flex justify-between items-center">
-            <label>
-              <input
-                type="checkbox"
-                checked={isCameraOn}
-                onChange={(e) => setCameraOn(e.target.checked)}
-              />{' '}
-              카메라 켜기
+          {/* 컨트롤 패널 */}
+          <div className="min-w-0 grid gap-4">
+            <label className="block">
+              <div className="mb-1">카메라</div>
+              <select
+                value={videoDeviceId || ''}
+                onChange={(e) => setVideoDevice(e.target.value || undefined)}
+                className="w-full bg-my-black rounded-md p-2"
+              >
+                <option value="">기본</option>
+                {cams.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={isMicOn}
-                onChange={(e) => setMicOn(e.target.checked)}
-              />{' '}
-              마이크 켜기
-            </label>
-          </div>
 
-          <FilledButton onClick={enterMeeting} label={'회의 입장'} />
+            <label className="block">
+              <div className="mb-1">마이크</div>
+              <select
+                value={audioDeviceId || ''}
+                onChange={(e) => setAudioDevice(e.target.value || undefined)}
+                className="w-full bg-my-black rounded-md p-2"
+              >
+                <option value="">기본</option>
+                {mics.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div>
+              <label className="block mb-1">마이크 입력 레벨</label>
+              <canvas
+                ref={canvasRef}
+                width={220}
+                height={30}
+                className="w-full bg-my-black rounded-lg"
+              />
+            </div>
+
+            <div className="flex justify-between items-center">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isCameraOn}
+                  onChange={(e) => setCameraOn(e.target.checked)}
+                />
+                <span>카메라 켜기</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isMicOn}
+                  onChange={(e) => setMicOn(e.target.checked)}
+                />
+                <span>마이크 켜기</span>
+              </label>
+            </div>
+
+            <FilledButton onClick={enterMeeting} label="회의 입장" />
+          </div>
         </div>
+
+        {/* <small className="block mt-4 opacity-70">
+          * 일부 브라우저에서는 오디오 출력 장치 전환에 <code>setSinkId</code>{' '}
+          지원이 필요합니다(HTTPS 권장).
+        </small> */}
       </div>
-
-      <small style={{ opacity: 0.7 }}>
-        * 일부 브라우저에서는 오디오 출력 장치 전환에 <code>setSinkId</code>{' '}
-        지원이 필요합니다(HTTPS 권장).
-      </small>
     </div>
   );
 }
