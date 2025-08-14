@@ -1,8 +1,16 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
-import type { TrackInfo } from '../../types/interfaces/rooms';
 import { getToken } from '../../utils/roomUtils';
+<<<<<<< Updated upstream
+=======
+import VideoSmall from '../../components/layout/videos/VideoSmall';
+// import { useRooms } from '../../hooks/useRooms';
+// import { useRoomStore } from '../../stores/useRoomStore';
+
+import type { TrackInfo } from '../../types/interfaces/rooms';
+// import type { RoomInfo } from '../../types/interfaces/rooms';
+>>>>>>> Stashed changes
 
 import {
   LocalVideoTrack,
@@ -17,12 +25,22 @@ const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
+<<<<<<< Updated upstream
+=======
+  // const navigate = useNavigate();
+>>>>>>> Stashed changes
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
+  if (!roomId) {
+    return;
+  }
+
   // 방 상태 관리
-  const [room, setRoom] = useState<Room | null>(null);
-  // 내 비디오 상태
+  const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null);
+  // 로컬 비디오 트랙
   const [localTrack, setLocalTrack] = useState<LocalVideoTrack | null>(null);
+  // 발표자 비디오 상태
+  // const [presenter, setPresenter] = useState<string | null>(null);
   // 다른 참여자들의 트랙 정보
   const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
 
@@ -35,6 +53,11 @@ export default function RoomMeeting() {
   const [isConnected, setIsConnected] = useState(false);
   const isConnecting = useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
+
+  // const { room, order } = useRooms(roomId);
+
+  // console.log('방 정보:', room);
+  // console.log('발표 순서:', order);
 
   // 1. Room 초기 연결
   useEffect(() => {
@@ -146,6 +169,7 @@ export default function RoomMeeting() {
 
         // 토큰 획득
         const token = await getToken(roomId);
+        console.log('🗝️ 토큰 획득: ', token);
 
         // LiveKit 서버에 연결
         await r.connect(LIVEKIT_URL, token, {
@@ -159,7 +183,7 @@ export default function RoomMeeting() {
         await r.localParticipant.setCameraEnabled(isCameraOn);
         await r.localParticipant.setMicrophoneEnabled(isMicOn);
 
-        setRoom(r);
+        setLiveKitRoom(r);
         console.log('✅ Room 초기화 완료');
       } catch (error) {
         console.error('Room 초기화 실패:', error);
@@ -185,7 +209,7 @@ export default function RoomMeeting() {
         await r.disconnect();
 
         // 상태 초기화
-        setRoom(null);
+        setLiveKitRoom(null);
         setLocalTrack(null);
         setRemoteTracks([]);
         setIsConnected(false);
@@ -202,12 +226,12 @@ export default function RoomMeeting() {
 
   // 미디어 설정 변경 처리 (연결된 후에만 실행)
   useEffect(() => {
-    if (!room || !isConnected) return;
+    if (!liveKitRoom || !isConnected) return;
 
     const updateMediaSettings = async () => {
       try {
-        await room.localParticipant.setCameraEnabled(isCameraOn);
-        await room.localParticipant.setMicrophoneEnabled(isMicOn);
+        await liveKitRoom.localParticipant.setCameraEnabled(isCameraOn);
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(isMicOn);
         console.log('⚙️ 미디어 설정 업데이트:', { isCameraOn, isMicOn });
       } catch (error) {
         console.error('❌ 미디어 설정 업데이트 실패:', error);
@@ -215,7 +239,7 @@ export default function RoomMeeting() {
     };
 
     updateMediaSettings();
-  }, [room, isConnected, isCameraOn, isMicOn]);
+  }, [liveKitRoom, isConnected, isCameraOn, isMicOn]);
 
   return (
     <div style={{ padding: 24 }}>
@@ -226,12 +250,13 @@ export default function RoomMeeting() {
         {myKey && ` | 내 ID: ${myKey}`}
       </div>
 
-      {room && (
+      {liveKitRoom && (
         <div style={{ marginBottom: 16 }}>
-          참가자 수: {room.remoteParticipants.size + 1}
+          참가자 수: {liveKitRoom.remoteParticipants.size + 1}
         </div>
       )}
 
+<<<<<<< Updated upstream
       {/* 내 비디오 */}
       <div className="mb-4">
         <h3>내 비디오</h3>
@@ -261,6 +286,10 @@ export default function RoomMeeting() {
           </div>
         )}
       </div>
+=======
+      {/* 발표자 비디오 */}
+      <VideoBig localTrack={localTrack} />
+>>>>>>> Stashed changes
 
       {/* 다른 참가자들의 비디오 */}
       <div>
