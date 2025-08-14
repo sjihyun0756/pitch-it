@@ -1,3 +1,5 @@
+// src/pages/room/RoomMeeting.tsx
+
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
@@ -7,8 +9,8 @@ import { useLiveKitRoom } from '../../hooks/useLiveKitRoom';
 import { usePresentationFlow } from '../../hooks/usePresentationFlow';
 import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
-import RequirementDisplay from '../../components/room/RequirementDisplay';
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
+import RequirementDisplay from '../../components/room/RequirementDisplay';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -107,6 +109,7 @@ export default function RoomMeeting() {
       isMyTurn={isMyTurn}
       isLastPresenter={isLastPresenter}
       onNextPresenter={nextPresenter}
+      myKey={myKey}
       presenterVideoTrack={presenterVideoTrack}
       otherVideoTracks={otherVideoTracks}
       audioSinkRef={audioSinkRef}

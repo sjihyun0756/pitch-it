@@ -33,17 +33,20 @@ const VideoBig = ({
 
   return (
     <div style={{ marginBottom: 16 }}>
-      {presenterName && (
-        <h3 style={{ marginBottom: 8 }}>
-          발표자: {getIndexByParticipantId(presenterName) + 1}
-        </h3>
-      )}
+      <div className="flex gap-1">
+        {presenterName && (
+          <h3 className="mb-2">
+            발표자: {getIndexByParticipantId(presenterName) + 1}
+          </h3>
+        )}
+        {localTrack && <span className="text-watermelon font-bold"> (나)</span>}
+      </div>
       <video
         ref={videoRef}
         className="w-full max-w-[800px] rounded-2xl scale-x-[-1]"
         autoPlay
         playsInline
-        muted={!!localTrack} // 로컬 트랙일 때만 음소거
+        muted={!!localTrack} // 로컬 트랙일 때 음소거
       />
     </div>
   );

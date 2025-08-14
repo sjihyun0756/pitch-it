@@ -18,6 +18,9 @@ interface VideoMeetingScreenProps {
   isLastPresenter: boolean;
   onNextPresenter: () => void;
 
+  // 사용자 식별
+  myKey: string;
+
   // 비디오 트랙 관련
   presenterVideoTrack: {
     type: 'local' | 'remote';
@@ -37,6 +40,7 @@ const VideoMeetingScreen = ({
   isMyTurn,
   isLastPresenter,
   onNextPresenter,
+  myKey,
   presenterVideoTrack,
   otherVideoTracks,
   audioSinkRef,
@@ -90,7 +94,7 @@ const VideoMeetingScreen = ({
         />
 
         {/* 다른 참가자들 비디오 */}
-        <VideoSmallLists videoTracks={otherVideoTracks} />
+        <VideoSmallLists videoTracks={otherVideoTracks} myKey={myKey} />
 
         {/* 숨김 오디오 컨테이너 */}
         <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
