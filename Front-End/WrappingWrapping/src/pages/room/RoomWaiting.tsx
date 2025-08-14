@@ -293,26 +293,44 @@ export default function RoomWaiting() {
 
   const enterMeeting = () => navigate(`/meeting/${roomId}`);
 
+  const exitMeeting = () => navigate(`/mypage`);
+
   return (
-    <div className="w-full min-h-full py-8 justify-center flex flex-col items-center">
-      <div className="flex flex-col w-full max-w-7xl h-full mx-auto px-4">
-        <h2 className="w-full text-3xl text-center font-light mb-1">
-          카메라와 마이크 상태를 확인해주세요.
-        </h2>
-        <div className="flex gap-2 text-2xl font-thin justify-center mb-4">
-          <div>회의 시작까지</div>
+    <div className="w-full min-h-screen bg-my-black flex flex-col">
+      {/* 상단 헤더 영역 */}
+      <div className="flex items-center justify-between p-6">
+        {/* 왼쪽 타이머 */}
+        <div className="bg-watermelon rounded-3xl px-4 py-2 text-my-black font-bold text-xl">
           <Timer
             endTime={room?.scheduledTime || null}
             onExpire={enterMeeting}
           />
         </div>
 
-        {/* 메인 레이아웃: 1열 -> md에서 (프리뷰 1fr | 패널 280px) */}
-        <div className="w-full h-full min-h-fit grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
-          {/* 비디오 프리뷰 */}
-          <div className="w-full h-full">
+        {/* 중앙 제목 */}
+        <h1 className="text-my-white text-2xl font-medium">
+          카메라 / 오디오 상태 점검
+        </h1>
+
+        {/* 오른쪽 입장 버튼 */}
+        <button
+          onClick={exitMeeting}
+          className="bg-watermelon hover:bg-watermelon text-my-black rounded-full w-12 h-12 flex items-center justify-center transition-colors"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15" />
+            
+          </svg>
+        </button>
+      </div>
+
+      {/* 메인 콘텐츠 영역 */}
+      <div className="flex-1 flex flex-col xl:flex-row gap-6 p-6">
+        {/* 비디오 프리뷰 영역 */}
+        <div className="flex-1 flex flex-col items-center">
+          <div className="w-full max-w-4xl">
             {permError ? (
-              <div className="w-full aspect-video flex text-watermelon text-xl items-center justify-center text-center bg-black/50 rounded-lg">
+              <div className="w-full aspect-video flex text-watermelon text-xl items-center justify-center text-center bg-my-black rounded-3xl border-2 border-watermelon">
                 {permError}
               </div>
             ) : (
@@ -320,16 +338,17 @@ export default function RoomWaiting() {
                 ref={videoRef}
                 playsInline
                 muted
-                className="w-full aspect-video object-cover rounded-lg scale-x-[-1]"
+                className="w-full aspect-video object-cover rounded-3xl border-2 border-watermelon"
               />
             )}
           </div>
+        </div>
 
           {/* 컨트롤 패널 */}
           <div className="h-full min-w-0 flex flex-col items-stretch justify-between gap-6">
             <div className="flex flex-col justify-between gap-3">
               <label className="block">
-                <div className="mb-1">카메라</div>
+                <div className="mb-1 text-xl">카메라</div>
                 <select
                   value={videoDeviceId || ''}
                   onChange={(e) => handleVideoDeviceChange(e.target.value)}
@@ -347,7 +366,7 @@ export default function RoomWaiting() {
               </label>
 
               <label className="block">
-                <div className="mb-1">마이크</div>
+                <div className="mb-1 text-xl">마이크</div>
                 <select
                   value={audioDeviceId || ''}
                   onChange={(e) => handleAudioDeviceChange(e.target.value)}
@@ -363,35 +382,45 @@ export default function RoomWaiting() {
                 </select>
               </label>
 
-              <div>
-                <label className="block mb-1">마이크 입력 레벨</label>
-                <canvas
-                  ref={canvasRef}
-                  width={220}
-                  height={30}
-                  className="w-full bg-my-black rounded-lg"
-                />
-              </div>
-
-              <div className="flex md:justify-between items-center gap-8">
-                <Checkbox
-                  label="카메라 켜기"
-                  checked={isCameraOn}
-                  onChange={handleCameraToggle}
-                />
-                <Checkbox
-                  label="마이크 켜기"
-                  checked={isMicOn}
-                  onChange={handleMicToggle}
-                />
-              </div>
+            <div>
+              <label className="block mb-2 font-medium text-xl">마이크 입력 레벨</label>
+              <canvas
+                ref={canvasRef}
+                width={220}
+                height={30}
+                className="w-full bg-gray-700 rounded-3xl border border-watermelon"
+              />
             </div>
+          </div>
 
-            <FilledButton
-              onClick={enterMeeting}
-              label="회의 입장"
-              size="w-full h-10"
-            />
+
+          {/* 하단 컨트롤 버튼들 */}
+          <div className="flex justify-center space-x-4">
+
+            <button
+              onClick={handleCameraToggle}
+              className={`w-16 h-16 rounded-full border-2 border-watermelon flex items-center justify-center bg-watermelon`}
+            >
+              <svg className="w-8 h-8 text-my-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {isCameraOn ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M12 18.75H4.5a2.25 2.25 0 0 1-2.25-2.25V9m12.841 9.091L16.5 19.5m-1.409-1.409c.407-.407.659-.97.659-1.591v-9a2.25 2.25 0 0 0-2.25-2.25h-9c-.621 0-1.184.252-1.591.659m12.182 12.182L2.909 5.909M1.5 4.5l1.409 1.409" />
+                )}
+              </svg>
+            </button>
+            <button
+              onClick={handleMicToggle}
+              className={`w-16 h-16 rounded-full border-2 border-watermelon flex items-center justify-center bg-watermelon`}
+            >
+              <svg className="w-8 h-8 text-my-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {isMicOn ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.75 3.75 18 6m0 0 2.25 2.25M18 6l2.25-2.25M18 6l-2.25 2.25m1.5 13.5c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 0 1 4.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 0 0-.38 1.21 12.035 12.035 0 0 0 7.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 0 1 1.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 0 1-2.25 2.25h-2.25Z" />
+                )}
+              </svg>
+            </button>
           </div>
         </div>
       </div>
