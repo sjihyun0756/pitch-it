@@ -2,15 +2,12 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import { getToken } from '../../utils/roomUtils';
-<<<<<<< Updated upstream
-=======
 import VideoSmall from '../../components/layout/videos/VideoSmall';
 // import { useRooms } from '../../hooks/useRooms';
 // import { useRoomStore } from '../../stores/useRoomStore';
 
 import type { TrackInfo } from '../../types/interfaces/rooms';
 // import type { RoomInfo } from '../../types/interfaces/rooms';
->>>>>>> Stashed changes
 
 import {
   LocalVideoTrack,
@@ -25,10 +22,7 @@ const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
-<<<<<<< Updated upstream
-=======
   // const navigate = useNavigate();
->>>>>>> Stashed changes
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
   if (!roomId) {
@@ -256,7 +250,6 @@ export default function RoomMeeting() {
         </div>
       )}
 
-<<<<<<< Updated upstream
       {/* 내 비디오 */}
       <div className="mb-4">
         <h3>내 비디오</h3>
@@ -286,10 +279,6 @@ export default function RoomMeeting() {
           </div>
         )}
       </div>
-=======
-      {/* 발표자 비디오 */}
-      <VideoBig localTrack={localTrack} />
->>>>>>> Stashed changes
 
       {/* 다른 참가자들의 비디오 */}
       <div>
