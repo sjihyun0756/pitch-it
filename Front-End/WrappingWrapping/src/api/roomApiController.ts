@@ -8,7 +8,7 @@ import type {
 } from 'axios';
 
 export const roomApiController: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_APP_SERVER_URL || 'http://pitch-it.co.kr',
+  baseURL: import.meta.env.VITE_APP_SERVER_URL || 'https://pitch-it.co.kr',
 });
 
 // 요청 인터셉터
