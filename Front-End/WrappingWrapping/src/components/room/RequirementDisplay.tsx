@@ -1,15 +1,17 @@
 // src/components/room/RequirementDisplay.tsx
 
 import Timer from '../common/Timer';
-import { RoomMeetingProps } from '../../types/interfaces/mainPage';
+// import { RoomMeetingProps } from '../../types/interfaces/mainPage';
 
 interface RequirementDisplayProps {
-  room: Pick<
-    RoomMeetingProps,
-    'question' | 'situation' | 'requirements' | 'title'
-  >;
+  room: {
+    question: string | null;
+    situation: string | null;
+    requirements: string | null;
+  };
   endTime: string;
   onSkip: () => void;
+  onExpire?: () => void;
 }
 
 const RequirementDisplay = ({

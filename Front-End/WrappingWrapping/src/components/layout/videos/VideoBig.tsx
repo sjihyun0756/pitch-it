@@ -1,38 +1,53 @@
-import { LocalVideoTrack } from 'livekit-client';
+import { useEffect, useRef } from 'react';
+import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 
 interface VideoBigProps {
-  localTrack: LocalVideoTrack | null;
+  localTrack?: LocalVideoTrack | RemoteVideoTrack | null;
+  remoteTrack?: LocalVideoTrack | RemoteVideoTrack | null;
+  presenterName?: string | null;
 }
 
-const VideoBig = ({ localTrack }: VideoBigProps) => {
+const VideoBig = ({
+  localTrack,
+  remoteTrack,
+  presenterName,
+}: VideoBigProps) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!videoRef.current) return;
+
+    // 로컬 트랙 우선, 없으면 원격 트랙
+    const track = localTrack || remoteTrack;
+
+    if (track) {
+      track.attach(videoRef.current);
+
+      // cleanup 함수에서 detach 호출하되 반환값은 무시
+      return () => {
+        track.detach();
+      };
+    }
+  }, [localTrack, remoteTrack]);
+
   return (
-    <div className="mb-4">
-      <h3>내 비디오</h3>
-      {localTrack ? (
-        <video
-          ref={(videoElement) => {
-            if (videoElement && localTrack) {
-              localTrack.attach(videoElement);
-            }
-          }}
-          className="w-[300px] h-[200px] scale-x-[-1]"
-          autoPlay
-          muted
-        />
-      ) : (
-        <div
-          style={{
-            width: 300,
-            height: 200,
-            border: '2px dashed gray',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          카메라 꺼짐
-        </div>
+    <div style={{ marginBottom: 16 }}>
+      {presenterName && (
+        <h3 style={{ marginBottom: 8 }}>발표자: {presenterName}</h3>
       )}
+      <video
+        ref={videoRef}
+        style={{
+          width: '100%',
+          maxWidth: 800,
+          height: 450,
+          backgroundColor: '#000',
+          borderRadius: 8,
+        }}
+        autoPlay
+        playsInline
+        muted={!!localTrack} // 로컬 트랙일 때만 음소거
+      />
     </div>
   );
 };
