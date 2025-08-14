@@ -41,11 +41,7 @@ const VideoSmallItem = ({
   }, [track.track]);
 
   // 여러 방법으로 본인 확인
-  const isMe =
-    track.participantIdentity === myKey || // LiveKit의 myKey와 비교
-    track.participantIdentity === myParticipantId || // 스토어의 ID와 비교
-    track.participantIdentity.toString() === myParticipantId || // 문자열 변환 후 비교
-    track.type === 'local'; // 로컬 트랙이면 본인
+  const isMe = track.type === 'local'; // 로컬 트랙이면 본인
 
   console.log('디버깅:', {
     participantIdentity: track.participantIdentity,

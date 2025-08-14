@@ -1,5 +1,3 @@
-// src/pages/room/RoomMeeting.tsx
-
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
@@ -8,6 +6,7 @@ import { usePresentationOrder } from '../../hooks/usePresentationOrder';
 import { useLiveKitRoom } from '../../hooks/useLiveKitRoom';
 import { usePresentationFlow } from '../../hooks/usePresentationFlow';
 import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
+import { usePresentationMuteControl } from '../../hooks/usePresentationMuteControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
@@ -43,6 +42,7 @@ export default function RoomMeeting() {
   const {
     showRequirements,
     currentPresenter,
+    currentPresenterIndex,
     requirementEndTime,
     presentationEndTime,
     isLastPresenter,
@@ -52,12 +52,23 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow({ order });
 
-  // 마이크 제어
+  // 마이크 제어 (요구사항 화면용)
   useMicrophoneControl({
     room: liveKitRoom,
     isConnected,
     showRequirements,
     isMicOn,
+  });
+
+  // 발표자별 자동 음소거 제어
+  usePresentationMuteControl({
+    room: liveKitRoom,
+    isConnected,
+    currentPresenter,
+    myKey,
+    showRequirements,
+    order,
+    currentPresenterIndex,
   });
 
   // 비디오 트랙 관리
@@ -68,12 +79,15 @@ export default function RoomMeeting() {
     remoteTracks,
   });
 
-  // 미디어 설정 변경 (요구사항 화면이 아닐 때만)
+  // 미디어 설정 변경 (요구사항 화면이 아닐 때만 - 카메라만)
   useEffect(() => {
-    if (!showRequirements) {
-      updateMediaSettings(isCameraOn, isMicOn);
+    if (!showRequirements && liveKitRoom && isConnected) {
+      // 마이크는 발표자 음소거 로직이 관리하므로 카메라만 제어
+      liveKitRoom.localParticipant
+        .setCameraEnabled(isCameraOn)
+        .catch(console.error);
     }
-  }, [showRequirements, isCameraOn, isMicOn, updateMediaSettings]);
+  }, [showRequirements, isCameraOn, liveKitRoom, isConnected]);
 
   // 초기 로딩 로그
   useEffect(() => {
