@@ -67,3 +67,40 @@ export default tseslint.config([
   },
 ])
 ```
+
+```
+WrappingWrapping
+├─ .dockerignore
+├─ .eslintrc.json
+├─ .prettierrc.json
+├─ Dockerfile
+├─ index.html
+├─ package-lock.json
+├─ package.json
+├─ postcss.config.js
+├─ public
+│  └─ pitchit.svg
+├─ README.md
+├─ src
+│  ├─ api
+│  ├─ App.tsx
+│  ├─ assets
+│  ├─ components
+│  ├─ hooks
+│  ├─ index.css
+│  ├─ main.tsx
+│  ├─ pages
+│  ├─ services
+│  ├─ stores
+│  ├─ styles
+│  ├─ types
+│  ├─ utils
+│  └─ vite-env.d.ts
+├─ tailwind.config.js
+├─ tsconfig.app.json
+├─ tsconfig.json
+├─ tsconfig.node.json
+├─ tsconfig.tsbuildinfo
+└─ vite.config.ts
+
+```

@@ -1,0 +1,102 @@
+// src/components/room/VideoMeetingScreen.tsx
+
+import { RefObject } from 'react';
+import VideoBig from '../layout/videos/VideoBig';
+import VideoSmallLists from '../layout/videos/VideoSmallLists';
+import Timer from '../common/Timer';
+import type { VideoTrackInfo } from '../../types/interfaces/rooms';
+import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
+
+interface VideoMeetingScreenProps {
+  roomId: string;
+  presentationEndTime: string | null;
+  onPresentationExpire: () => void;
+
+  // 발표자 관련
+  currentPresenter: string | null;
+  isMyTurn: boolean;
+  isLastPresenter: boolean;
+  onNextPresenter: () => void;
+
+  // 비디오 트랙 관련
+  presenterVideoTrack: {
+    type: 'local' | 'remote';
+    track: LocalVideoTrack | RemoteVideoTrack | null;
+  } | null;
+  otherVideoTracks: VideoTrackInfo[];
+
+  // 오디오 싱크 참조
+  audioSinkRef: RefObject<HTMLDivElement | null>;
+}
+
+const VideoMeetingScreen = ({
+  roomId,
+  presentationEndTime,
+  onPresentationExpire,
+  currentPresenter,
+  isMyTurn,
+  isLastPresenter,
+  onNextPresenter,
+  presenterVideoTrack,
+  otherVideoTracks,
+  audioSinkRef,
+}: VideoMeetingScreenProps) => {
+  return (
+    <div>
+      {/* 타이머 */}
+      <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8 z-50">
+        <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
+          <Timer
+            endTime={presentationEndTime}
+            onExpire={onPresentationExpire}
+          />
+        </span>
+      </div>
+
+      <div className="m-4">
+        {/* 다음 발표자 버튼 */}
+        {!isLastPresenter && isMyTurn && (
+          <div style={{ marginBottom: 16 }}>
+            <button
+              onClick={onNextPresenter}
+              style={{
+                marginTop: 8,
+                padding: '4px 8px',
+                backgroundColor: '#007bff',
+                color: 'white',
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+              }}
+            >
+              다음 발표자
+            </button>
+          </div>
+        )}
+
+        {/* 발표자 비디오 */}
+        <VideoBig
+          localTrack={
+            presenterVideoTrack?.type === 'local'
+              ? (presenterVideoTrack.track as LocalVideoTrack | null)
+              : null
+          }
+          remoteTrack={
+            presenterVideoTrack?.type === 'remote'
+              ? (presenterVideoTrack.track as RemoteVideoTrack | null)
+              : null
+          }
+          presenterName={currentPresenter}
+        />
+
+        {/* 다른 참가자들 비디오 */}
+        <VideoSmallLists videoTracks={otherVideoTracks} />
+
+        {/* 숨김 오디오 컨테이너 */}
+        <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
+      </div>
+    </div>
+  );
+};
+
+export default VideoMeetingScreen;
