@@ -40,6 +40,11 @@ export default function RoomMeeting() {
     number | null
   >(null);
 
+  // 요구사항 화면 전 마이크 상태 저장
+  const [micStateBeforeRequirements, setMicStateBeforeRequirements] = useState<
+    boolean | null
+  >(null);
+
   // 방 상태
   const [roomState, setRoomState] = useState({
     liveKitRoom: null as Room | null,
@@ -324,9 +329,51 @@ export default function RoomMeeting() {
     handleLocalTrackUnpublished,
   ]);
 
-  // 미디어 설정 변경
+  // 요구사항 화면에 따른 마이크 상태 관리
   useEffect(() => {
     if (!roomState.liveKitRoom || !roomState.isConnected) return;
+
+    const handleRequirementsDisplay = async () => {
+      try {
+        if (showRequirements && micStateBeforeRequirements === null) {
+          // 요구사항 화면 시작: 현재 마이크 상태 저장 후 음소거
+          setMicStateBeforeRequirements(isMicOn);
+          await roomState.liveKitRoom!.localParticipant.setMicrophoneEnabled(
+            false,
+          );
+          console.log(
+            '🔇 요구사항 화면 시작: 마이크 음소거, 이전 상태 저장:',
+            isMicOn,
+          );
+        } else if (!showRequirements && micStateBeforeRequirements !== null) {
+          // 요구사항 화면 종료: 저장된 상태로 복원
+          await roomState.liveKitRoom!.localParticipant.setMicrophoneEnabled(
+            micStateBeforeRequirements,
+          );
+          console.log(
+            '🔊 요구사항 화면 종료: 마이크 상태 복원:',
+            micStateBeforeRequirements,
+          );
+          setMicStateBeforeRequirements(null);
+        }
+      } catch (error) {
+        console.error('❌ 요구사항 화면 마이크 처리 실패:', error);
+      }
+    };
+
+    handleRequirementsDisplay();
+  }, [
+    roomState.liveKitRoom,
+    roomState.isConnected,
+    showRequirements,
+    isMicOn,
+    micStateBeforeRequirements,
+  ]);
+
+  // 미디어 설정 변경 (요구사항 화면이 아닐 때만 사용자 설정 반영)
+  useEffect(() => {
+    if (!roomState.liveKitRoom || !roomState.isConnected || showRequirements)
+      return;
 
     const updateMediaSettings = async () => {
       try {
@@ -343,7 +390,13 @@ export default function RoomMeeting() {
     };
 
     updateMediaSettings();
-  }, [roomState.liveKitRoom, roomState.isConnected, isCameraOn, isMicOn]);
+  }, [
+    roomState.liveKitRoom,
+    roomState.isConnected,
+    isCameraOn,
+    isMicOn,
+    showRequirements,
+  ]);
 
   const participantCount = useMemo(() => {
     if (!roomState.liveKitRoom) return 0;
@@ -440,10 +493,10 @@ export default function RoomMeeting() {
       </div>
 
       {/* <h2>회의실 {roomId}</h2>
-      <div style={{ marginBottom: 16 }}>
-        연결 상태: {connectionStatus}
-        {roomState.myKey && ` | 내 ID: ${roomState.myKey}`}
-      </div> */}
+     <div style={{ marginBottom: 16 }}>
+       연결 상태: {connectionStatus}
+       {roomState.myKey && ` | 내 ID: ${roomState.myKey}`}
+     </div> */}
 
       <div className="m-4">
         {order.length > 0 && (
