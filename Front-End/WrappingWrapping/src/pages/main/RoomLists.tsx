@@ -80,6 +80,7 @@ const RoomLists = () => {
         });
 
         const data = response.data.result;
+        console.log('방 리스트:', data);
 
         setRooms(data.detailInfoList);
         setTotalItems(data.totalElements); // 서버에서 전체 개수 받기
@@ -104,6 +105,16 @@ const RoomLists = () => {
       fetchRooms(undefined, 0);
     }
   }, [selectedJobs, selectedDate, fetchRooms]);
+
+  // 페이지 변경 시 데이터 재로드
+  useEffect(() => {
+    const filters = {
+      jobs: selectedJobs.length > 0 ? selectedJobs : undefined,
+      date: selectedDate || undefined,
+    };
+
+    fetchRooms(filters, currentPage - 1);
+  }, [currentPage, fetchRooms]);
 
   if (error) {
     return <div>에러: {error}</div>;
