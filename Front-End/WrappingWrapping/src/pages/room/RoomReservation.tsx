@@ -9,6 +9,7 @@ import { useNicknameStore } from '../../stores/useNicknameStore';
 import { theme } from '../../styles/theme';
 import apiController from '../../api/apiController';
 import { jobs } from '../../types/interfaces/mainPage';
+import WithdrawModal from '../../components/common/WithdrawModal';
 
 const participantOptions = [1, 2, 3, 4, 5];
 
@@ -20,94 +21,116 @@ const RoomReservation: React.FC = () => {
   const [selectedJob, setSelectedJob] = useState('');
   const [maxParticipant, setMaxParticipant] = useState<number | null>(null);
 
+  // WithdrawModal 상태
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTitle, setModalTitle] = useState<'알림' | '확인'>('알림');
+  const [modalMessage, setModalMessage] = useState('');
+  const [modalHideCancel, setModalHideCancel] = useState(true); // true면 확인만
+  const [modalOnConfirm, setModalOnConfirm] = useState<() => void>(
+    () => () => setModalOpen(false),
+  );
+
   const navigate = useNavigate();
   const { nickname } = useNicknameStore();
 
   const pad = (n: number) => String(n).padStart(2, '0');
 
+  // alert 대체: 확인 1개
+  const openAlert = (msg: string) => {
+    setModalTitle('알림');
+    setModalMessage(msg);
+    setModalHideCancel(true);
+    setModalOnConfirm(() => () => setModalOpen(false));
+    setModalOpen(true);
+  };
+
+  // confirm 대체: 확인/취소
+  const openConfirm = (msg: string, onConfirm: () => void) => {
+    setModalTitle('확인');
+    setModalMessage(msg);
+    setModalHideCancel(false);
+    setModalOnConfirm(() => () => {
+      onConfirm();
+      setModalOpen(false);
+    });
+    setModalOpen(true);
+  };
+
   const handleCreate = async () => {
     if (title.length > 50) {
-      alert(`제목은 50자 이내로 입력해 주세요.`);
+      openAlert('제목은 50자 이내로 입력해 주세요.');
       return;
     }
-
     if (!title) {
-      alert('제목을 입력해 주세요.');
+      openAlert('제목을 입력해 주세요.');
       return;
     }
-
     if (!selectedDate) {
-      alert('날짜를 선택해 주세요.');
+      openAlert('날짜를 선택해 주세요.');
       return;
     }
-
     if (!selectedTime) {
-      alert('시간을 선택해 주세요.');
+      openAlert('시간을 선택해 주세요.');
       return;
     }
-
     if (!selectedJob) {
-      alert('직무를 선택해 주세요.');
+      openAlert('직무를 선택해 주세요.');
       return;
     }
-
     if (maxParticipant === null) {
-      alert('최대 참여 인원을 선택해 주세요.');
+      openAlert('최대 참여 인원을 선택해 주세요.');
       return;
     }
 
     const selectedJobLabel =
       jobs.find((job) => job.value === selectedJob)?.label || selectedJob;
 
-    const res = confirm(
+    // confirm 모달로 최종 확인
+    openConfirm(
       `제목: ${title}\n날짜: ${selectedDate.toLocaleDateString()}\n시간: ${selectedTime}\n직무: ${selectedJobLabel}\n최대 참여 인원: ${maxParticipant}명\n\n이대로 예약하시겠습니까?`,
+      async () => {
+        // 확인을 누른 경우에만 실제 생성 진행
+        const [hours, minutes] = selectedTime.split(':').map(Number);
+        const combinedDate = new Date(selectedDate!);
+        combinedDate.setHours(hours);
+        combinedDate.setMinutes(minutes);
+        combinedDate.setSeconds(0);
+        combinedDate.setMilliseconds(0);
+
+        // 한 시간 이후만 가능
+        const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
+        if (combinedDate < oneHourLater) {
+          openAlert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
+          return;
+        }
+
+        const year = combinedDate.getFullYear();
+        const month = pad(combinedDate.getMonth() + 1);
+        const day = pad(combinedDate.getDate());
+        const hour = pad(combinedDate.getHours());
+        const minute = pad(combinedDate.getMinutes());
+        const formattedKST = `${year}-${month}-${day}T${hour}:${minute}:00`;
+
+        const requestData = {
+          title,
+          scheduledTime: formattedKST,
+          job: selectedJob,
+          mode: 'PT',
+          maxParticipant,
+        };
+
+        try {
+          const res = await apiController.post('/reservations', requestData);
+          if (res?.data?.isSuccess) {
+            navigate('/mypage');
+          } else {
+            openAlert(res?.data?.message || '회의 생성에 실패했습니다.');
+          }
+        } catch (err) {
+          openAlert('회의 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        }
+      },
     );
-
-    if (!res) return;
-
-    const [hours, minutes] = selectedTime.split(':').map(Number);
-    const combinedDate = new Date(selectedDate);
-
-    combinedDate.setHours(hours);
-    combinedDate.setMinutes(minutes);
-    combinedDate.setSeconds(0);
-    combinedDate.setMilliseconds(0);
-
-    // 지금 시점에서 한시간 이후 예약만 가능
-    // 날짜는 캘린더에서 선택 불가능하게 만들어서 시간만 비교하면 됨
-    const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
-    if (combinedDate < oneHourLater) {
-      alert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
-      return;
-    }
-
-    const year = combinedDate.getFullYear();
-    const month = pad(combinedDate.getMonth() + 1);
-    const day = pad(combinedDate.getDate());
-    const hour = pad(combinedDate.getHours());
-    const minute = pad(combinedDate.getMinutes());
-
-    const formattedKST = `${year}-${month}-${day}T${hour}:${minute}:00`;
-
-    const requestData = {
-      title,
-      scheduledTime: formattedKST,
-      job: selectedJob,
-      mode: 'PT',
-      maxParticipant,
-    };
-
-    try {
-      const res = await apiController.post('/reservations', requestData);
-
-      if (res.data.isSuccess) {
-        navigate('/mypage');
-      } else {
-        // console.error('회의 생성 실패:', res.data.message);
-      }
-    } catch (err) {
-      // console.error('API 오류:', err);
-    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,15 +151,15 @@ const RoomReservation: React.FC = () => {
         <div className="relative">
           <div
             className={`flex gap-3 items-center px-5 w-full p-3 rounded-3xl border border-${theme.primary} bg-${theme.myBlack} text-${theme.myWhite}
-                      focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base sm:text-lg
-                      ${titleLength > 50 ? 'bg-watermelon bg-opacity-20' : ''}`}
+                        focus:outline-none focus:ring-2 focus:ring-${theme.primary} text-base sm:text-lg
+                        ${titleLength > 50 ? 'bg-watermelon bg-opacity-20' : ''}`}
           >
             <input
               type="text"
               placeholder="제목을 입력하세요."
               value={title}
               onChange={handleChange}
-              className={`w-full bg-transparent focus:outline-none`}
+              className="w-full bg-transparent focus:outline-none"
             />
             <div
               className={`text-sm text-gray-500 ${titleLength > 50 ? 'text-watermelon' : ''}`}
@@ -222,6 +245,18 @@ const RoomReservation: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* WithdrawModal: alert/confirm 공용 */}
+      <WithdrawModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onConfirm={modalOnConfirm}
+        title={modalTitle}
+        message={modalMessage}
+        confirmText="확인"
+        cancelText="취소"
+        hideCancel={modalHideCancel}
+      />
     </div>
   );
 };
