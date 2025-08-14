@@ -2,7 +2,7 @@
 import { useState, useCallback, useMemo, useRef } from 'react';
 
 const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
-const PRESENTATION_TIME = 20 * 1000;
+const PRESENTATION_TIME = 10 * 1000;
 const PRESENTER_PREPARATION_TIME = 5 * 1000; // 5초 준비 시간
 
 interface UsePresentationFlowProps {

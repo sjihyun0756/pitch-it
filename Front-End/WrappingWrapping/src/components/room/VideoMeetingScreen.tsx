@@ -1,5 +1,6 @@
 // src/components/room/VideoMeetingScreen.tsx
 
+import { useEffect, useState } from 'react';
 import { RefObject } from 'react';
 import VideoBig from '../layout/videos/VideoBig';
 import VideoSmallLists from '../layout/videos/VideoSmallLists';
@@ -35,7 +36,50 @@ interface VideoMeetingScreenProps {
   isPreparationPhase: boolean;
   preparationEndTime: string | null;
   onPreparationComplete: () => void;
+
+  // 녹음
+  isRecording: boolean;
+  currentRecordingPresenter: string | null;
+  recordingStartTime: string | null;
 }
+
+// 녹음 상태 표시 컴포넌트
+const RecordingIndicator: React.FC<{
+  isRecording: boolean;
+  presenter: string | null;
+  startTime: string | null;
+}> = ({ isRecording, presenter, startTime }) => {
+  const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    if (!isRecording || !startTime) return;
+
+    const startTimeDate = new Date(startTime);
+
+    const interval = setInterval(() => {
+      setDuration(Math.floor((Date.now() - startTimeDate.getTime()) / 1000));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isRecording, startTime]);
+
+  if (!isRecording || !presenter) return null;
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="top-4 left-4 bg-red-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 z-40">
+      <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+      <span className="font-medium">REC</span>
+      <span className="font-mono">{formatTime(duration)}</span>
+      <span className="text-sm">({presenter})</span>
+    </div>
+  );
+};
 
 const VideoMeetingScreen = ({
   roomId,
@@ -52,71 +96,59 @@ const VideoMeetingScreen = ({
   isPreparationPhase,
   preparationEndTime,
   onPreparationComplete,
+  isRecording,
+  currentRecordingPresenter,
+  recordingStartTime,
 }: VideoMeetingScreenProps) => {
   return (
-    <div>
-      <div className="relative h-screen">
-        {/* 타이머 */}
-        <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8 z-50">
-          <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
-            <Timer
-              endTime={presentationEndTime}
-              onExpire={onPresentationExpire}
-            />
-          </span>
-        </div>
-
-        <div className="m-4">
-          {/* 다음 발표자 버튼 */}
-          {!isLastPresenter && isMyTurn && (
-            <div style={{ marginBottom: 16 }}>
-              <button
-                onClick={onNextPresenter}
-                style={{
-                  marginTop: 8,
-                  padding: '4px 8px',
-                  backgroundColor: '#007bff',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: 4,
-                  cursor: 'pointer',
-                }}
-              >
-                다음 발표자
-              </button>
-            </div>
-          )}
-
-          {/* 발표자 비디오 */}
-          <VideoBig
-            localTrack={
-              presenterVideoTrack?.type === 'local'
-                ? (presenterVideoTrack.track as LocalVideoTrack | null)
-                : null
-            }
-            remoteTrack={
-              presenterVideoTrack?.type === 'remote'
-                ? (presenterVideoTrack.track as RemoteVideoTrack | null)
-                : null
-            }
-            presenterName={currentPresenter}
+    <div className="relative h-screen">
+      {/* 녹음 상태 표시 */}
+      {/* 타이머 */}
+      <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8 z-50">
+        <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
+          <Timer
+            endTime={presentationEndTime}
+            onExpire={onPresentationExpire}
           />
-
-          {/* 다른 참가자들 비디오 */}
-          <VideoSmallLists videoTracks={otherVideoTracks} myKey={myKey} />
-
-          {/* 숨김 오디오 컨테이너 */}
-          <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
-        </div>
-        {/* 발표 준비 오버레이 */}
-        {isPreparationPhase && preparationEndTime && (
-          <PreparationOverlay
-            endTime={preparationEndTime}
-            onComplete={onPreparationComplete}
-            isMyTurn={isMyTurn}
-          />
-        )}
+        </span>
+        <RecordingIndicator
+          isRecording={isRecording}
+          presenter={currentRecordingPresenter}
+          startTime={recordingStartTime}
+        />
       </div>
+
+      <div className="m-4">
+        {/* 발표자 비디오 */}
+        <VideoBig
+          localTrack={
+            presenterVideoTrack?.type === 'local'
+              ? (presenterVideoTrack.track as LocalVideoTrack | null)
+              : null
+          }
+          remoteTrack={
+            presenterVideoTrack?.type === 'remote'
+              ? (presenterVideoTrack.track as RemoteVideoTrack | null)
+              : null
+          }
+          presenterName={currentPresenter}
+        />
+
+        {/* 다른 참가자들 비디오 */}
+        <VideoSmallLists videoTracks={otherVideoTracks} myKey={myKey} />
+
+        {/* 숨김 오디오 컨테이너 */}
+        <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
+      </div>
+      {/* 발표 준비 오버레이 */}
+      {/* 발표 준비 오버레이 */}
+      {isPreparationPhase && preparationEndTime && (
+        <PreparationOverlay
+          endTime={preparationEndTime}
+          onComplete={onPreparationComplete}
+          isMyTurn={isMyTurn}
+        />
+      )}
     </div>
   );
 };

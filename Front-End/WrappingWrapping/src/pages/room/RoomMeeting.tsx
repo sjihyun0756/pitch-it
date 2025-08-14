@@ -11,6 +11,7 @@ import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
+import { useAutoRecording } from '../../hooks/useAutoRecording';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -43,6 +44,7 @@ export default function RoomMeeting() {
   const {
     showRequirements,
     currentPresenter,
+    currentPresenterIndex, // 추가
     requirementEndTime,
     presentationEndTime,
     isLastPresenter,
@@ -54,6 +56,19 @@ export default function RoomMeeting() {
     handlePresentationExpire,
     nextPresenter,
   } = usePresentationFlow({ order });
+
+  // 자동 녹음 관리
+  const { isRecording, currentRecordingPresenter, recordingStartTime } =
+    useAutoRecording({
+      room: liveKitRoom,
+      isConnected,
+      currentPresenter,
+      myKey,
+      isPreparationPhase,
+      presentationEndTime,
+      isLastPresenter,
+      currentPresenterIndex,
+    });
 
   // 마이크 제어
   useMicrophoneControl({
@@ -102,21 +117,6 @@ export default function RoomMeeting() {
     );
   }
 
-  if (showRequirements && room) {
-    return (
-      <RequirementDisplay
-        room={{
-          question: room.question || null,
-          situation: room.situation || null,
-          requirements: room.requirements || null,
-        }}
-        endTime={requirementEndTime}
-        onSkip={skipToVideo}
-        onExpire={handleRequirementExpire}
-      />
-    );
-  }
-
   // 비디오 회의 화면
   return (
     <VideoMeetingScreen
@@ -134,6 +134,9 @@ export default function RoomMeeting() {
       isPreparationPhase={isPreparationPhase}
       preparationEndTime={preparationEndTime}
       onPreparationComplete={handlePreparationComplete}
+      isRecording={isRecording}
+      currentRecordingPresenter={currentRecordingPresenter}
+      recordingStartTime={recordingStartTime}
     />
   );
 }
