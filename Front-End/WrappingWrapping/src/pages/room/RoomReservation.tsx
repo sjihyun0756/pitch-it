@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DatePicker from '../../components/common/DatePicker';
 import FilledButton from '../../components/common/FilledButton';
@@ -20,6 +20,7 @@ const RoomReservation: React.FC = () => {
   const [selectedTime, setSelectedTime] = useState('00:00');
   const [selectedJob, setSelectedJob] = useState('');
   const [maxParticipant, setMaxParticipant] = useState<number | null>(null);
+  const [existingReservations, setExistingReservations] = useState<any[]>([]);
 
   // WithdrawModal 상태
   const [modalOpen, setModalOpen] = useState(false);
@@ -56,6 +57,45 @@ const RoomReservation: React.FC = () => {
     setModalOpen(true);
   };
 
+  // 기존 예약 목록 가져오기
+  useEffect(() => {
+    const fetchExistingReservations = async () => {
+      try {
+        const response = await apiController({
+          method: 'GET' as const,
+          url: '/reservations',
+          params: { page: 0, size: 1000 }, // 충분히 큰 수로 모든 예약 가져오기
+        });
+        
+        if (response?.data?.result?.detailInfoList) {
+          setExistingReservations(response.data.result.detailInfoList);
+        }
+      } catch (error) {
+        console.error('기존 예약 목록을 가져오는데 실패했습니다:', error);
+      }
+    };
+
+    fetchExistingReservations();
+  }, []);
+
+  // 시간 중복 체크 함수
+  const checkTimeConflict = (newScheduledTime: Date): boolean => {
+    const newStartTime = new Date(newScheduledTime);
+    const newEndTime = new Date(newScheduledTime.getTime() + 60 * 60 * 1000); // 1시간 후
+
+    return existingReservations.some((reservation) => {
+      const existingStartTime = new Date(reservation.scheduledTime);
+      const existingEndTime = new Date(existingStartTime.getTime() + 60 * 60 * 1000); // 1시간 후
+
+      // 시간이 겹치는지 체크
+      return (
+        (newStartTime >= existingStartTime && newStartTime < existingEndTime) ||
+        (newEndTime > existingStartTime && newEndTime <= existingEndTime) ||
+        (newStartTime <= existingStartTime && newEndTime >= existingEndTime)
+      );
+    });
+  };
+
   const handleCreate = async () => {
     if (title.length > 50) {
       openAlert('제목은 50자 이내로 입력해 주세요.');
@@ -82,6 +122,32 @@ const RoomReservation: React.FC = () => {
       return;
     }
 
+    const [hours, minutes] = selectedTime.split(':').map(Number);
+    const combinedDate = new Date(selectedDate!);
+    combinedDate.setHours(hours);
+    combinedDate.setMinutes(minutes);
+    combinedDate.setSeconds(0);
+    combinedDate.setMilliseconds(0);
+
+    // 이미 지난 시간 체크
+    if (combinedDate <= new Date()) {
+      openAlert('이미 지난 시간은 예약할 수 없습니다.');
+      return;
+    }
+
+    // 한 시간 이후만 가능
+    const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
+    if (combinedDate < oneHourLater) {
+      openAlert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
+      return;
+    }
+
+    // 기존 예약과 시간 중복 체크
+    if (checkTimeConflict(combinedDate)) {
+      openAlert('이미 예약된 시간과 겹칩니다. 다른 시간을 선택해 주세요.');
+      return;
+    }
+
     const selectedJobLabel =
       jobs.find((job) => job.value === selectedJob)?.label || selectedJob;
 
@@ -90,20 +156,6 @@ const RoomReservation: React.FC = () => {
       `제목: ${title}\n날짜: ${selectedDate.toLocaleDateString()}\n시간: ${selectedTime}\n직무: ${selectedJobLabel}\n최대 참여 인원: ${maxParticipant}명\n\n이대로 예약하시겠습니까?`,
       async () => {
         // 확인을 누른 경우에만 실제 생성 진행
-        const [hours, minutes] = selectedTime.split(':').map(Number);
-        const combinedDate = new Date(selectedDate!);
-        combinedDate.setHours(hours);
-        combinedDate.setMinutes(minutes);
-        combinedDate.setSeconds(0);
-        combinedDate.setMilliseconds(0);
-
-        // 한 시간 이후만 가능
-        const oneHourLater = new Date(Date.now() + 60 * 60 * 1000);
-        if (combinedDate < oneHourLater) {
-          openAlert('예약은 현재 시각으로부터 한 시간 이후부터 가능합니다.');
-          return;
-        }
-
         const year = combinedDate.getFullYear();
         const month = pad(combinedDate.getMonth() + 1);
         const day = pad(combinedDate.getDate());
