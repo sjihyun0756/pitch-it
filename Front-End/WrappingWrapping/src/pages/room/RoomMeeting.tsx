@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import type { TrackInfo } from '../../types/interfaces/rooms';
 import { getToken } from '../../utils/roomUtils';
@@ -17,7 +17,6 @@ const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
-  const navigate = useNavigate();
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
   // 방 상태 관리
