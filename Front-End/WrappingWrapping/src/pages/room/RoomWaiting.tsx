@@ -296,7 +296,7 @@ export default function RoomWaiting() {
         </h2>
 
         {/* 메인 레이아웃: 1열 -> md에서 (프리뷰 1fr | 패널 280px) */}
-        <div className="w-full h-full grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
+        <div className="w-full h-full min-h-fit grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
           {/* 비디오 프리뷰 */}
           <div className="w-full h-full">
             {permError ? (
@@ -314,8 +314,8 @@ export default function RoomWaiting() {
           </div>
 
           {/* 컨트롤 패널 */}
-          <div className="min-w-0 grid gap-6">
-            <div className="h-full flex flex-col justify-between items-stretch">
+          <div className="h-full min-w-0 flex flex-col items-stretch justify-between">
+            <div className="flex flex-col justify-between gap-3">
               <label className="block">
                 <div className="mb-1">카메라</div>
                 <select
