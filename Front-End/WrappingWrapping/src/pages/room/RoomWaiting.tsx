@@ -301,7 +301,10 @@ export default function RoomWaiting() {
         </h2>
         <div className="flex gap-2 text-2xl font-thin justify-center mb-4">
           <div>회의 시작까지</div>
-          <Timer endTime={room?.scheduledTime || null} />
+          <Timer
+            endTime={room?.scheduledTime || null}
+            onExpire={enterMeeting}
+          />
         </div>
 
         {/* 메인 레이아웃: 1열 -> md에서 (프리뷰 1fr | 패널 280px) */}
