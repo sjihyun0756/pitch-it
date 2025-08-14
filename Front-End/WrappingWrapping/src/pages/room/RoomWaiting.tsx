@@ -3,9 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
 import FilledButton from '../../components/common/FilledButton';
-import PreviewFrame from '../../components/layout/videos/PreviewFrame';
-import LinedButton from '../../components/common/LinedButton';
-import ControlButtons from './ControlButtons';
+import Checkbox from '../../components/common/Checkbox';
 
 type MD = { deviceId: string; label: string };
 
@@ -42,6 +40,7 @@ export default function RoomWaiting() {
   const micSrcRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const rafRef = useRef<number | null>(null);
 
+  // 초기 설정
   useEffect(() => {
     let mounted = true;
     const setup = async () => {
@@ -76,35 +75,8 @@ export default function RoomWaiting() {
             })),
         );
 
-        audioCtxRef.current = new AudioContext();
-        analyserRef.current = audioCtxRef.current.createAnalyser();
-        analyserRef.current.fftSize = 512;
-        micSrcRef.current = audioCtxRef.current.createMediaStreamSource(stream);
-        micSrcRef.current.connect(analyserRef.current);
-
-        const draw = () => {
-          if (!canvasRef.current || !analyserRef.current) return;
-          const c = canvasRef.current;
-          const g = c.getContext('2d')!;
-          const data = new Uint8Array(analyserRef.current.fftSize);
-          analyserRef.current.getByteTimeDomainData(data);
-          g.clearRect(0, 0, c.width, c.height);
-          g.fillStyle = '#222';
-          g.fillRect(0, 0, c.width, c.height);
-
-          let sum = 0;
-          for (let i = 0; i < data.length; i++) {
-            const v = (data[i] - 128) / 128;
-            sum += v * v;
-          }
-          const rms = Math.sqrt(sum / data.length);
-          const level = Math.min(1, rms * 3);
-          const barH = level * c.height;
-          g.fillStyle = '#FC6C86';
-          g.fillRect(0, c.height - barH, c.width, barH);
-          rafRef.current = requestAnimationFrame(draw);
-        };
-        draw();
+        // 오디오 분석기 설정
+        setupAudioAnalyzer(stream);
       } catch (e) {
         console.error(e);
         setPermError('카메라/마이크 권한이 필요합니다.');
@@ -114,49 +86,208 @@ export default function RoomWaiting() {
     setup();
     return () => {
       mounted = false;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (micSrcRef.current) micSrcRef.current.disconnect();
-      if (analyserRef.current) analyserRef.current.disconnect();
-      if (audioCtxRef.current) audioCtxRef.current.close();
-      previewStreamRef.current?.getTracks().forEach((t) => t.stop());
+      cleanup();
     };
   }, []);
 
-  useEffect(() => {
-    const applyDevices = async () => {
-      const constraints: MediaStreamConstraints = {
-        video: isCameraOn
-          ? videoDeviceId
-            ? { deviceId: { exact: videoDeviceId } }
-            : true
-          : false,
-        audio: isMicOn
-          ? audioDeviceId
-            ? { deviceId: { exact: audioDeviceId } }
-            : true
-          : false,
+  // 오디오 분석기 설정 함수
+  const setupAudioAnalyzer = (stream: MediaStream) => {
+    try {
+      audioCtxRef.current = new AudioContext();
+      analyserRef.current = audioCtxRef.current.createAnalyser();
+      analyserRef.current.fftSize = 512;
+      micSrcRef.current = audioCtxRef.current.createMediaStreamSource(stream);
+      micSrcRef.current.connect(analyserRef.current);
+
+      const draw = () => {
+        if (!canvasRef.current || !analyserRef.current) return;
+        const c = canvasRef.current;
+        const g = c.getContext('2d')!;
+        const data = new Uint8Array(analyserRef.current.fftSize);
+        analyserRef.current.getByteTimeDomainData(data);
+        g.clearRect(0, 0, c.width, c.height);
+        g.fillStyle = '#222';
+        g.fillRect(0, 0, c.width, c.height);
+
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const level = Math.min(1, rms * 3);
+        const barH = level * c.height;
+        g.fillStyle = '#FC6C86';
+        g.fillRect(0, c.height - barH, c.width, barH);
+        rafRef.current = requestAnimationFrame(draw);
       };
+      draw();
+    } catch (error) {
+      console.warn('오디오 분석기 설정 실패:', error);
+    }
+  };
+
+  // cleanup 함수
+  const cleanup = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (micSrcRef.current) micSrcRef.current.disconnect();
+    if (analyserRef.current) analyserRef.current.disconnect();
+    if (audioCtxRef.current) audioCtxRef.current.close();
+    previewStreamRef.current?.getTracks().forEach((t) => t.stop());
+  };
+
+  // 카메라 켜기/끄기
+  const handleCameraToggle = async () => {
+    if (!previewStreamRef.current) return;
+
+    const videoTrack = previewStreamRef.current.getVideoTracks()[0];
+
+    if (isCameraOn) {
+      // 카메라 끄기 - 트랙만 정지
+      if (videoTrack) {
+        videoTrack.stop();
+        previewStreamRef.current.removeTrack(videoTrack);
+      }
+      setCameraOn(false);
+    } else {
+      // 카메라 켜기 - 새 비디오 트랙 추가
       try {
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        previewStreamRef.current?.getTracks().forEach((t) => t.stop());
-        previewStreamRef.current = stream;
+        const videoStream = await navigator.mediaDevices.getUserMedia({
+          video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : true,
+        });
+
+        const newVideoTrack = videoStream.getVideoTracks()[0];
+        if (newVideoTrack) {
+          previewStreamRef.current.addTrack(newVideoTrack);
+
+          // 비디오 엘리먼트 업데이트
+          if (videoRef.current) {
+            videoRef.current.srcObject = previewStreamRef.current;
+            await videoRef.current.play().catch(() => {});
+          }
+        }
+        setCameraOn(true);
+      } catch (error) {
+        console.error('카메라 켜기 실패:', error);
+      }
+    }
+  };
+
+  // 마이크 켜기/끄기
+  const handleMicToggle = async () => {
+    if (!previewStreamRef.current) return;
+
+    const audioTrack = previewStreamRef.current.getAudioTracks()[0];
+
+    if (isMicOn) {
+      // 마이크 끄기 - 트랙만 정지
+      if (audioTrack) {
+        audioTrack.stop();
+        previewStreamRef.current.removeTrack(audioTrack);
+        // 오디오 분석기 연결 해제
+        if (micSrcRef.current) {
+          micSrcRef.current.disconnect();
+          micSrcRef.current = null;
+        }
+      }
+      setMicOn(false);
+    } else {
+      // 마이크 켜기 - 새 오디오 트랙 추가
+      try {
+        const audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true,
+        });
+
+        const newAudioTrack = audioStream.getAudioTracks()[0];
+        if (newAudioTrack) {
+          previewStreamRef.current.addTrack(newAudioTrack);
+
+          // 오디오 분석기 다시 연결
+          if (audioCtxRef.current && analyserRef.current) {
+            micSrcRef.current = audioCtxRef.current.createMediaStreamSource(
+              previewStreamRef.current,
+            );
+            micSrcRef.current.connect(analyserRef.current);
+          }
+        }
+        setMicOn(true);
+      } catch (error) {
+        console.error('마이크 켜기 실패:', error);
+      }
+    }
+  };
+
+  // 디바이스 변경 처리
+  const handleVideoDeviceChange = async (deviceId: string) => {
+    setVideoDevice(deviceId || undefined);
+
+    if (!isCameraOn || !previewStreamRef.current) return;
+
+    try {
+      // 기존 비디오 트랙 제거
+      const oldVideoTrack = previewStreamRef.current.getVideoTracks()[0];
+      if (oldVideoTrack) {
+        oldVideoTrack.stop();
+        previewStreamRef.current.removeTrack(oldVideoTrack);
+      }
+
+      // 새 비디오 트랙 추가
+      const videoStream = await navigator.mediaDevices.getUserMedia({
+        video: deviceId ? { deviceId: { exact: deviceId } } : true,
+      });
+
+      const newVideoTrack = videoStream.getVideoTracks()[0];
+      if (newVideoTrack) {
+        previewStreamRef.current.addTrack(newVideoTrack);
 
         if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+          videoRef.current.srcObject = previewStreamRef.current;
           await videoRef.current.play().catch(() => {});
         }
+      }
+    } catch (error) {
+      console.error('비디오 디바이스 변경 실패:', error);
+    }
+  };
+
+  const handleAudioDeviceChange = async (deviceId: string) => {
+    setAudioDevice(deviceId || undefined);
+
+    if (!isMicOn || !previewStreamRef.current) return;
+
+    try {
+      // 기존 오디오 트랙 제거
+      const oldAudioTrack = previewStreamRef.current.getAudioTracks()[0];
+      if (oldAudioTrack) {
+        oldAudioTrack.stop();
+        previewStreamRef.current.removeTrack(oldAudioTrack);
+        if (micSrcRef.current) {
+          micSrcRef.current.disconnect();
+          micSrcRef.current = null;
+        }
+      }
+
+      // 새 오디오 트랙 추가
+      const audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: deviceId ? { deviceId: { exact: deviceId } } : true,
+      });
+
+      const newAudioTrack = audioStream.getAudioTracks()[0];
+      if (newAudioTrack) {
+        previewStreamRef.current.addTrack(newAudioTrack);
+
+        // 오디오 분석기 다시 연결
         if (audioCtxRef.current && analyserRef.current) {
-          micSrcRef.current?.disconnect();
-          micSrcRef.current =
-            audioCtxRef.current.createMediaStreamSource(stream);
+          micSrcRef.current = audioCtxRef.current.createMediaStreamSource(
+            previewStreamRef.current,
+          );
           micSrcRef.current.connect(analyserRef.current);
         }
-      } catch (e) {
-        console.warn('장치 적용 실패:', e);
       }
-    };
-    applyDevices();
-  }, [isCameraOn, isMicOn, videoDeviceId, audioDeviceId]);
+    } catch (error) {
+      console.error('오디오 디바이스 변경 실패:', error);
+    }
+  };
 
   const enterMeeting = () => navigate(`/meeting/${roomId}`);
 
@@ -191,8 +322,10 @@ export default function RoomWaiting() {
               <div className="mb-1">카메라</div>
               <select
                 value={videoDeviceId || ''}
-                onChange={(e) => setVideoDevice(e.target.value || undefined)}
-                className="w-full bg-my-black rounded-md p-2"
+                onChange={(e) => handleVideoDeviceChange(e.target.value)}
+                className="w-full bg-my-black rounded-full p-2 pr-8 
+                  ring-1 ring-watermelon focus:ring-2 focus:ring-watermelon outline-none
+                "
               >
                 <option value="">기본</option>
                 {cams.map((d) => (
@@ -207,8 +340,9 @@ export default function RoomWaiting() {
               <div className="mb-1">마이크</div>
               <select
                 value={audioDeviceId || ''}
-                onChange={(e) => setAudioDevice(e.target.value || undefined)}
-                className="w-full bg-my-black rounded-md p-2"
+                onChange={(e) => handleAudioDeviceChange(e.target.value)}
+                className="w-full bg-my-black rounded-full p-2 pr-8 
+                  ring-1 ring-watermelon focus:ring-2 focus:ring-watermelon outline-none"
               >
                 <option value="">기본</option>
                 {mics.map((d) => (
@@ -229,35 +363,26 @@ export default function RoomWaiting() {
               />
             </div>
 
-            <div className="flex justify-between items-center gap-8">
-              <ControlButtons
-                camLabel={camButton}
-                micLabel={micButton}
-                isCameraOn={isCameraOn}
-                isMicOn={isMicOn}
-                toggleCamera={() => {
-                  setCameraOn(!isCameraOn);
-                  setCamButton(isCameraOn ? '카메라 켜기' : '카메라 끄기');
-                }}
-                toggleMic={() => {
-                  setMicOn(!isMicOn);
-                  setMicButton(isMicOn ? '마이크 켜기' : '마이크 끄기');
-                }}
+            <div className="flex md:justify-between items-center gap-8">
+              <Checkbox
+                label={camButton}
+                checked={isCameraOn}
+                onChange={handleCameraToggle}
+              />
+              <Checkbox
+                label={micButton}
+                checked={isMicOn}
+                onChange={handleMicToggle}
               />
             </div>
 
             <FilledButton
               onClick={enterMeeting}
               label="회의 입장"
-              size="w-full h-8"
+              size="w-full h-10"
             />
           </div>
         </div>
-
-        {/* <small className="block mt-4 opacity-70">
-          * 일부 브라우저에서는 오디오 출력 장치 전환에 <code>setSinkId</code>{' '}
-          지원이 필요합니다(HTTPS 권장).
-        </small> */}
       </div>
     </div>
   );
