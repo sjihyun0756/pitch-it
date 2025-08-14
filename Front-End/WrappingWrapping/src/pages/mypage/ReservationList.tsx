@@ -4,6 +4,10 @@ import ReservationCard from './ReservationCard';
 import apiController from '../../api/apiController';
 import type { ReservationInfo } from '../../types/interfaces/mypage';
 import WithdrawModal from '../../components/common/WithdrawModal';
+import {
+  futureOnlyReservations,
+  sortReservationsByTime,
+} from '../../utils/roomUtils';
 
 const formatKoreanDateTime = (isoString: string): string => {
   const date = new Date(isoString);
@@ -25,7 +29,7 @@ export default function ReservationList() {
 
   // 모달 상태
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState('확인'); 
+  const [modalTitle, setModalTitle] = useState('확인');
   const [targetId, setTargetId] = useState<number | null>(null);
   const [confirmText, setConfirmText] = useState('예');
 
@@ -43,16 +47,8 @@ export default function ReservationList() {
         const reservationsData: ReservationInfo[] =
           response.data?.result?.simpleInfoList ?? [];
 
-        const now = Date.now();
-        const futureOnly = reservationsData.filter(
-          (r) => new Date(r.scheduledTime).getTime() > now,
-        );
-
-        const sorted = futureOnly.sort(
-          (a, b) =>
-            new Date(a.scheduledTime).getTime() -
-            new Date(b.scheduledTime).getTime(),
-        );
+        const futureOnly = futureOnlyReservations(reservationsData);
+        const sorted = sortReservationsByTime(futureOnly);
 
         setReservations(sorted);
       } catch {

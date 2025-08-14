@@ -19,6 +19,7 @@
     "classnames": "^2.5.1",
     "framer-motion": "^12.23.9",
     "jwt-decode": "^4.0.0",
+    "livekit-client": "^2.15.4",
     "lucide-react": "^0.526.0",
     "overlayscrollbars": "^2.11.4",
     "overlayscrollbars-react": "^0.5.6",

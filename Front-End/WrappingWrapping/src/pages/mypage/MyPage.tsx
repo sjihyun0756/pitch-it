@@ -48,16 +48,16 @@ export default function MyPage() {
   }, [setNickname]);
 
   // ReportList 렌더링 확인용
-  useEffect(() => {
-    console.log('🔍 MyPage에서 ReportList 렌더링됨, nickname:', nickname);
-    console.log('🔍 nickname 타입:', typeof nickname);
-    console.log('🔍 nickname 값:', nickname);
-  }, [nickname]);
+  // useEffect(() => {
+  //   console.log('🔍 MyPage에서 ReportList 렌더링됨, nickname:', nickname);
+  //   console.log('🔍 nickname 타입:', typeof nickname);
+  //   console.log('🔍 nickname 값:', nickname);
+  // }, [nickname]);
 
   // ReportList 렌더링 시점 확인
-  useEffect(() => {
-    console.log('🔍 MyPage 렌더링 상태:', { isLoading, error, nickname });
-  }, [isLoading, error, nickname]);
+  // useEffect(() => {
+  //   console.log('🔍 MyPage 렌더링 상태:', { isLoading, error, nickname });
+  // }, [isLoading, error, nickname]);
 
   // ✅ 닉네임 변경 후 email이 사라지지 않도록 기존 userInfo와 병합해서 갱신
   const handleSetNickname = async (newNickname: string) => {
@@ -77,7 +77,7 @@ export default function MyPage() {
 
       // 기존 userInfo 유지 + 닉네임만 교체 (email 등 다른 필드 보존)
       setUserInfo((prev) =>
-        prev ? { ...prev, nickname: patchedNickname } : prev
+        prev ? { ...prev, nickname: patchedNickname } : prev,
       );
     } catch (err) {
       setError('닉네임 수정에 실패했습니다.');
@@ -102,7 +102,7 @@ export default function MyPage() {
         navigate('/'); // 홈(또는 로그인)으로 이동
       }
     } catch (e: any) {
-      console.log('탈퇴 실패:', e);
+      // console.log('탈퇴 실패:', e);
     }
   };
 

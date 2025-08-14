@@ -3,6 +3,10 @@ import FilledButton from '../../components/common/FilledButton';
 import { useNavigate } from 'react-router-dom';
 import apiController from '../../api/apiController';
 import type { ReservationInfo } from '../../types/interfaces/mypage';
+import {
+  futureOnlyReservations,
+  sortReservationsByTime,
+} from '../../utils/roomUtils';
 
 const Banner = () => {
   const navigate = useNavigate();
@@ -16,7 +20,12 @@ const Banner = () => {
     const reservationsData: ReservationInfo[] =
       response.data?.result?.simpleInfoList ?? [];
 
-    if (reservationsData.length < 3) navigate('/room/reservation');
+    console.log('예약 정보:', reservationsData);
+
+    const futureOnly = futureOnlyReservations(reservationsData);
+    const sorted = sortReservationsByTime(futureOnly);
+
+    if (sorted.length < 3) navigate('/room/reservation');
     else alert('회의는 최대 3개까지만 만들 수 있습니다.');
   };
 

@@ -1,432 +1,296 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { jwtDecode } from 'jwt-decode';
-import { AuthUtils } from '../../utils/authUtils';
+import { useEffect, useState, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
-import { useWebRTC } from '../../hooks/useWebRTC';
-import { useTimer } from '../../hooks/useTimer';
-import { useTimerStore } from '../../stores/useTimerStore';
-import { VideoGrid } from '../../components/layout/videos/VideoGrid';
-import { LocalVideo } from '../../components/layout/videos/LocalVideo';
-import { RoomHeader } from '../../components/layout/videos/RoomHeader';
-import { ErrorScreen } from '../Error';
-import { theme } from '../../styles/theme';
-import Loading from '../Loading';
-import apiController from '../../api/apiController';
+import type { TrackInfo } from '../../types/interfaces/rooms';
+import { getToken } from '../../utils/roomUtils';
 
-interface DecodedToken {
-  sub: string;
-  exp: number;
-  iat: number;
-}
+import {
+  LocalVideoTrack,
+  Room,
+  RoomEvent,
+  RemoteTrack,
+  RemoteParticipant,
+  RemoteTrackPublication,
+} from 'livekit-client';
 
-interface SubjectResult {
-  situation: string;
-  requirements: string;
-  question: string;
-}
+const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
 
-const RoomMeeting: React.FC = () => {
-  const navigate = useNavigate();
+export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
-  const location = useLocation();
+  const navigate = useNavigate();
+  const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
-  const [participants, setParticipants] = useState<string[]>([]);
+  // 방 상태 관리
+  const [room, setRoom] = useState<Room | null>(null);
+  // 내 비디오 상태
+  const [localTrack, setLocalTrack] = useState<LocalVideoTrack | null>(null);
+  // 다른 참여자들의 트랙 정보
+  const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
+
+  // 참여자 key
   const [myKey, setMyKey] = useState<string>('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [subjectResult, setSubjectResult] = useState<SubjectResult | null>(null);
-  const [order, setOrder] = useState<number[]>([]);
 
-  const [streamInitialized, setStreamInitialized] = useState(false);
+  // const [connectionError, setConnectionError] = useState<string | null>(null);
 
-  // 타이머 store 사용
-  const {
-    setRoomId,
-    setMeetingStartedAt,
-    resetTimer,
-    clearAllData,
-    meetingStartedAt,
-  } = useTimerStore();
+  // 중복 연결 방지
+  const [isConnected, setIsConnected] = useState(false);
+  const isConnecting = useRef(false);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
-  // 타이머 hook 사용 (동기화 지원)
-  const {
-    countdown,
-    currentSpeakerIndex,
-    isPresentationActive,
-    meetingCompleted,
-    restoreTimerState,
-    initializeTimer,
-    // timerSyncService,
-  } = useTimer(order, roomId || '', myKey, true); // 첫 번째 입장자가 호스트
-
-  const { localStreamRef, cleanUpStream, initializeStream } = useMediaStore();
-
-  const { remoteStreams, disconnect, reconnect, connectedParticipants } =
-    useWebRTC({
-      roomId: roomId || '',
-      myKey,
-      participants,
-      localStream: localStreamRef.current,
-    });
-
-  // 연결된 참여자 목록 (함수 호출)
-  const connectedParticipantsList = connectedParticipants;
-
-  // 1. 카메라/마이크 권한 및 스트림 초기화
+  // 1. Room 초기 연결
   useEffect(() => {
-    const setupStream = async () => {
+    if (isConnecting.current || !roomId) return;
+
+    isConnecting.current = true;
+    let r: Room | null = null;
+
+    const initializeRoom = async () => {
       try {
-        await initializeStream();
-        setStreamInitialized(true);
+        r = new Room({
+          videoCaptureDefaults: videoDeviceId
+            ? { deviceId: videoDeviceId }
+            : undefined,
+          audioCaptureDefaults: audioDeviceId
+            ? { deviceId: audioDeviceId }
+            : undefined,
+        });
+
+        // 이벤트 리스너 등록
+        r.on(RoomEvent.Connected, () => {
+          console.log('✅ LiveKit 서버 연결 성공');
+          // setConnectionError(null);
+          setIsConnected(true);
+        });
+
+        r.on(RoomEvent.Disconnected, (reason) => {
+          console.log('❌ 연결 해제:', reason);
+          setIsConnected(false);
+        });
+
+        r.on(RoomEvent.Reconnecting, () => {
+          console.log('🔄 재연결 중...');
+        });
+
+        r.on(RoomEvent.Reconnected, () => {
+          console.log('✅ 재연결 성공');
+          setIsConnected(true);
+        });
+
+        // 참가자 연결/해제 이벤트
+        r.on(RoomEvent.ParticipantConnected, (participant) => {
+          console.log('👤 참가자 입장:', participant.identity);
+        });
+
+        r.on(RoomEvent.ParticipantDisconnected, (participant) => {
+          console.log('👤 참가자 퇴장:', participant.identity);
+        });
+
+        // 2. 원격 트랙 구독 이벤트 (다른 참가자의 비디오/오디오)
+        r.on(
+          RoomEvent.TrackSubscribed,
+          (
+            _track: RemoteTrack,
+            publication: RemoteTrackPublication,
+            participant: RemoteParticipant,
+          ) => {
+            console.log(
+              '📹 원격 트랙 구독됨:',
+              publication.kind,
+              participant.identity,
+            );
+
+            setRemoteTracks((prev) => [
+              ...prev,
+              {
+                trackPublication: publication,
+                participantIdentity: participant.identity,
+              },
+            ]);
+          },
+        );
+
+        // 3. 원격 트랙 구독 해제 이벤트
+        r.on(
+          RoomEvent.TrackUnsubscribed,
+          (_track: RemoteTrack, publication: RemoteTrackPublication) => {
+            console.log('📹 원격 트랙 구독 해제됨:', publication.trackSid);
+
+            setRemoteTracks((prev) =>
+              prev.filter(
+                (track) =>
+                  track.trackPublication.trackSid !== publication.trackSid,
+              ),
+            );
+          },
+        );
+
+        // 4. 로컬 트랙 발행 이벤트 (내 비디오/오디오)
+        r.on(RoomEvent.LocalTrackPublished, (publication) => {
+          console.log('📹 로컬 트랙 발행됨:', publication.kind);
+
+          // 비디오 트랙인 경우 localTrack 상태에 저장
+          if (publication.kind === 'video' && publication.videoTrack) {
+            setLocalTrack(publication.videoTrack);
+          }
+        });
+
+        // 5. 로컬 트랙 발행 해제 이벤트
+        r.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+          console.log('📹 로컬 트랙 발행 해제됨:', publication.kind);
+
+          if (publication.kind === 'video') {
+            setLocalTrack(null);
+          }
+        });
+
+        // =====================================
+
+        // 토큰 획득
+        const token = await getToken(roomId);
+
+        // LiveKit 서버에 연결
+        await r.connect(LIVEKIT_URL, token, {
+          autoSubscribe: true,
+          maxRetries: 5,
+        });
+
+        // 카메라, 마이크 활성화
+        await r.localParticipant.enableCameraAndMicrophone();
+        // 초기 설정 적용
+        await r.localParticipant.setCameraEnabled(isCameraOn);
+        await r.localParticipant.setMicrophoneEnabled(isMicOn);
+
+        setRoom(r);
+        console.log('✅ Room 초기화 완료');
       } catch (error) {
-        setError('카메라/마이크 접근 권한이 필요합니다.');
+        console.error('Room 초기화 실패:', error);
+        if (r) {
+          await r.disconnect();
+        }
+      } finally {
+        isConnecting.current = false;
       }
     };
 
-    setupStream();
+    initializeRoom();
+
+    // cleanup 함수
+    cleanupRef.current = async () => {
+      if (r) {
+        console.log('🧹 Room 정리 중...');
+
+        // 이벤트 리스너 제거
+        r.removeAllListeners();
+
+        // 연결 해제
+        await r.disconnect();
+
+        // 상태 초기화
+        setRoom(null);
+        setLocalTrack(null);
+        setRemoteTracks([]);
+        setIsConnected(false);
+        setMyKey('');
+
+        console.log('✅ Room 정리 완료');
+      }
+    };
 
     return () => {
-      cleanUpStream();
+      cleanupRef.current?.();
     };
-  }, []);
+  }, [roomId, isCameraOn, isMicOn, videoDeviceId, audioDeviceId]);
 
-  // 2. 초기 데이터 로드 + location.state에서 roomInfo 받아서 설정 (API 호출 생략)
+  // 미디어 설정 변경 처리 (연결된 후에만 실행)
   useEffect(() => {
-    if (!streamInitialized) return;
+    if (!room || !isConnected) return;
 
-    if (!location.state || !location.state.roomInfo || !location.state.meetingStartedAt) {
-      setError('주제 정보가 존재하지 않습니다. 대기실에서 입장해 주세요.');
-      setLoading(false);
-      return;
-    }
-
-    const roomInfo = location.state.roomInfo;
-
-    setSubjectResult({
-      situation: roomInfo.situation,
-      requirements: roomInfo.requirements,
-      question: roomInfo.question,
-    });
-
-    if (roomInfo.participantIds) {
-      setParticipants(roomInfo.participantIds.map((id: number | string) => String(id)));
-    }
-
-    // order 정보 가져오기
-    const fetchOrder = async () => {
+    const updateMediaSettings = async () => {
       try {
-        const response = await apiController.get(`/reservations/order/${roomId}`);
-        if (response.data.isSuccess) {
-          setOrder(response.data.result.order);
-        } else {
-          console.warn('Order 정보를 가져올 수 없습니다:', response.data.message);
-          setOrder([]); // 빈 배열로 설정
-        }
+        await room.localParticipant.setCameraEnabled(isCameraOn);
+        await room.localParticipant.setMicrophoneEnabled(isMicOn);
+        console.log('⚙️ 미디어 설정 업데이트:', { isCameraOn, isMicOn });
       } catch (error) {
-        console.error('Order 정보 가져오기 실패:', error);
-        setOrder([]); // 에러 시에도 빈 배열로 설정
+        console.error('❌ 미디어 설정 업데이트 실패:', error);
       }
     };
 
-    fetchOrder();
-
-    // 타이머 초기화
-    if (roomId) {
-      console.log('타이머 초기화 시작 - roomId:', roomId);
-      
-      // 다른 방으로 이동하는 경우에만 기존 상태 초기화
-      const currentRoomId = useTimerStore.getState().roomId;
-      if (currentRoomId && currentRoomId !== roomId) {
-        console.log('다른 방으로 이동 - 기존 상태 초기화');
-        clearAllData();
-      }
-      
-      setRoomId(roomId);
-      setMeetingStartedAt(location.state.meetingStartedAt);
-      
-      // order 정보를 가져온 후 타이머 초기화
-      setTimeout(() => {
-        console.log('타이머 초기화 실행');
-        initializeTimer(roomId, location.state.meetingStartedAt);
-      }, 300); // order 정보를 가져올 시간을 주기 위해 300ms 지연
-    }
-
-    // 토큰에서 내 키(sub) 추출
-    const token = AuthUtils.getAccessToken();
-    if (!token) {
-      setError('로그인이 필요합니다.');
-      setLoading(false);
-      return;
-    }
-    try {
-      const decodedToken = jwtDecode<DecodedToken>(token);
-      setMyKey(decodedToken.sub);
-    } catch {
-      setError('토큰 디코딩 오류');
-    }
-
-    setLoading(false);
-  }, [streamInitialized, location.state, roomId, setRoomId, setMeetingStartedAt, initializeTimer, order.length, restoreTimerState, clearAllData]);
-
-  // 3. 새로고침 시 타이머 상태 복원
-  useEffect(() => {
-    if (!loading && meetingStartedAt && roomId && order.length > 0) {
-      console.log('새로고침 시 타이머 상태 복원 시도');
-      console.log('현재 상태 - countdown:', countdown, 'isPresentationActive:', isPresentationActive);
-      
-      // 새로고침 감지: countdown이 600이면 초기 상태로 간주
-      if (countdown === 600) {
-        console.log('새로고침 감지 - 타이머 상태 복원');
-        setTimeout(() => {
-          restoreTimerState();
-        }, 100);
-      } else {
-        console.log('기존 타이머 상태 유지 - countdown:', countdown);
-      }
-    }
-  }, [loading, meetingStartedAt, roomId, order.length, restoreTimerState, countdown]);
-
-  // 5. 시간 포맷 함수
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
-
-  // 6. Order 관련 유틸리티 함수들
-  const getCurrentSpeaker = useCallback(() => {
-    if (order.length === 0 || currentSpeakerIndex >= order.length) return null;
-    return order[currentSpeakerIndex];
-  }, [order, currentSpeakerIndex]);
-
-  // 7. 재연결 함수
-  const handleReconnect = useCallback(async () => {
-    if (!localStreamRef.current) {
-      try {
-        await initializeStream();
-      } catch (error) {
-        setError('미디어 스트림 초기화 실패');
-        return;
-      }
-    }
-    reconnect();
-  }, [reconnect, localStreamRef, initializeStream]);
-
-  // 8. 종료 함수
-  const handleExit = useCallback(() => {
-    resetTimer(); // 타이머 상태 초기화
-    disconnect();
-    cleanUpStream();
-    navigate('/mypage');
-  }, [disconnect, cleanUpStream, navigate, resetTimer]);
-
-  if (loading || !streamInitialized) {
-    return (
-      <div
-        className={`min-h-screen flex flex-col items-center justify-center ${theme.myBlack} ${theme.myWhite}`}
-      >
-        <Loading />
-        {!streamInitialized && (
-          <div className={`mt-4 ${theme.primary}`}>카메라/마이크 접근 권한을 요청 중입니다...</div>
-        )}
-      </div>
-    );
-  }
-
-  if (error) {
-    return <ErrorScreen error={error} onBack={() => navigate('/mypage')} />;
-  }
+    updateMediaSettings();
+  }, [room, isConnected, isCameraOn, isMicOn]);
 
   return (
-    <div className={`min-h-screen w-full ${theme.myBlack} ${theme.myWhite} flex flex-col px-6 md:px-32`}>
-             {/* subjectResult는 발표 모드가 시작되기 전까지 표시 (회의 완료 시에는 숨김) */}
-       {subjectResult && !isPresentationActive && !meetingCompleted && (
-         <section
-           className={`min-h-screen flex flex-col items-center justify-center px-8 mt-4 rounded-md text-center ${theme.myWhite} ${theme.myBlack}`}
-         >
+    <div style={{ padding: 24 }}>
+      <h2>회의실 {roomId}</h2>
 
-           <div className="text-xl">
-             <strong className={`text-${theme.primary}`}>문제 </strong>
-             <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.question}</p>
-           </div>
-           <div className="text-xl">
-             <strong className={`text-${theme.primary}`}>상황 </strong>
-             <p className={`mb-4 text-lg ${theme.myWhite}`}>{subjectResult.situation}</p>
-           </div>
-           <div className="text-xl">
-             <strong className={`text-${theme.primary} block mb-2`}>제약조건</strong>
-             <ul className="list-decimal list-inside space-y-2 text-left">
-               {subjectResult.requirements
-                 .split('\n')
-                 .filter((line) => line.trim() !== '')
-                 .map((line, idx) => (
-                   <li key={idx} className="leading-relaxed">
-                     {line.replace(/^조건\d+:\s*/, '')}
-                   </li>
-                 ))}
-             </ul>
-           </div>
-           
-         </section>
-       )}
+      <div style={{ marginBottom: 16 }}>
+        연결 상태: {isConnected ? '연결됨' : '연결 안됨'}
+        {myKey && ` | 내 ID: ${myKey}`}
+      </div>
 
-      <RoomHeader timer={formatTime(countdown)} onExit={handleExit} />
-
-                           <div className="fixed top-20 left-5 text-sm z-10 bg-black bg-opacity-80 p-3 rounded-lg text-white">
-          <div className="text-xs text-gray-300 mb-2">
-            <strong>디버깅 정보</strong>
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            내 ID: {myKey}
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            전체 참여자: {participants.length}명
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            연결된 참여자: {connectedParticipantsList.length}명
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            원격 스트림: {remoteStreams.size}개
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            로컬 스트림: {localStreamRef.current ? '활성' : '비활성'}
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            현재 발표자: {getCurrentSpeaker() || '없음'}
-          </div>
-          <div className="text-xs text-gray-400 mb-1">
-            발표 완료: {meetingCompleted ? '예' : '아니오'}
-          </div>
-          <div className="text-xs text-gray-400 mb-2">
-            Order: [{order.join(', ')}]
-          </div>
-          <button
-            onClick={handleReconnect}
-            className="px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700"
-          >
-            재연결 (R)
-          </button>
+      {room && (
+        <div style={{ marginBottom: 16 }}>
+          참가자 수: {room.remoteParticipants.size + 1}
         </div>
+      )}
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                               {/* 발표 중일 때 비디오 화면 표시 */}
-                    {isPresentationActive && (
-              <div className="w-full h-[calc(100vh-80px)] flex flex-col lg:flex-row gap-4 p-4">
-                {/* 발표 준비 중일 때 메시지를 비디오 위쪽에 표시 */}
-                {countdown > 0 && (
-                  <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-10 p-4 rounded-lg text-center text-white bg-black bg-opacity-70">
-                    <h2 className="text-lg font-bold mb-1">
-                      {getCurrentSpeaker() === Number(myKey) ? '당신의 발표 차례입니다!' : `${getCurrentSpeaker()}번 사용자의 발표 차례입니다.`}
-                    </h2>
-                  </div>
-                )}
-                
-                {/* 메인 비디오 영역 - 화면 비율에 맞게 최대치 설정 */}
-                <div className="flex-1 flex items-center justify-center">
-                  <div className="w-full max-w-[1200px] max-h-[800px] bg-black rounded-lg flex items-center justify-center">
-                    <div className="w-full aspect-video max-w-[1200px] max-h-[800px]">
-                      {getCurrentSpeaker() === Number(myKey) ? (
-                        // 내가 발표자인 경우 로컬 비디오를 메인으로 표시
-                        <LocalVideo
-                          localStream={localStreamRef.current}
-                          className="w-full h-full object-contain rounded-lg"
-                          userId={`나 (${myKey})`}
-                          isCurrentSpeaker={true}
-                        />
-                      ) : (
-                        // 다른 사용자가 발표자인 경우 해당 사용자의 비디오를 메인으로 표시
-                        <video
-                          ref={(el) => {
-                            if (el && getCurrentSpeaker()) {
-                              const speakerId = getCurrentSpeaker()?.toString();
-                              const stream = remoteStreams.get(speakerId || '');
-                              if (stream) {
-                                el.srcObject = stream;
-                              }
-                            }
-                          }}
-                          autoPlay
-                          playsInline
-                          muted={false}
-                          className="w-full h-full object-contain rounded-lg"
-                        />
-                      )}
-                    </div>
-                    {getCurrentSpeaker() && (
-                      <div className="absolute top-4 left-4 bg-green-600 text-white px-3 py-1 rounded-full text-sm font-medium shadow-lg">
-                        🎤 발표자 {getCurrentSpeaker()}번
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 참여자 비디오 그리드 */}
-                <div className="w-full lg:w-80 flex-shrink-0">
-                  <VideoGrid
-                    remoteStreams={remoteStreams}
-                    myKey={myKey}
-                    participants={connectedParticipantsList}
-                    currentSpeakerId={getCurrentSpeaker()}
-                    isPresentationActive={isPresentationActive}
-                    excludeCurrentSpeaker={true}
-                  />
-                </div>
-              </div>
-            )}
-
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               {/* countdown이 0이고 발표가 시작되지 않았을 때만 기존 화면 표시 */}
-                       {countdown === 0 && !isPresentationActive && !meetingCompleted && (
-                <div className="w-full h-[calc(100vh-80px)] flex flex-col lg:flex-row gap-4 p-4">
-                  {/* 내 메인 비디오 - 화면 비율에 맞게 최대치 설정 */}
-                  <div className="flex-1 flex items-center justify-center">
-                    <div className="w-full max-w-[1200px] max-h-[800px] bg-black rounded-lg flex items-center justify-center">
-                      <div className="w-full aspect-video max-w-[1200px] max-h-[800px]">
-                        <LocalVideo
-                          localStream={localStreamRef.current}
-                          userId={`나 (${myKey})`}
-                          className="w-full h-full object-contain rounded-lg"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 참여자 비디오 그리드 */}
-                  <div className="w-full lg:w-80 flex-shrink-0">
-                    <VideoGrid
-                      remoteStreams={remoteStreams}
-                      myKey={myKey}
-                      participants={connectedParticipantsList}
-                      currentSpeakerId={null}
-                      isPresentationActive={false}
-                      excludeCurrentSpeaker={false}
-                    />
-                  </div>
-                </div>
-              )}
-
-        {/* 발표 완료 후 화면 */}
-        {meetingCompleted && (
-          <div className="min-h-screen flex flex-col items-center justify-center px-8 mt-4 rounded-md text-center border-2 border-green-500 bg-green-500 bg-opacity-10 text-white">
-            <div className="text-6xl mb-6">🎉</div>
-            <h1 className="text-3xl font-bold mb-4 text-green-400">모든 발표가 완료되었습니다!</h1>
-            <p className="text-xl mb-6">수고하셨습니다.</p>
-            <div className="text-lg text-gray-300">
-              <p>• 주제 읽기: 10분</p>
-              <p>• 발표 시간: {order.length}명 × 5분</p>
-              <p>• 총 소요 시간: {10 + (order.length * 5)}분</p>
-            </div>
-            <button
-              onClick={handleExit}
-              className="mt-8 px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors"
-            >
-              회의실 나가기
-            </button>
+      {/* 내 비디오 */}
+      <div className="mb-4">
+        <h3>내 비디오</h3>
+        {localTrack ? (
+          <video
+            ref={(videoElement) => {
+              if (videoElement && localTrack) {
+                localTrack.attach(videoElement);
+              }
+            }}
+            className="w-[300px] h-[200px] scale-x-[-1]"
+            autoPlay
+            muted
+          />
+        ) : (
+          <div
+            style={{
+              width: 300,
+              height: 200,
+              border: '2px dashed gray',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            카메라 꺼짐
           </div>
         )}
+      </div>
 
-
+      {/* 다른 참가자들의 비디오 */}
+      <div>
+        <h3>다른 참가자들 ({remoteTracks.length / 2})</h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {remoteTracks.map((remoteTrack) => (
+            <div key={remoteTrack.trackPublication.trackSid} className="mb-4">
+              {remoteTrack.trackPublication.kind === 'video' ? (
+                <video
+                  ref={(videoElement) => {
+                    if (
+                      videoElement &&
+                      remoteTrack.trackPublication.videoTrack
+                    ) {
+                      remoteTrack.trackPublication.videoTrack.attach(
+                        videoElement,
+                      );
+                    }
+                  }}
+                  className="w-[100px] scale-x-[-1]"
+                  autoPlay
+                />
+              ) : (
+                ''
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
-};
-
-export default RoomMeeting;
+}
