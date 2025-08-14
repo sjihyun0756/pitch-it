@@ -1,9 +1,9 @@
 // src/hooks/usePresentationFlow.ts
-
 import { useState, useCallback, useMemo, useRef } from 'react';
 
-const REQUIREMENT_DISPLAY_TIME = 10 * 1000; // TODO: 10분으로 수정 필요
-const PRESENTATION_TIME = 10 * 1000; // TODO: 5분으로 수정 필요
+const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
+const PRESENTATION_TIME = 20 * 1000;
+const PRESENTER_PREPARATION_TIME = 5 * 1000; // 5초 준비 시간
 
 interface UsePresentationFlowProps {
   order: string[];
@@ -15,6 +15,10 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
   const [presentationStartTime, setPresentationStartTime] = useState<
     number | null
   >(null);
+  const [isPreparationPhase, setIsPreparationPhase] = useState(false);
+  const [preparationEndTime, setPreparationEndTime] = useState<string | null>(
+    null,
+  );
 
   const startTimeRef = useRef<number>(Date.now());
 
@@ -41,25 +45,39 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
 
   const skipToVideo = useCallback(() => {
     setShowRequirements(false);
-    setPresentationStartTime(Date.now());
+    setIsPreparationPhase(true);
+    const endTime = Date.now() + PRESENTER_PREPARATION_TIME;
+    setPreparationEndTime(new Date(endTime).toISOString());
   }, []);
 
   const handleRequirementExpire = useCallback(() => {
     setShowRequirements(false);
+    setIsPreparationPhase(true);
+    const endTime = Date.now() + PRESENTER_PREPARATION_TIME;
+    setPreparationEndTime(new Date(endTime).toISOString());
+  }, []);
+
+  const handlePreparationComplete = useCallback(() => {
+    setIsPreparationPhase(false);
+    setPreparationEndTime(null);
     setPresentationStartTime(Date.now());
   }, []);
 
   const handlePresentationExpire = useCallback(() => {
     if (!isLastPresenter) {
       setCurrentPresenterIndex((prev) => prev + 1);
-      setPresentationStartTime(Date.now());
+      setIsPreparationPhase(true);
+      const endTime = Date.now() + PRESENTER_PREPARATION_TIME;
+      setPreparationEndTime(new Date(endTime).toISOString());
     }
   }, [isLastPresenter]);
 
   const nextPresenter = useCallback(() => {
     if (!isLastPresenter) {
       setCurrentPresenterIndex((prev) => prev + 1);
-      setPresentationStartTime(Date.now());
+      setIsPreparationPhase(true);
+      const endTime = Date.now() + PRESENTER_PREPARATION_TIME;
+      setPreparationEndTime(new Date(endTime).toISOString());
     }
   }, [isLastPresenter]);
 
@@ -70,8 +88,11 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
     requirementEndTime,
     presentationEndTime,
     isLastPresenter,
+    isPreparationPhase,
+    preparationEndTime,
     skipToVideo,
     handleRequirementExpire,
+    handlePreparationComplete,
     handlePresentationExpire,
     nextPresenter,
   };
