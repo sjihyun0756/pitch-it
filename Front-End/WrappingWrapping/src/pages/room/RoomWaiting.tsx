@@ -26,9 +26,6 @@ export default function RoomWaiting() {
   const [mics, setMics] = useState<MD[]>([]);
   const [permError, setPermError] = useState<string | null>(null);
 
-  const [camButton, setCamButton] = useState<string>('카메라 켜기');
-  const [micButton, setMicButton] = useState<string>('마이크 켜기');
-
   // 프리뷰용
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const previewStreamRef = useRef<MediaStream | null>(null);
@@ -317,63 +314,65 @@ export default function RoomWaiting() {
           </div>
 
           {/* 컨트롤 패널 */}
-          <div className="min-w-0 grid gap-4">
-            <label className="block">
-              <div className="mb-1">카메라</div>
-              <select
-                value={videoDeviceId || ''}
-                onChange={(e) => handleVideoDeviceChange(e.target.value)}
-                className="w-full bg-my-black rounded-full p-2 pr-8 
+          <div className="min-w-0 grid gap-6">
+            <div className="h-full flex flex-col justify-between items-stretch">
+              <label className="block">
+                <div className="mb-1">카메라</div>
+                <select
+                  value={videoDeviceId || ''}
+                  onChange={(e) => handleVideoDeviceChange(e.target.value)}
+                  className="w-full bg-my-black rounded-full p-2 pr-8 
                   ring-1 ring-watermelon focus:ring-2 focus:ring-watermelon outline-none
                 "
-              >
-                <option value="">기본</option>
-                {cams.map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                >
+                  <option value="">기본</option>
+                  {cams.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <label className="block">
-              <div className="mb-1">마이크</div>
-              <select
-                value={audioDeviceId || ''}
-                onChange={(e) => handleAudioDeviceChange(e.target.value)}
-                className="w-full bg-my-black rounded-full p-2 pr-8 
+              <label className="block">
+                <div className="mb-1">마이크</div>
+                <select
+                  value={audioDeviceId || ''}
+                  onChange={(e) => handleAudioDeviceChange(e.target.value)}
+                  className="w-full bg-my-black rounded-full p-2 pr-8 
                   ring-1 ring-watermelon focus:ring-2 focus:ring-watermelon outline-none"
-              >
-                <option value="">기본</option>
-                {mics.map((d) => (
-                  <option key={d.deviceId} value={d.deviceId}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                >
+                  <option value="">기본</option>
+                  {mics.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <div>
-              <label className="block mb-1">마이크 입력 레벨</label>
-              <canvas
-                ref={canvasRef}
-                width={220}
-                height={30}
-                className="w-full bg-my-black rounded-lg"
-              />
-            </div>
+              <div>
+                <label className="block mb-1">마이크 입력 레벨</label>
+                <canvas
+                  ref={canvasRef}
+                  width={220}
+                  height={30}
+                  className="w-full bg-my-black rounded-lg"
+                />
+              </div>
 
-            <div className="flex md:justify-between items-center gap-8">
-              <Checkbox
-                label={camButton}
-                checked={isCameraOn}
-                onChange={handleCameraToggle}
-              />
-              <Checkbox
-                label={micButton}
-                checked={isMicOn}
-                onChange={handleMicToggle}
-              />
+              <div className="flex md:justify-between items-center gap-8">
+                <Checkbox
+                  label="카메라 켜기"
+                  checked={isCameraOn}
+                  onChange={handleCameraToggle}
+                />
+                <Checkbox
+                  label="마이크 켜기"
+                  checked={isMicOn}
+                  onChange={handleMicToggle}
+                />
+              </div>
             </div>
 
             <FilledButton
