@@ -1,8 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
-import type { TrackInfo } from '../../types/interfaces/rooms';
 import { getToken } from '../../utils/roomUtils';
+import VideoBig from '../../components/layout/videos/VideoBig';
+import VideoSmallLists from '../../components/layout/videos/VideoSmallLists';
+
+import type { TrackInfo } from '../../types/interfaces/rooms';
 
 import {
   LocalVideoTrack,
@@ -19,24 +22,21 @@ export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
 
+  if (!roomId) {
+    return;
+  }
+
   // 방 상태 관리
-  const [room, setRoom] = useState<Room | null>(null);
-  // 내 비디오 상태
+  const [liveKitRoom, setLiveKitRoom] = useState<Room | null>(null);
   const [localTrack, setLocalTrack] = useState<LocalVideoTrack | null>(null);
-  // 다른 참여자들의 트랙 정보
   const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
-
-  // 참여자 key
   const [myKey, setMyKey] = useState<string>('');
-
-  // const [connectionError, setConnectionError] = useState<string | null>(null);
-
-  // 중복 연결 방지
   const [isConnected, setIsConnected] = useState(false);
+
   const isConnecting = useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
 
-  // 1. Room 초기 연결
+  // Room 초기 연결
   useEffect(() => {
     if (isConnecting.current || !roomId) return;
 
@@ -52,13 +52,24 @@ export default function RoomMeeting() {
           audioCaptureDefaults: audioDeviceId
             ? { deviceId: audioDeviceId }
             : undefined,
+          // 오디오 자동 재생 설정 추가
+          // autoPlayAudio: true,
         });
 
-        // 이벤트 리스너 등록
+        // 연결 이벤트
         r.on(RoomEvent.Connected, () => {
           console.log('✅ LiveKit 서버 연결 성공');
-          // setConnectionError(null);
           setIsConnected(true);
+
+          const identity = r!.localParticipant.identity;
+          setMyKey(identity);
+          console.log('내 참가자 ID:', identity);
+
+          // 연결 후 기존 참가자들의 트랙 상태 확인
+          console.log('=== 기존 참가자 트랙 상태 ===');
+          r!.remoteParticipants.forEach((participant) => {
+            console.log(`참가자 ${participant.identity}`);
+          });
         });
 
         r.on(RoomEvent.Disconnected, (reason) => {
@@ -66,16 +77,7 @@ export default function RoomMeeting() {
           setIsConnected(false);
         });
 
-        r.on(RoomEvent.Reconnecting, () => {
-          console.log('🔄 재연결 중...');
-        });
-
-        r.on(RoomEvent.Reconnected, () => {
-          console.log('✅ 재연결 성공');
-          setIsConnected(true);
-        });
-
-        // 참가자 연결/해제 이벤트
+        // 참가자 이벤트
         r.on(RoomEvent.ParticipantConnected, (participant) => {
           console.log('👤 참가자 입장:', participant.identity);
         });
@@ -84,19 +86,31 @@ export default function RoomMeeting() {
           console.log('👤 참가자 퇴장:', participant.identity);
         });
 
-        // 2. 원격 트랙 구독 이벤트 (다른 참가자의 비디오/오디오)
+        // 트랙 구독 이벤트
         r.on(
           RoomEvent.TrackSubscribed,
           (
-            _track: RemoteTrack,
+            track: RemoteTrack,
             publication: RemoteTrackPublication,
             participant: RemoteParticipant,
           ) => {
-            console.log(
-              '📹 원격 트랙 구독됨:',
-              publication.kind,
-              participant.identity,
-            );
+            if (publication.kind === 'audio') {
+              // 오디오 엘리먼트에 연결 시도
+              try {
+                const audioElement = document.createElement('audio');
+                audioElement.autoplay = true;
+                audioElement.controls = true;
+                audioElement.style.display = 'block';
+                audioElement.style.margin = '10px';
+
+                track.attach(audioElement);
+                document.body.appendChild(audioElement); // 임시로 body에 추가
+
+                console.log('🔊 오디오 엘리먼트에 연결됨');
+              } catch (error) {
+                console.error('오디오 연결 실패:', error);
+              }
+            }
 
             setRemoteTracks((prev) => [
               ...prev,
@@ -108,11 +122,15 @@ export default function RoomMeeting() {
           },
         );
 
-        // 3. 원격 트랙 구독 해제 이벤트
+        // 트랙 구독 해제 이벤트
         r.on(
           RoomEvent.TrackUnsubscribed,
-          (_track: RemoteTrack, publication: RemoteTrackPublication) => {
-            console.log('📹 원격 트랙 구독 해제됨:', publication.trackSid);
+          (
+            _track: RemoteTrack,
+            publication: RemoteTrackPublication,
+            _participant: RemoteParticipant,
+          ) => {
+            console.log('📹 원격 트랙 구독 해제됨:');
 
             setRemoteTracks((prev) =>
               prev.filter(
@@ -123,17 +141,15 @@ export default function RoomMeeting() {
           },
         );
 
-        // 4. 로컬 트랙 발행 이벤트 (내 비디오/오디오)
+        // 로컬 트랙 발행 이벤트
         r.on(RoomEvent.LocalTrackPublished, (publication) => {
           console.log('📹 로컬 트랙 발행됨:', publication.kind);
 
-          // 비디오 트랙인 경우 localTrack 상태에 저장
           if (publication.kind === 'video' && publication.videoTrack) {
             setLocalTrack(publication.videoTrack);
           }
         });
 
-        // 5. 로컬 트랙 발행 해제 이벤트
         r.on(RoomEvent.LocalTrackUnpublished, (publication) => {
           console.log('📹 로컬 트랙 발행 해제됨:', publication.kind);
 
@@ -142,24 +158,23 @@ export default function RoomMeeting() {
           }
         });
 
-        // =====================================
-
-        // 토큰 획득
+        // 토큰 획득 및 연결
         const token = await getToken(roomId);
+        console.log('🗝️ 토큰 획득:', token);
 
-        // LiveKit 서버에 연결
         await r.connect(LIVEKIT_URL, token, {
           autoSubscribe: true,
           maxRetries: 5,
         });
 
-        // 카메라, 마이크 활성화
+        // 카메라와 마이크 활성화
         await r.localParticipant.enableCameraAndMicrophone();
+
         // 초기 설정 적용
         await r.localParticipant.setCameraEnabled(isCameraOn);
         await r.localParticipant.setMicrophoneEnabled(isMicOn);
 
-        setRoom(r);
+        setLiveKitRoom(r);
         console.log('✅ Room 초기화 완료');
       } catch (error) {
         console.error('Room 초기화 실패:', error);
@@ -176,16 +191,10 @@ export default function RoomMeeting() {
     // cleanup 함수
     cleanupRef.current = async () => {
       if (r) {
-        console.log('🧹 Room 정리 중...');
-
-        // 이벤트 리스너 제거
         r.removeAllListeners();
-
-        // 연결 해제
         await r.disconnect();
 
-        // 상태 초기화
-        setRoom(null);
+        setLiveKitRoom(null);
         setLocalTrack(null);
         setRemoteTracks([]);
         setIsConnected(false);
@@ -200,14 +209,14 @@ export default function RoomMeeting() {
     };
   }, [roomId, isCameraOn, isMicOn, videoDeviceId, audioDeviceId]);
 
-  // 미디어 설정 변경 처리 (연결된 후에만 실행)
+  // 미디어 설정 변경 처리
   useEffect(() => {
-    if (!room || !isConnected) return;
+    if (!liveKitRoom || !isConnected) return;
 
     const updateMediaSettings = async () => {
       try {
-        await room.localParticipant.setCameraEnabled(isCameraOn);
-        await room.localParticipant.setMicrophoneEnabled(isMicOn);
+        await liveKitRoom.localParticipant.setCameraEnabled(isCameraOn);
+        await liveKitRoom.localParticipant.setMicrophoneEnabled(isMicOn);
         console.log('⚙️ 미디어 설정 업데이트:', { isCameraOn, isMicOn });
       } catch (error) {
         console.error('❌ 미디어 설정 업데이트 실패:', error);
@@ -215,7 +224,7 @@ export default function RoomMeeting() {
     };
 
     updateMediaSettings();
-  }, [room, isConnected, isCameraOn, isMicOn]);
+  }, [liveKitRoom, isConnected, isCameraOn, isMicOn]);
 
   return (
     <div style={{ padding: 24 }}>
@@ -226,70 +235,17 @@ export default function RoomMeeting() {
         {myKey && ` | 내 ID: ${myKey}`}
       </div>
 
-      {room && (
+      {liveKitRoom && (
         <div style={{ marginBottom: 16 }}>
-          참가자 수: {room.remoteParticipants.size + 1}
+          참가자 수: {liveKitRoom.remoteParticipants.size + 1}
         </div>
       )}
 
       {/* 내 비디오 */}
-      <div className="mb-4">
-        <h3>내 비디오</h3>
-        {localTrack ? (
-          <video
-            ref={(videoElement) => {
-              if (videoElement && localTrack) {
-                localTrack.attach(videoElement);
-              }
-            }}
-            className="w-[300px] h-[200px] scale-x-[-1]"
-            autoPlay
-            muted
-          />
-        ) : (
-          <div
-            style={{
-              width: 300,
-              height: 200,
-              border: '2px dashed gray',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            카메라 꺼짐
-          </div>
-        )}
-      </div>
+      <VideoBig localTrack={localTrack} />
 
       {/* 다른 참가자들의 비디오 */}
-      <div>
-        <h3>다른 참가자들 ({remoteTracks.length / 2})</h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {remoteTracks.map((remoteTrack) => (
-            <div key={remoteTrack.trackPublication.trackSid} className="mb-4">
-              {remoteTrack.trackPublication.kind === 'video' ? (
-                <video
-                  ref={(videoElement) => {
-                    if (
-                      videoElement &&
-                      remoteTrack.trackPublication.videoTrack
-                    ) {
-                      remoteTrack.trackPublication.videoTrack.attach(
-                        videoElement,
-                      );
-                    }
-                  }}
-                  className="w-[100px] scale-x-[-1]"
-                  autoPlay
-                />
-              ) : (
-                ''
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      <VideoSmallLists remoteTracks={remoteTracks} />
     </div>
   );
 }
