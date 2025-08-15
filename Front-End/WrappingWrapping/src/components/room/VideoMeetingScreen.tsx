@@ -82,13 +82,10 @@ const RecordingIndicator: React.FC<{
 };
 
 const VideoMeetingScreen = ({
-  roomId,
   presentationEndTime,
   onPresentationExpire,
   currentPresenter,
   isMyTurn,
-  isLastPresenter,
-  onNextPresenter,
   myKey,
   presenterVideoTrack,
   otherVideoTracks,

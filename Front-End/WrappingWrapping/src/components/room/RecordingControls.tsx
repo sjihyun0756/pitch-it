@@ -11,10 +11,7 @@ interface STTStatusIndicatorProps {
     | 'error';
 }
 
-const STTStatusIndicator = ({
-  isRecording,
-  sttStatus,
-}: STTStatusIndicatorProps) => {
+const STTStatusIndicator = ({ sttStatus }: STTStatusIndicatorProps) => {
   const getStatusInfo = () => {
     switch (sttStatus) {
       case 'recording':

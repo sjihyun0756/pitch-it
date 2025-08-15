@@ -126,7 +126,7 @@ export const useLiveKitRoom = ({
 
   const handleTrackUnsubscribed = useCallback(
     (
-      _track: RemoteTrack,
+      track: RemoteTrack,
       publication: RemoteTrackPublication,
       _participant: RemoteParticipant,
     ) => {
@@ -137,12 +137,12 @@ export const useLiveKitRoom = ({
         );
         if (el) {
           try {
-            _track.detach(el as HTMLMediaElement);
+            track.detach(el as HTMLMediaElement);
           } catch (e) {
-            console.error('오디오 detach 실패:', e);
+            // console.error('오디오 detach 실패:', e);
           }
           el.remove();
-          console.log('🔇 오디오 detached & removed:', sid);
+          // console.log('🔇 오디오 detached & removed:', sid);
         }
       }
 

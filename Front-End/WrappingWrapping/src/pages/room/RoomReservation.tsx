@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DatePicker from '../../components/common/DatePicker';
 import FilledButton from '../../components/common/FilledButton';
@@ -20,7 +20,7 @@ const RoomReservation: React.FC = () => {
   const [selectedTime, setSelectedTime] = useState('00:00');
   const [selectedJob, setSelectedJob] = useState('');
   const [maxParticipant, setMaxParticipant] = useState<number | null>(null);
-  const [existingReservations, setExistingReservations] = useState<any[]>([]);
+  // const [existingReservations, setExistingReservations] = useState<any[]>([]);
 
   // WithdrawModal 상태
   const [modalOpen, setModalOpen] = useState(false);
@@ -79,24 +79,24 @@ const RoomReservation: React.FC = () => {
   // }, []);
 
   // 시간 중복 체크 함수
-  const checkTimeConflict = (newScheduledTime: Date): boolean => {
-    const newStartTime = new Date(newScheduledTime);
-    const newEndTime = new Date(newScheduledTime.getTime() + 60 * 60 * 1000); // 1시간 후
+  // const checkTimeConflict = (newScheduledTime: Date): boolean => {
+  //   const newStartTime = new Date(newScheduledTime);
+  //   const newEndTime = new Date(newScheduledTime.getTime() + 60 * 60 * 1000); // 1시간 후
 
-    return existingReservations.some((reservation) => {
-      const existingStartTime = new Date(reservation.scheduledTime);
-      const existingEndTime = new Date(
-        existingStartTime.getTime() + 60 * 60 * 1000,
-      ); // 1시간 후
+  //   return existingReservations.some((reservation) => {
+  //     const existingStartTime = new Date(reservation.scheduledTime);
+  //     const existingEndTime = new Date(
+  //       existingStartTime.getTime() + 60 * 60 * 1000,
+  //     ); // 1시간 후
 
-      // 시간이 겹치는지 체크
-      return (
-        (newStartTime >= existingStartTime && newStartTime < existingEndTime) ||
-        (newEndTime > existingStartTime && newEndTime <= existingEndTime) ||
-        (newStartTime <= existingStartTime && newEndTime >= existingEndTime)
-      );
-    });
-  };
+  //     // 시간이 겹치는지 체크
+  //     return (
+  //       (newStartTime >= existingStartTime && newStartTime < existingEndTime) ||
+  //       (newEndTime > existingStartTime && newEndTime <= existingEndTime) ||
+  //       (newStartTime <= existingStartTime && newEndTime >= existingEndTime)
+  //     );
+  //   });
+  // };
 
   const handleCreate = async () => {
     if (title.length > 50) {
@@ -145,10 +145,10 @@ const RoomReservation: React.FC = () => {
     }
 
     // 기존 예약과 시간 중복 체크
-    if (checkTimeConflict(combinedDate)) {
-      openAlert('이미 예약된 시간과 겹칩니다. 다른 시간을 선택해 주세요.');
-      return;
-    }
+    // if (checkTimeConflict(combinedDate)) {
+    //   openAlert('이미 예약된 시간과 겹칩니다. 다른 시간을 선택해 주세요.');
+    //   return;
+    // }
 
     const selectedJobLabel =
       jobs.find((job) => job.value === selectedJob)?.label || selectedJob;

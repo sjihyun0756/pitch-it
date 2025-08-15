@@ -128,7 +128,6 @@ export const useAutoRecording = ({
         console.log('📦 업로드할 FormData:', {
           audio: info.fileName,
           userId: info.presenterIdentity,
-          presenterIdentity: info.presenterIdentity,
           meetingAt: info.startTime,
           job: getJob(),
           mode: getMode(),

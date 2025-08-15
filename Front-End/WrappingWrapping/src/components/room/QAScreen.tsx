@@ -19,7 +19,6 @@ interface QAScreenProps {
 }
 
 const QAScreen: React.FC<QAScreenProps> = ({
-  roomId,
   allVideoTracks,
   audioSinkRef,
   myKey,
