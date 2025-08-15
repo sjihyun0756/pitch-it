@@ -44,8 +44,14 @@ export const getToken = async (roomId: string): Promise<string> => {
   return liveKitToken;
 };
 
-export const getIndexByParticipantId = (id: string): number => {
-  const roomStore = useRoomStore.getState();
-  const participants = roomStore.presentationOrder;
-  return participants.indexOf(id);
+// 참가자 ID로 발표 순서 인덱스 가져오기 (필터링된 순서 기준)
+export const getIndexByParticipantId = (participantId: string): number => {
+  const { presentationOrder } = useRoomStore.getState();
+  return presentationOrder.indexOf(participantId);
+};
+
+// 전체 순서에서의 인덱스가 필요한 경우
+export const getFullIndexByParticipantId = (participantId: string): number => {
+  const { fullPresentationOrder } = useRoomStore.getState();
+  return fullPresentationOrder.indexOf(participantId);
 };

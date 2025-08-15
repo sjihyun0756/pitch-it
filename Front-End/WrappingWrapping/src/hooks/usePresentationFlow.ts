@@ -1,16 +1,13 @@
 // src/hooks/usePresentationFlow.ts
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useRoomStore } from '../stores/useRoomStore';
 
 // TODO: 시간 수정 필요 10분: 60 * 10 * 1000
 const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
 const PRESENTATION_TIME = 10 * 1000;
 const PRESENTER_PREPARATION_TIME = 5 * 1000; // 5초 준비 시간
 
-interface UsePresentationFlowProps {
-  order: string[];
-}
-
-export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
+export const usePresentationFlow = () => {
   const [showRequirements, setShowRequirements] = useState(true);
   const [currentPresenterIndex, setCurrentPresenterIndex] = useState(0);
   const [presentationStartTime, setPresentationStartTime] = useState<
@@ -27,6 +24,9 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
 
   const startTimeRef = useRef<number>(Date.now());
   const presentationTimerRef = useRef<number | null>(null);
+
+  // store에서 필터링된 발표 순서 가져오기
+  const { presentationOrder: order } = useRoomStore();
 
   const currentPresenter = useMemo(() => {
     if (order.length === 0 || allPresentationsComplete) return null;
@@ -116,6 +116,14 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
       setPreparationEndTime(new Date(endTime).toISOString());
     }
   }, [isLastPresenter]);
+
+  // 발표 순서가 변경될 때 인덱스 초기화
+  useEffect(() => {
+    if (order.length > 0 && currentPresenterIndex >= order.length) {
+      setCurrentPresenterIndex(0);
+      console.log('📋 발표 순서 변경으로 인덱스 초기화');
+    }
+  }, [order.length, currentPresenterIndex]);
 
   // 컴포넌트 언마운트 시 타이머 정리
   useEffect(() => {

@@ -4,6 +4,7 @@ import React, { useRef, useEffect } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import ButtonWithIcon from '../common/ButtonWithIcon';
 import ExitIcon from '../../assets/icons/exit.svg';
+import CameraOff from '../layout/videos/CameraOFf';
 
 interface VideoTrackInfo {
   type: 'local' | 'remote';
@@ -133,9 +134,14 @@ const VideoCard: React.FC<VideoCardProps> = ({ trackInfo, isMe, order }) => {
       ? `발표자 ${presentationIndex + 1}`
       : trackInfo.participantIdentity;
 
+  // 실제 비디오 트랙이 있는지 확인 (더미 트랙 제외)
+  const hasVideoTrack = !!(
+    trackInfo.track && !trackInfo.trackSid.startsWith('dummy-')
+  );
+
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden aspect-video">
-      {trackInfo.track ? (
+      {hasVideoTrack ? (
         <video
           ref={videoRef}
           autoPlay
@@ -144,18 +150,11 @@ const VideoCard: React.FC<VideoCardProps> = ({ trackInfo, isMe, order }) => {
           className="w-full h-full object-cover"
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gray-700">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-2">
-              <span className="text-2xl">👤</span>
-            </div>
-            <p className="text-sm text-gray-300">카메라 꺼짐</p>
-          </div>
-        </div>
+        <CameraOff />
       )}
 
       {/* 참가자 정보 오버레이 */}
-      <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 px-3 py-1 rounded-full text-sm">
+      <div className="absolute bottom-2 left-2 bg-black/50 px-3 py-1 rounded-full text-sm">
         <span className={isMe ? 'text-watermelon' : 'text-white'}>
           {displayName}
           {isMe && ' (나)'}

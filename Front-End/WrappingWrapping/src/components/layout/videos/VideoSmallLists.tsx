@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { VideoTrackInfo } from '../../../types/interfaces/rooms';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
+import CameraOff from './CameraOFf';
 
 interface VideoSmallListsProps {
   videoTracks: VideoTrackInfo[];
@@ -24,6 +25,7 @@ const VideoSmallLists = ({ videoTracks, myKey }: VideoSmallListsProps) => {
 // 개별 비디오 아이템 컴포넌트
 const VideoSmallItem = ({
   track,
+  myKey,
 }: {
   track: VideoTrackInfo;
   myKey?: string;
@@ -40,13 +42,7 @@ const VideoSmallItem = ({
   // 여러 방법으로 본인 확인
   const isMe = track.type === 'local'; // 로컬 트랙이면 본인
 
-  // console.log('디버깅:', {
-  //   participantIdentity: track.participantIdentity,
-  //   myKey,
-  //   myParticipantId,
-  //   isMe,
-  //   trackType: track.type,
-  // });
+  const hasVideoTrack = !!(track.track && !track.trackSid.startsWith('dummy-'));
 
   return (
     <div className="mb-4">
@@ -54,14 +50,20 @@ const VideoSmallItem = ({
         {getIndexByParticipantId(track.participantIdentity) + 1}번 참가자
         {isMe && <span className="text-watermelon font-bold"> (나)</span>}
       </div>
-      <video
-        ref={videoRef}
-        className="w-[150px] h-[100px] scale-x-[-1] bg-black rounded"
-        style={{ objectFit: 'cover' }}
-        autoPlay
-        playsInline
-        muted
-      />
+
+      <div className="relative w-[150px] h-[100px] bg-gray-800 rounded overflow-hidden">
+        {hasVideoTrack ? (
+          <video
+            ref={videoRef}
+            className="w-full h-full scale-x-[-1] object-cover"
+            autoPlay
+            playsInline
+            muted
+          />
+        ) : (
+          <CameraOff />
+        )}
+      </div>
     </div>
   );
 };

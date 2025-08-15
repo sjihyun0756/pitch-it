@@ -41,10 +41,13 @@ type RoomState = {
   getParticipantById: (id: string) => Participant | undefined;
 
   // ===== 발표 관리 =====
-  presentationOrder: string[];
+  fullPresentationOrder: string[]; // 전체 신청자 순서 (서버에서 받은 원본)
+  presentationOrder: string[]; // 실제 참여자만 필터링된 발표 순서
   currentPresenter: string | null;
 
-  setPresentationOrder: (order: string[]) => void;
+  setFullPresentationOrder: (order: string[]) => void; // 서버에서 받은 전체 순서 설정
+  setPresentationOrder: (order: string[]) => void; // 필터링된 순서 직접 설정
+  updateActivePresentationOrder: () => void; // 현재 참여자 기준으로 발표 순서 업데이트
   setCurrentPresenter: (presenter: string | null) => void;
 
   // 발표 순서 관리
@@ -88,6 +91,7 @@ export const useRoomStore = create<RoomState>((set, get) => ({
       roomId: null,
       participants: new Map(),
       myParticipantId: null,
+      fullPresentationOrder: [],
       presentationOrder: [],
       currentPresenter: null,
       presentationTopic: '',
@@ -113,19 +117,25 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   participants: new Map(),
   myParticipantId: null,
 
-  addParticipant: (participant) =>
+  addParticipant: (participant) => {
     set((state) => {
       const newParticipants = new Map(state.participants);
       newParticipants.set(participant.id, participant);
       return { participants: newParticipants };
-    }),
+    });
+    // 참가자가 추가될 때마다 발표 순서 업데이트
+    get().updateActivePresentationOrder();
+  },
 
-  removeParticipant: (participantId) =>
+  removeParticipant: (participantId) => {
     set((state) => {
       const newParticipants = new Map(state.participants);
       newParticipants.delete(participantId);
       return { participants: newParticipants };
-    }),
+    });
+    // 참가자가 제거될 때마다 발표 순서 업데이트
+    get().updateActivePresentationOrder();
+  },
 
   setMyParticipantId: (id) => set({ myParticipantId: id }),
 
@@ -133,10 +143,35 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   getParticipantById: (id) => get().participants.get(id),
 
   // ===== 발표 관리 =====
+  fullPresentationOrder: [],
   presentationOrder: [],
   currentPresenter: null,
 
+  setFullPresentationOrder: (order) => {
+    set({ fullPresentationOrder: order });
+    // 전체 순서가 설정될 때 활성 순서도 업데이트
+    get().updateActivePresentationOrder();
+  },
+
   setPresentationOrder: (order) => set({ presentationOrder: order }),
+
+  updateActivePresentationOrder: () => {
+    const { fullPresentationOrder, participants } = get();
+
+    // 전체 순서에서 실제 참여자만 필터링
+    const activeOrder = fullPresentationOrder.filter((participantId) =>
+      participants.has(participantId),
+    );
+
+    set({ presentationOrder: activeOrder });
+
+    console.log('🔄 활성 발표 순서 업데이트:', {
+      전체순서: fullPresentationOrder,
+      참여자: Array.from(participants.keys()),
+      활성순서: activeOrder,
+    });
+  },
+
   setCurrentPresenter: (presenter) => set({ currentPresenter: presenter }),
 
   getNextPresenter: () => {
@@ -148,15 +183,6 @@ export const useRoomStore = create<RoomState>((set, get) => ({
     return nextIndex < presentationOrder.length
       ? presentationOrder[nextIndex]
       : null;
-  },
-
-  getPreviousPresenter: () => {
-    const { presentationOrder, currentPresenter } = get();
-    if (!currentPresenter) return null;
-
-    const currentIndex = presentationOrder.indexOf(currentPresenter);
-    const prevIndex = currentIndex - 1;
-    return prevIndex >= 0 ? presentationOrder[prevIndex] : null;
   },
 
   moveToNextPresenter: () => {

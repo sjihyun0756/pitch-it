@@ -10,6 +10,7 @@ import {
   RemoteTrackPublication,
 } from 'livekit-client';
 import { getToken } from '../utils/roomUtils';
+import { useRoomStore } from '../stores/useRoomStore';
 import type { TrackInfo } from '../types/interfaces/rooms';
 
 const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
@@ -49,21 +50,79 @@ export const useLiveKitRoom = ({
   const cleanupRef = useRef<(() => void) | null>(null);
   const audioSinkRef = useRef<HTMLDivElement>(null);
 
-  const handleConnected = useCallback((room: Room) => {
-    console.log('✅ LiveKit 서버 연결 성공');
-    const identity = room.localParticipant.identity;
+  // store에서 참가자 관리 함수들 가져오기
+  const { addParticipant, removeParticipant, setMyParticipantId } =
+    useRoomStore();
 
-    setRoomState((prev) => ({
-      ...prev,
-      isConnected: true,
-      myKey: identity,
-    }));
+  const handleConnected = useCallback(
+    (room: Room) => {
+      console.log('✅ LiveKit 서버 연결 성공');
+      const identity = room.localParticipant.identity;
 
-    console.log('내 참가자 ID:', identity);
-    room.remoteParticipants.forEach((p) => {
-      console.log(`참가자 ${p.identity}`);
-    });
-  }, []);
+      setRoomState((prev) => ({
+        ...prev,
+        isConnected: true,
+        myKey: identity,
+      }));
+
+      // 자신을 참가자로 등록
+      setMyParticipantId(identity);
+      addParticipant({
+        id: identity,
+        joinedAt: new Date(),
+        role: 'presenter',
+      });
+
+      console.log('내 참가자 ID:', identity);
+
+      // 이미 연결된 원격 참가자들도 등록
+      room.remoteParticipants.forEach((p) => {
+        console.log(`참가자 ${p.identity}`);
+        addParticipant({
+          id: p.identity,
+          joinedAt: new Date(),
+          role: 'presenter',
+        });
+
+        // 🔑 각 참가자를 remoteTracks에 추가 (비디오 트랙 유무와 관계없이)
+        const videoPublication = Array.from(p.trackPublications.values()).find(
+          (pub) => pub.kind === 'video' && pub.isSubscribed,
+        );
+
+        if (videoPublication) {
+          // 실제 비디오 트랙이 있는 경우
+          setRoomState((prev) => ({
+            ...prev,
+            remoteTracks: [
+              ...prev.remoteTracks,
+              {
+                trackPublication: videoPublication,
+                participantIdentity: p.identity,
+              },
+            ],
+          }));
+        } else {
+          // 비디오 트랙이 없는 경우 더미 트랙 추가
+          setRoomState((prev) => ({
+            ...prev,
+            remoteTracks: [
+              ...prev.remoteTracks,
+              {
+                trackPublication: {
+                  trackSid: `dummy-${p.identity}`,
+                  kind: 'video',
+                  isSubscribed: false,
+                  videoTrack: null,
+                } as any,
+                participantIdentity: p.identity,
+              },
+            ],
+          }));
+        }
+      });
+    },
+    [addParticipant, setMyParticipantId],
+  );
 
   const handleDisconnected = useCallback((reason?: any) => {
     console.log('❌ 연결 해제:', reason);
@@ -73,15 +132,52 @@ export const useLiveKitRoom = ({
   const handleParticipantConnected = useCallback(
     (participant: RemoteParticipant) => {
       console.log('👤 참가자 입장:', participant.identity);
+
+      // 새로운 참가자를 store에 추가
+      addParticipant({
+        id: participant.identity,
+        joinedAt: new Date(),
+        role: 'presenter',
+      });
+
+      // 🔑 참가자 입장 시 즉시 remoteTracks에 더미 트랙 추가
+      setRoomState((prev) => ({
+        ...prev,
+        remoteTracks: [
+          ...prev.remoteTracks.filter(
+            (t) => t.participantIdentity !== participant.identity,
+          ),
+          {
+            trackPublication: {
+              trackSid: `dummy-${participant.identity}`,
+              kind: 'video',
+              isSubscribed: false,
+              videoTrack: null,
+            } as any,
+            participantIdentity: participant.identity,
+          },
+        ],
+      }));
     },
-    [],
+    [addParticipant],
   );
 
   const handleParticipantDisconnected = useCallback(
     (participant: RemoteParticipant) => {
       console.log('👤 참가자 퇴장:', participant.identity);
+
+      // 참가자를 store에서 제거
+      removeParticipant(participant.identity);
+
+      // 🔑 remoteTracks에서도 해당 참가자의 모든 트랙 제거
+      setRoomState((prev) => ({
+        ...prev,
+        remoteTracks: prev.remoteTracks.filter(
+          (t) => t.participantIdentity !== participant.identity,
+        ),
+      }));
     },
-    [],
+    [removeParticipant],
   );
 
   const handleTrackSubscribed = useCallback(
@@ -110,16 +206,37 @@ export const useLiveKitRoom = ({
         }
       }
 
-      setRoomState((prev) => ({
-        ...prev,
-        remoteTracks: [
-          ...prev.remoteTracks,
-          {
-            trackPublication: publication,
-            participantIdentity: participant.identity,
-          },
-        ],
-      }));
+      // 🔑 비디오 트랙인 경우 더미 트랙을 실제 트랙으로 교체
+      if (publication.kind === 'video') {
+        setRoomState((prev) => ({
+          ...prev,
+          remoteTracks: [
+            ...prev.remoteTracks.filter(
+              (t) =>
+                !(
+                  t.participantIdentity === participant.identity &&
+                  t.trackPublication.trackSid.startsWith('dummy-')
+                ),
+            ),
+            {
+              trackPublication: publication,
+              participantIdentity: participant.identity,
+            },
+          ],
+        }));
+      } else {
+        // 오디오 트랙은 기존 로직 유지
+        setRoomState((prev) => ({
+          ...prev,
+          remoteTracks: [
+            ...prev.remoteTracks,
+            {
+              trackPublication: publication,
+              participantIdentity: participant.identity,
+            },
+          ],
+        }));
+      }
     },
     [],
   );
@@ -128,7 +245,7 @@ export const useLiveKitRoom = ({
     (
       track: RemoteTrack,
       publication: RemoteTrackPublication,
-      _participant: RemoteParticipant,
+      participant: RemoteParticipant,
     ) => {
       if (publication.kind === 'audio') {
         const sid = publication.trackSid;
@@ -146,12 +263,34 @@ export const useLiveKitRoom = ({
         }
       }
 
-      setRoomState((prev) => ({
-        ...prev,
-        remoteTracks: prev.remoteTracks.filter(
-          (t) => t.trackPublication.trackSid !== publication.trackSid,
-        ),
-      }));
+      // 🔑 비디오 트랙이 해제될 때 더미 트랙으로 교체
+      if (publication.kind === 'video') {
+        setRoomState((prev) => ({
+          ...prev,
+          remoteTracks: [
+            ...prev.remoteTracks.filter(
+              (t) => t.trackPublication.trackSid !== publication.trackSid,
+            ),
+            {
+              trackPublication: {
+                trackSid: `dummy-${participant.identity}`,
+                kind: 'video',
+                isSubscribed: false,
+                videoTrack: null,
+              } as any,
+              participantIdentity: participant.identity,
+            },
+          ],
+        }));
+      } else {
+        // 오디오 트랙은 그냥 제거
+        setRoomState((prev) => ({
+          ...prev,
+          remoteTracks: prev.remoteTracks.filter(
+            (t) => t.trackPublication.trackSid !== publication.trackSid,
+          ),
+        }));
+      }
     },
     [],
   );

@@ -37,7 +37,7 @@ export default function RoomMeeting() {
     isConnected,
     audioSinkRef,
     updateMediaSettings,
-    cleanup: cleanupLiveKit, // cleanup 함수 가져오기
+    cleanup: cleanupLiveKit,
   } = useLiveKitRoom({
     roomId,
     videoDeviceId,
@@ -46,7 +46,7 @@ export default function RoomMeeting() {
     isMicOn,
   });
 
-  // 발표 플로우
+  // 발표 플로우 (order prop 제거)
   const {
     showRequirements,
     currentPresenter,
@@ -62,7 +62,7 @@ export default function RoomMeeting() {
     handlePreparationComplete,
     handlePresentationExpire,
     nextPresenter,
-  } = usePresentationFlow({ order });
+  } = usePresentationFlow(); // 빈 객체 전달
 
   // 실제 발표 여부
   const canRecord = useMemo(
@@ -197,7 +197,7 @@ export default function RoomMeeting() {
   useEffect(() => {
     if (room && order.length > 0) {
       console.log('✅ 방 정보 로드 완료:', room);
-      console.log('✅ 발표 순서 로드 완료:', order);
+      console.log('✅ 필터링된 발표 순서 로드 완료:', order);
     }
   }, [room, order]);
 
@@ -213,7 +213,7 @@ export default function RoomMeeting() {
         endTime={requirementEndTime}
         onSkip={skipToVideo}
         onExpire={handleRequirementExpire}
-        onLeave={handleLeaveRoom} // Context에서 가져온 함수 전달
+        onLeave={handleLeaveRoom}
       />
     );
   }
@@ -226,8 +226,8 @@ export default function RoomMeeting() {
         allVideoTracks={allVideoTracks}
         audioSinkRef={audioSinkRef}
         myKey={myKey}
+        onLeave={handleLeaveRoom}
         order={order}
-        onLeave={handleLeaveRoom} // Context에서 가져온 함수 전달
       />
     );
   }
