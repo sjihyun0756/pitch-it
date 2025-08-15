@@ -88,9 +88,9 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
     setPresentationStartTime(null);
 
     if (isLastPresenter) {
-      // 마지막 발표자면 모든 발표 완료
+      // 마지막 발표자면 모든 발표 완료 → 질의응답 단계로 전환
       setAllPresentationsComplete(true);
-      console.log('🎉 모든 발표가 완료되었습니다.');
+      console.log('🎉 모든 발표가 완료되었습니다. 질의응답 단계로 전환합니다.');
     } else {
       // 다음 발표자로 이동
       setCurrentPresenterIndex((prev) => prev + 1);

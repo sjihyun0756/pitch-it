@@ -14,6 +14,7 @@ import { useAutoRecording } from '../../hooks/useAutoRecording';
 
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
+import QAScreen from '../../components/room/QAScreen'; // 새로 만들어야 할 컴포넌트
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -52,6 +53,7 @@ export default function RoomMeeting() {
     isLastPresenter,
     isPreparationPhase,
     preparationEndTime,
+    allPresentationsComplete,
     skipToVideo,
     handleRequirementExpire,
     handlePreparationComplete,
@@ -59,14 +61,14 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow({ order });
 
-  // 🔑 실제 "발표 중" 여부(요구사항/준비 단계 제외)
+  // 🔑 실제 "발표 중" 여부(요구사항/준비 단계 제외, 모든 발표 완료 시 false)
   const canRecord = useMemo(
     () =>
       !showRequirements &&
-      !isPreparationPhase &&
+      !allPresentationsComplete &&
       !!currentPresenter &&
       isConnected,
-    [showRequirements, isPreparationPhase, currentPresenter, isConnected],
+    [showRequirements, allPresentationsComplete, currentPresenter, isConnected],
   );
 
   // 자동 녹음 (로컬 다운로드)
@@ -83,7 +85,7 @@ export default function RoomMeeting() {
       autoDownload: true,
     });
 
-  // 마이크 제어(요구사항 화면에서 강제 mute → 종료 시 복원)
+  // 마이크 제어(요구사항 화면에서만 강제 mute → 종료 시 복원)
   useMicrophoneControl({
     room: liveKitRoom,
     isConnected,
@@ -98,6 +100,37 @@ export default function RoomMeeting() {
     localTrack,
     remoteTracks,
   });
+
+  // 질의응답용 모든 비디오 트랙 (동일한 크기)
+  const allVideoTracks = useMemo(() => {
+    const tracks = [];
+
+    // 내 로컬 트랙 추가
+    if (localTrack) {
+      tracks.push({
+        type: 'local' as const,
+        track: localTrack,
+        participantIdentity: myKey,
+        trackSid: 'local',
+      });
+    }
+
+    // 모든 원격 비디오 트랙 추가
+    const remoteVideoTracks = remoteTracks.filter(
+      (t) => t.trackPublication.kind === 'video',
+    );
+
+    remoteVideoTracks.forEach((t) => {
+      tracks.push({
+        type: 'remote' as const,
+        track: t.trackPublication.videoTrack || null,
+        participantIdentity: t.participantIdentity,
+        trackSid: t.trackPublication.trackSid,
+      });
+    });
+
+    return tracks;
+  }, [localTrack, remoteTracks, myKey]);
 
   // 미디어 설정(요구사항 화면이 아닐 때만 반영)
   useEffect(() => {
@@ -130,7 +163,20 @@ export default function RoomMeeting() {
     );
   }
 
-  // 비디오 회의 화면
+  // 질의응답 화면 (모든 발표 완료 후)
+  if (allPresentationsComplete) {
+    return (
+      <QAScreen
+        roomId={roomId}
+        allVideoTracks={allVideoTracks}
+        audioSinkRef={audioSinkRef}
+        myKey={myKey}
+        order={order}
+      />
+    );
+  }
+
+  // 비디오 회의 화면 (발표 진행 중)
   return (
     <VideoMeetingScreen
       roomId={roomId}
@@ -139,7 +185,7 @@ export default function RoomMeeting() {
       currentPresenter={currentPresenter}
       isMyTurn={isMyTurn}
       isLastPresenter={isLastPresenter}
-      onNextPresenter={nextPresenter} // 곧 제거 예정이어도 유지 가능
+      onNextPresenter={nextPresenter}
       myKey={myKey}
       presenterVideoTrack={presenterVideoTrack}
       otherVideoTracks={otherVideoTracks}
