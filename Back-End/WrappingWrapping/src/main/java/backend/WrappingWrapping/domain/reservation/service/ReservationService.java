@@ -95,7 +95,7 @@ public class ReservationService {
     public List<Reservation> getUpcomingReservations() {
         return reservationRepository.findByScheduledTimeBetween(LocalDateTime.now(), LocalDateTime.now().plusDays(1));
     }
-    
+
     public void delete(Long reservationId, Long userId) {
         Reservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
@@ -135,7 +135,6 @@ public class ReservationService {
                 .collect(Collectors.toList()));
     }
 
-
     private static void reservationValidate(List<Reservation> reservations, Reservation newReservation) {
         if (reservations.stream().filter(r -> r.getScheduledTime().isAfter(LocalDateTime.now())).count() >= 3) {
             throw new GeneralException(ErrorStatus.RESERVATION_LIMITED);
@@ -148,7 +147,7 @@ public class ReservationService {
                 throw new GeneralException(ErrorStatus.ALREADY_PARTICIPANT);
             }
             if (minutesDiff < 90) {
-                throw new GeneralException(ErrorStatus.RESERVATION_TIME_DUPLICATED);
+                throw new GeneralException(ErrorStatus.RESERVATION_TIME_DUPLICATED, reservedTime);
             }
         }
     }

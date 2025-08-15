@@ -49,7 +49,7 @@ public class ReservationController {
             reservationService.createReservation(reservation, user);
             return ApiResponse.OK;
         } catch (GeneralException e) {
-            return ApiResponse.onFailure(e.getErrorStatus(), e.getMessage());
+            return ApiResponse.onFailure(e.getErrorStatus(), e.getData());
         }
     }
 
