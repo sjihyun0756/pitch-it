@@ -8,6 +8,7 @@ import {
 } from 'livekit-client';
 import sttApiController from '../api/sttApiController';
 import { useRoomStore } from '../stores/useRoomStore';
+import { formatToKoreanDateTimeWithSeconds } from '../utils/dateUtils';
 
 interface UseAutoRecordingProps {
   room: Room | null;
@@ -116,7 +117,10 @@ export const useAutoRecording = ({
 
         // 메타데이터 추가
         formData.append('userId', info.presenterIdentity);
-        formData.append('meetingAt', info.startTime);
+        formData.append(
+          'meetingAt',
+          formatToKoreanDateTimeWithSeconds(info.startTime),
+        );
         formData.append('job', getJob());
         formData.append('mode', getMode());
         formData.append('title', getTitle());
@@ -128,7 +132,7 @@ export const useAutoRecording = ({
         console.log('📦 업로드할 FormData:', {
           audio: info.fileName,
           userId: info.presenterIdentity,
-          meetingAt: info.startTime,
+          meetingAt: formatToKoreanDateTimeWithSeconds(info.startTime),
           job: getJob(),
           mode: getMode(),
           title: getTitle(),
