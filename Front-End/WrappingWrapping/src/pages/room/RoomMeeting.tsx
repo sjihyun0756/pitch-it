@@ -1,6 +1,6 @@
 // src/pages/room/RoomMeeting.tsx
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useMediaStore } from '../../stores/useMediaStore';
@@ -55,7 +55,7 @@ export default function RoomMeeting() {
     preparationEndTime,
     allPresentationsComplete,
     skipToVideo,
-    handleRequirementExpire,
+    handleRequirementExpire: originalHandleRequirementExpire,
     handlePreparationComplete,
     handlePresentationExpire,
     nextPresenter,
@@ -146,6 +146,21 @@ export default function RoomMeeting() {
       console.log('✅ 발표 순서 로드 완료:', order);
     }
   }, [room, order]);
+
+  const handleRequirementExpire = useCallback(async () => {
+    // 🎯 미디어 활성화 시도
+    if (liveKitRoom) {
+      try {
+        await liveKitRoom.localParticipant.enableCameraAndMicrophone();
+        console.log('✅ 미디어 활성화 성공');
+      } catch (error) {
+        console.warn('⚠️ 미디어 활성화 실패:', error);
+      }
+    }
+
+    // 원래 로직 실행
+    originalHandleRequirementExpire();
+  }, [liveKitRoom, originalHandleRequirementExpire]);
 
   // 요구사항 화면
   if (showRequirements && room) {

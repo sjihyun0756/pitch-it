@@ -188,19 +188,19 @@ export const useAutoRecording = ({
 
       // 서버 업로드 실패 시 로컬 다운로드로 대체
       // if (autoDownload) {
-      //   try {
-      //     const url = URL.createObjectURL(blob);
-      //     const a = document.createElement('a');
-      //     a.href = url;
-      //     a.download = info.fileName;
-      //     document.body.appendChild(a);
-      //     a.click();
-      //     a.remove();
-      //     setTimeout(() => URL.revokeObjectURL(url), 0);
-      //     console.log(`💾 로컬 다운로드 완료: ${info.fileName}`);
-      //   } catch (e) {
-      //     console.error('로컬 다운로드도 실패:', e);
-      //   }
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = info.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        console.log(`💾 로컬 다운로드 완료: ${info.fileName}`);
+      } catch (e) {
+        console.error('로컬 다운로드도 실패:', e);
+      }
       // }
     }
 
@@ -292,7 +292,7 @@ export const useAutoRecording = ({
 
       recordedChunksRef.current = [];
 
-      mr.onstart = () => console.log('🎬 MediaRecorder start');
+      mr.onstart = () => console.log('🎬 MediaRecorder start: ', Date.now());
       mr.onerror = (e) => console.error('MediaRecorder error:', e);
       mr.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) {
@@ -300,7 +300,7 @@ export const useAutoRecording = ({
         }
       };
       mr.onstop = () => {
-        console.log('🧲 MediaRecorder stop → save');
+        console.log('🧲 MediaRecorder stop → save: ', Date.now());
         saveRecording();
       };
 
