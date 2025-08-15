@@ -252,6 +252,7 @@ export default function RoomMeeting() {
       isRecording={isRecording}
       currentRecordingPresenter={currentRecordingPresenter}
       recordingStartTime={recordingStartTime}
+      onLeave={handleLeaveRoom}
     />
   );
 }

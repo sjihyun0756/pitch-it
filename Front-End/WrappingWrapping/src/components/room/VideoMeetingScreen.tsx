@@ -8,6 +8,8 @@ import Timer from '../common/Timer';
 import type { VideoTrackInfo } from '../../types/interfaces/rooms';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import { PreparationOverlay } from '../room/PreparationOverlayProps';
+import ButtonWithIcon from '../common/ButtonWithIcon';
+import ExitIcon from '../../assets/icons/exit.svg';
 
 interface VideoMeetingScreenProps {
   roomId: string;
@@ -41,6 +43,9 @@ interface VideoMeetingScreenProps {
   isRecording: boolean;
   currentRecordingPresenter: string | null;
   recordingStartTime: string | null;
+
+  // 방 나가기 콜백
+  onLeave: () => void;
 }
 
 // 녹음 상태 표시 컴포넌트
@@ -72,7 +77,7 @@ const RecordingIndicator: React.FC<{
   };
 
   return (
-    <div className="top-4 left-4 bg-red-600 text-white px-4 py-2 rounded-lg flex items-center space-x-2 z-40">
+    <div className="top-4 left-4 text-white px-4 py-2 rounded-lg flex items-center space-x-2 z-40">
       <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
       <span className="font-medium">REC</span>
       <span className="font-mono">{formatTime(duration)}</span>
@@ -96,23 +101,28 @@ const VideoMeetingScreen = ({
   isRecording,
   currentRecordingPresenter,
   recordingStartTime,
+  onLeave,
 }: VideoMeetingScreenProps) => {
   return (
     <div className="relative h-screen">
       {/* 녹음 상태 표시 */}
       {/* 타이머 */}
+
       <div className="sticky top-0 h-24 bg-my-black flex justify-between items-center px-8 z-50">
-        <span className="text-2xl w-[100px] bg-watermelon rounded-full p-2 text-center font-bold">
+        <div className="bg-watermelon rounded-3xl min-w-24 px-4 py-2 text-my-black text-center font-bold text-xl">
           <Timer
             endTime={presentationEndTime}
             onExpire={onPresentationExpire}
           />
-        </span>
+        </div>
         <RecordingIndicator
           isRecording={isRecording}
           presenter={currentRecordingPresenter}
           startTime={recordingStartTime}
         />
+        <ButtonWithIcon onClick={onLeave}>
+          <img src={ExitIcon} alt="Exit" className="w-7 h-7" />
+        </ButtonWithIcon>
       </div>
 
       <div className="m-4">
