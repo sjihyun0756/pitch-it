@@ -16,6 +16,7 @@ interface QAScreenProps {
   audioSinkRef: React.RefObject<HTMLDivElement | null>;
   myKey: string;
   order: string[];
+  onLeave: () => void;
 }
 
 const QAScreen: React.FC<QAScreenProps> = ({
@@ -23,6 +24,7 @@ const QAScreen: React.FC<QAScreenProps> = ({
   audioSinkRef,
   myKey,
   order,
+  onLeave,
 }) => {
   return (
     <div className="min-h-screen p-4">

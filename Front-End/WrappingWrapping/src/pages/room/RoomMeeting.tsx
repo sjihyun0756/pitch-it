@@ -11,14 +11,16 @@ import { usePresentationFlow } from '../../hooks/usePresentationFlow';
 import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
 import { useAutoRecording } from '../../hooks/useAutoRecording';
+import { useRoomContext } from '../../contexts/RoomContext';
 
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
-import QAScreen from '../../components/room/QAScreen'; // 새로 만들어야 할 컴포넌트
+import QAScreen from '../../components/room/QAScreen';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
+  const { leaveRoom } = useRoomContext();
 
   if (!roomId) return <div>방 ID가 없습니다.</div>;
 
@@ -35,6 +37,7 @@ export default function RoomMeeting() {
     isConnected,
     audioSinkRef,
     updateMediaSettings,
+    cleanup: cleanupLiveKit, // cleanup 함수 가져오기
   } = useLiveKitRoom({
     roomId,
     videoDeviceId,
@@ -61,7 +64,7 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow({ order });
 
-  // 실제 발표 여부(요구사항/준비 단계 제외, 모든 발표 완료 시 false)
+  // 실제 발표 여부
   const canRecord = useMemo(
     () =>
       !showRequirements &&
@@ -71,21 +74,25 @@ export default function RoomMeeting() {
     [showRequirements, allPresentationsComplete, currentPresenter, isConnected],
   );
 
-  // 자동 녹음 (로컬 다운로드)
-  const { isRecording, currentRecordingPresenter, recordingStartTime } =
-    useAutoRecording({
-      room: liveKitRoom,
-      isConnected,
-      currentPresenter,
-      myKey,
-      canRecord, // ✅ 발표 구간에서만 시작
-      presentationEndTime, // 발표 종료 시각(ISO)
-      currentPresenterIndex,
-      roomId, // 파일명에 포함
-      autoDownload: true,
-    });
+  // 자동 녹음
+  const {
+    isRecording,
+    currentRecordingPresenter,
+    recordingStartTime,
+    manualStopRecording,
+  } = useAutoRecording({
+    room: liveKitRoom,
+    isConnected,
+    currentPresenter,
+    myKey,
+    canRecord,
+    presentationEndTime,
+    currentPresenterIndex,
+    roomId,
+    autoDownload: false, // 서버 업로드 모드
+  });
 
-  // 마이크 제어(요구사항 화면에서만 강제 mute → 종료 시 복원)
+  // 마이크 제어
   useMicrophoneControl({
     room: liveKitRoom,
     isConnected,
@@ -101,11 +108,10 @@ export default function RoomMeeting() {
     remoteTracks,
   });
 
-  // 질의응답용 모든 비디오 트랙 (동일한 크기)
+  // 질의응답용 모든 비디오 트랙
   const allVideoTracks = useMemo(() => {
     const tracks = [];
 
-    // 내 로컬 트랙 추가
     if (localTrack) {
       tracks.push({
         type: 'local' as const,
@@ -115,7 +121,6 @@ export default function RoomMeeting() {
       });
     }
 
-    // 모든 원격 비디오 트랙 추가
     const remoteVideoTracks = remoteTracks.filter(
       (t) => t.trackPublication.kind === 'video',
     );
@@ -132,23 +137,50 @@ export default function RoomMeeting() {
     return tracks;
   }, [localTrack, remoteTracks, myKey]);
 
-  // 미디어 설정(요구사항 화면이 아닐 때만 반영)
+  // Context에서 가져온 leaveRoom 함수를 현재 상태에 맞게 래핑
+  const handleLeaveRoom = useCallback(() => {
+    // 🔑 LiveKit cleanup을 먼저 실행
+    if (cleanupLiveKit) {
+      cleanupLiveKit();
+    }
+
+    leaveRoom(liveKitRoom, isRecording, manualStopRecording);
+  }, [
+    leaveRoom,
+    liveKitRoom,
+    isRecording,
+    manualStopRecording,
+    cleanupLiveKit,
+  ]);
+
+  // 미디어 설정
   useEffect(() => {
     if (!showRequirements) {
       updateMediaSettings(isCameraOn, isMicOn);
     }
   }, [showRequirements, isCameraOn, isMicOn, updateMediaSettings]);
 
-  // 초기 로딩 로그
+  // 페이지 언마운트 시 정리
   useEffect(() => {
-    if (room && order.length > 0) {
-      console.log('✅ 방 정보 로드 완료:', room);
-      console.log('✅ 발표 순서 로드 완료:', order);
-    }
-  }, [room, order]);
+    const handleBeforeUnload = () => {
+      if (liveKitRoom) {
+        liveKitRoom.disconnect();
+      }
+    };
 
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // 컴포넌트 언마운트 시에도 정리
+      if (liveKitRoom) {
+        liveKitRoom.disconnect();
+      }
+    };
+  }, [liveKitRoom]);
+
+  // 요구사항 만료 시 미디어 활성화
   const handleRequirementExpire = useCallback(async () => {
-    // 🎯 미디어 활성화 시도
     if (liveKitRoom) {
       try {
         await liveKitRoom.localParticipant.enableCameraAndMicrophone();
@@ -158,9 +190,16 @@ export default function RoomMeeting() {
       }
     }
 
-    // 원래 로직 실행
     originalHandleRequirementExpire();
   }, [liveKitRoom, originalHandleRequirementExpire]);
+
+  // 초기 로딩 로그
+  useEffect(() => {
+    if (room && order.length > 0) {
+      console.log('✅ 방 정보 로드 완료:', room);
+      console.log('✅ 발표 순서 로드 완료:', order);
+    }
+  }, [room, order]);
 
   // 요구사항 화면
   if (showRequirements && room) {
@@ -174,11 +213,12 @@ export default function RoomMeeting() {
         endTime={requirementEndTime}
         onSkip={skipToVideo}
         onExpire={handleRequirementExpire}
+        onLeave={handleLeaveRoom} // Context에서 가져온 함수 전달
       />
     );
   }
 
-  // 질의응답 화면 (모든 발표 완료 후)
+  // 질의응답 화면
   if (allPresentationsComplete) {
     return (
       <QAScreen
@@ -187,11 +227,12 @@ export default function RoomMeeting() {
         audioSinkRef={audioSinkRef}
         myKey={myKey}
         order={order}
+        onLeave={handleLeaveRoom} // Context에서 가져온 함수 전달
       />
     );
   }
 
-  // 비디오 회의 화면 (발표 진행 중)
+  // 비디오 회의 화면
   return (
     <VideoMeetingScreen
       roomId={roomId}
@@ -208,7 +249,6 @@ export default function RoomMeeting() {
       isPreparationPhase={isPreparationPhase}
       preparationEndTime={preparationEndTime}
       onPreparationComplete={handlePreparationComplete}
-      // 녹음 표시
       isRecording={isRecording}
       currentRecordingPresenter={currentRecordingPresenter}
       recordingStartTime={recordingStartTime}

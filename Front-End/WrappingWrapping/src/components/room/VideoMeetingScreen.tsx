@@ -138,7 +138,6 @@ const VideoMeetingScreen = ({
         <div ref={audioSinkRef} className="sr-only" aria-hidden="true" />
       </div>
       {/* 발표 준비 오버레이 */}
-      {/* 발표 준비 오버레이 */}
       {isPreparationPhase && preparationEndTime && (
         <PreparationOverlay
           endTime={preparationEndTime}

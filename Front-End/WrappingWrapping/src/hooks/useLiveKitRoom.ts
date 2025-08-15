@@ -242,9 +242,36 @@ export const useLiveKitRoom = ({
 
     cleanupRef.current = async () => {
       if (r) {
+        // 🔑 로컬 트랙들 명시적 정리
+        try {
+          const localParticipant = r.localParticipant;
+          if (localParticipant) {
+            // 모든 트랙 정지
+            const audioTracks = localParticipant.audioTrackPublications;
+            const videoTracks = localParticipant.videoTrackPublications;
+
+            for (const [, publication] of audioTracks) {
+              if (publication.track) {
+                publication.track.stop();
+                console.log('🔇 cleanup - 오디오 트랙 정지');
+              }
+            }
+
+            for (const [, publication] of videoTracks) {
+              if (publication.track) {
+                publication.track.stop();
+                console.log('📹 cleanup - 비디오 트랙 정지');
+              }
+            }
+          }
+        } catch (e) {
+          console.error('cleanup - 트랙 정리 실패:', e);
+        }
+
         r.removeAllListeners();
         await r.disconnect();
       }
+
       audioSinkRef.current
         ?.querySelectorAll('audio')
         .forEach((a) => a.remove());
@@ -279,9 +306,17 @@ export const useLiveKitRoom = ({
     handleLocalTrackUnpublished,
   ]);
 
+  // 🔑 cleanup 함수를 외부에서 호출할 수 있도록 노출
+  const manualCleanup = useCallback(() => {
+    if (cleanupRef.current) {
+      cleanupRef.current();
+    }
+  }, []);
+
   return {
     ...roomState,
     audioSinkRef,
     updateMediaSettings,
+    cleanup: manualCleanup, // cleanup 함수 노출
   };
 };

@@ -1,7 +1,6 @@
 // src/components/room/RequirementDisplay.tsx
 
 import Timer from '../common/Timer';
-// import { RoomMeetingProps } from '../../types/interfaces/mainPage';
 import ButtonWithIcon from '../common/ButtonWithIcon';
 import ExitIcon from '../../assets/icons/exit.svg';
 
@@ -14,18 +13,21 @@ interface RequirementDisplayProps {
   endTime: string;
   onSkip: () => void;
   onExpire?: () => void;
+  onLeave?: () => void; // 방 나가기 함수 추가
 }
 
 const RequirementDisplay = ({
   room,
   endTime,
   onSkip,
+  onLeave,
 }: RequirementDisplayProps) => {
-
   const exitMeeting = () => {
-    // 방 나가기 로직
-    
-  }
+    // Context에서 전달받은 방 나가기 함수 호출
+    if (onLeave) {
+      onLeave();
+    }
+  };
 
   return (
     <div>
@@ -34,7 +36,7 @@ const RequirementDisplay = ({
           <Timer endTime={endTime} onExpire={onSkip} />
         </div>
         <ButtonWithIcon onClick={exitMeeting}>
-          <img src={ExitIcon} alt="Exit" />
+          <img src={ExitIcon} alt="Exit" className="w-7 h-7" />
         </ButtonWithIcon>
       </div>
       <div className="px-8 py-2 mb-8 flex flex-col">
