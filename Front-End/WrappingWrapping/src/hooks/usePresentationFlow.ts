@@ -1,5 +1,5 @@
 // src/hooks/usePresentationFlow.ts
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 
 const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
 const PRESENTATION_TIME = 10 * 1000;
@@ -20,12 +20,17 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
     null,
   );
 
+  // 마지막 발표자의 발표 완료 상태 추가
+  const [allPresentationsComplete, setAllPresentationsComplete] =
+    useState(false);
+
   const startTimeRef = useRef<number>(Date.now());
+  const presentationTimerRef = useRef<number | null>(null);
 
   const currentPresenter = useMemo(() => {
-    if (order.length === 0) return null;
+    if (order.length === 0 || allPresentationsComplete) return null;
     return order[currentPresenterIndex];
-  }, [order, currentPresenterIndex]);
+  }, [order, currentPresenterIndex, allPresentationsComplete]);
 
   const requirementEndTime = useMemo(
     () =>
@@ -60,11 +65,34 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
   const handlePreparationComplete = useCallback(() => {
     setIsPreparationPhase(false);
     setPreparationEndTime(null);
-    setPresentationStartTime(Date.now());
+    const startTime = Date.now();
+    setPresentationStartTime(startTime);
+
+    // 발표 시간 종료 타이머 설정
+    if (presentationTimerRef.current) {
+      clearTimeout(presentationTimerRef.current);
+    }
+
+    presentationTimerRef.current = window.setTimeout(() => {
+      presentationTimerRef.current = null;
+      handlePresentationExpire();
+    }, PRESENTATION_TIME);
   }, []);
 
   const handlePresentationExpire = useCallback(() => {
-    if (!isLastPresenter) {
+    if (presentationTimerRef.current) {
+      clearTimeout(presentationTimerRef.current);
+      presentationTimerRef.current = null;
+    }
+
+    setPresentationStartTime(null);
+
+    if (isLastPresenter) {
+      // 마지막 발표자면 모든 발표 완료
+      setAllPresentationsComplete(true);
+      console.log('🎉 모든 발표가 완료되었습니다.');
+    } else {
+      // 다음 발표자로 이동
       setCurrentPresenterIndex((prev) => prev + 1);
       setIsPreparationPhase(true);
       const endTime = Date.now() + PRESENTER_PREPARATION_TIME;
@@ -73,6 +101,13 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
   }, [isLastPresenter]);
 
   const nextPresenter = useCallback(() => {
+    if (presentationTimerRef.current) {
+      clearTimeout(presentationTimerRef.current);
+      presentationTimerRef.current = null;
+    }
+
+    setPresentationStartTime(null);
+
     if (!isLastPresenter) {
       setCurrentPresenterIndex((prev) => prev + 1);
       setIsPreparationPhase(true);
@@ -80,6 +115,15 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
       setPreparationEndTime(new Date(endTime).toISOString());
     }
   }, [isLastPresenter]);
+
+  // 컴포넌트 언마운트 시 타이머 정리
+  useEffect(() => {
+    return () => {
+      if (presentationTimerRef.current) {
+        clearTimeout(presentationTimerRef.current);
+      }
+    };
+  }, []);
 
   return {
     showRequirements,
@@ -90,6 +134,7 @@ export const usePresentationFlow = ({ order }: UsePresentationFlowProps) => {
     isLastPresenter,
     isPreparationPhase,
     preparationEndTime,
+    allPresentationsComplete,
     skipToVideo,
     handleRequirementExpire,
     handlePreparationComplete,

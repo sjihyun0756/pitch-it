@@ -80,7 +80,6 @@ export default function RoomMeeting() {
       presentationEndTime, // 발표 종료 시각(ISO)
       currentPresenterIndex,
       roomId, // 파일명에 포함
-      audioDeviceId, // 선택된 마이크로 녹음
       autoDownload: true,
     });
 
