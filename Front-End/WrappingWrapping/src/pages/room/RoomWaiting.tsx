@@ -292,7 +292,18 @@ export default function RoomWaiting() {
 
   const enterMeeting = () => navigate(`/meeting/${roomId}`);
 
-  const exitMeeting = () => navigate(`/mypage`);
+  const exitMeeting = () => {
+    cleanup();
+    previewStreamRef.current = null;
+    setCameraOn(false);
+    setMicOn(false);
+    setVideoDevice(undefined);
+    setAudioDevice(undefined);
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    navigate(`/mypage`);
+  };
 
   return (
     <div className="w-full min-h-screen bg-my-black flex flex-col">
