@@ -81,7 +81,6 @@ const RecordingIndicator: React.FC<{
       <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
       <span className="font-medium">REC</span>
       <span className="font-mono">{formatTime(duration)}</span>
-      <span className="text-sm">({presenter})</span>
     </div>
   );
 };

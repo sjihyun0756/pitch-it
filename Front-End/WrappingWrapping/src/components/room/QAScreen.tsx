@@ -2,6 +2,8 @@
 
 import React, { useRef, useEffect } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
+import ButtonWithIcon from '../common/ButtonWithIcon';
+import ExitIcon from '../../assets/icons/exit.svg';
 
 interface VideoTrackInfo {
   type: 'local' | 'remote';
@@ -27,16 +29,20 @@ const QAScreen: React.FC<QAScreenProps> = ({
   onLeave,
 }) => {
   return (
-    <div className="min-h-screen p-4">
+    <div className="min-h-screen px-4 mb-4 flex flex-col gap-4">
       {/* 헤더 */}
-      <div className="mb-6">
-        <h1 className="text-2xl text-watermelon font-semibold text-center mb-2">
-          질의응답
-        </h1>
-        <p className="text-center text-gray-300">
-          모든 발표가 완료되었습니다. 자유롭게 질의응답을 진행해주세요.
-        </p>
+      <div className="sticky top-0 h-20 bg-my-black flex justify-between items-center px-8 z-50">
+        <div className="w-11"></div>
+        <h1 className="text-2xl font-semibold text-watermelon">질의응답</h1>
+        {/* 방 나가기 버튼 */}
+        <ButtonWithIcon onClick={onLeave}>
+          <img src={ExitIcon} alt="Exit" className="w-7 h-7" />
+        </ButtonWithIcon>
       </div>
+
+      <span className="text-center">
+        발표가 종료되었습니다. 자유롭게 질의응답 해주세요.
+      </span>
 
       {/* 비디오 그리드 */}
       <div className="flex-1">
@@ -149,8 +155,8 @@ const VideoCard: React.FC<VideoCardProps> = ({ trackInfo, isMe, order }) => {
       )}
 
       {/* 참가자 정보 오버레이 */}
-      <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 px-2 py-1 rounded text-sm">
-        <span className={isMe ? 'text-green-400' : 'text-white'}>
+      <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 px-3 py-1 rounded-full text-sm">
+        <span className={isMe ? 'text-watermelon' : 'text-white'}>
           {displayName}
           {isMe && ' (나)'}
         </span>
