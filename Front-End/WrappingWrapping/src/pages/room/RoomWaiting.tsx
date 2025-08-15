@@ -310,7 +310,7 @@ export default function RoomWaiting() {
       {/* 상단 헤더 영역 */}
       <div className="flex items-center justify-between p-6">
         {/* 왼쪽 타이머 */}
-        <div className="bg-watermelon rounded-3xl px-4 py-2 text-my-black font-bold text-xl">
+        <div className="bg-watermelon rounded-3xl min-w-24 px-4 py-2 text-my-black text-center font-bold text-xl">
           <Timer
             endTime={room?.scheduledTime || null}
             onExpire={enterMeeting}

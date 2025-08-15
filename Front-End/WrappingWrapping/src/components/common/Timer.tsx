@@ -50,10 +50,12 @@ const Timer = ({ endTime, onExpire }: TimerProps) => {
     <div>
       {minute !== null && second !== null ? (
         <span>
-          {isExpired ? '00:00' : `${minute}:${second < 10 ? '0' : ''}${second}`}
+          {isExpired
+            ? '00:00'
+            : `${minute < 10 ? '0' : ''}${minute}:${second < 10 ? '0' : ''}${second}`}
         </span>
       ) : (
-        <span>계산 중...</span>
+        <span>계산 중</span>
       )}
     </div>
   );
