@@ -10,6 +10,7 @@ import { useNicknameStore } from '../../stores/useNicknameStore';
 import apiController from '../../api/apiController';
 import { useNavigate } from 'react-router-dom';
 import type { UserInfo } from '../../types/interfaces/mypage';
+import Loading from '../Loading';
 
 export default function MyPage() {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
@@ -111,11 +112,7 @@ export default function MyPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="bg-my-black min-h-screen flex items-center justify-center">
-        <div className="text-my-white">로딩 중...</div>
-      </div>
-    );
+    return <Loading />;
   }
 
   if (error) {

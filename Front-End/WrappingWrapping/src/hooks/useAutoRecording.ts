@@ -1,17 +1,26 @@
-// src/hooks/useAutoRecording.ts
-
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Room, LocalAudioTrack } from 'livekit-client';
+import {
+  Room,
+  LocalAudioTrack,
+  LocalTrackPublication,
+  RoomEvent,
+  Track,
+} from 'livekit-client';
 
 interface UseAutoRecordingProps {
   room: Room | null;
   isConnected: boolean;
   currentPresenter: string | null;
   myKey: string;
-  isPreparationPhase: boolean;
+
+  // RoomMeeting에서 계산: 실제 발표 중일 때만 true
+  canRecord: boolean;
+
   presentationEndTime: string | null;
-  isLastPresenter: boolean;
   currentPresenterIndex: number;
+
+  roomId?: string;
+  autoDownload?: boolean;
 }
 
 interface RecordingInfo {
@@ -19,17 +28,24 @@ interface RecordingInfo {
   startTime: string;
   endTime?: string;
   fileName: string;
+  presenterIdentity: string;
 }
+
+type MRState = 'inactive' | 'recording' | 'paused';
+
+const MIN_REQUIRED_MS = 3000; // 남은 시간이 이하면 시작 스킵
+const MIN_ACTIVE_MS = 800; // start 직후 최소 유지시간
 
 export const useAutoRecording = ({
   room,
   isConnected,
   currentPresenter,
   myKey,
-  isPreparationPhase,
+  canRecord,
   presentationEndTime,
-  isLastPresenter,
   currentPresenterIndex,
+  roomId,
+  autoDownload = true,
 }: UseAutoRecordingProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentRecordingPresenter, setCurrentRecordingPresenter] = useState<
@@ -46,226 +62,300 @@ export const useAutoRecording = ({
   const recordedChunksRef = useRef<Blob[]>([]);
   const currentRecordingInfoRef = useRef<RecordingInfo | null>(null);
 
-  // 본인 발표 시작시 녹음 시작
+  const stopTimerRef = useRef<number | null>(null);
+  const watchdogRef = useRef<number | null>(null);
+  const armedAtRef = useRef<number>(0);
+  const trackEndedUnsubRef = useRef<() => void>(() => {});
+
+  // ---- 유틸: LiveKit 로컬 마이크 트랙 가져오기 ----
+  const getLocalMicTrack = useCallback(
+    (r: Room | null): LocalAudioTrack | null => {
+      if (!r) return null;
+      for (const pub of r.localParticipant.audioTrackPublications.values()) {
+        const p = pub as LocalTrackPublication;
+        if (p.source === Track.Source.Microphone && p.audioTrack) {
+          return p.audioTrack as LocalAudioTrack;
+        }
+      }
+      return null;
+    },
+    [],
+  );
+
+  // ---- 저장(다운로드) ----
+  const saveRecording = useCallback(() => {
+    const chunks = recordedChunksRef.current;
+    const info = currentRecordingInfoRef.current;
+    if (!chunks.length || !info) {
+      console.warn('⚠️ 저장할 녹음 데이터가 없습니다. (chunks.length=0)');
+      return;
+    }
+    const blob = new Blob(chunks, { type: 'audio/webm' });
+
+    if (autoDownload) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = info.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      } catch (e) {
+        console.error('자동 다운로드 실패:', e);
+      }
+    }
+
+    setRecordedPresenters((prev) => [...prev, { ...info }]);
+    console.log(`💾 저장 완료: ${info.fileName}`);
+
+    recordedChunksRef.current = [];
+    currentRecordingInfoRef.current = null;
+  }, [autoDownload]);
+
+  // ---- 진짜 stop (상태/클린업 포함) ----
+  const reallyStop = useCallback((reason?: string) => {
+    const mr = mediaRecorderRef.current;
+    if (mr && (mr.state as MRState) === 'recording') {
+      try {
+        mr.requestData();
+      } catch (e) {
+        // console.log(e);
+      }
+      if (currentRecordingInfoRef.current) {
+        currentRecordingInfoRef.current.endTime = new Date().toISOString();
+      }
+      try {
+        mr.stop();
+      } catch (e) {
+        console.error('❌ MediaRecorder stop 실패:', e);
+      }
+      console.log('⏹️ 녹음 중지', reason ? `(${reason})` : '');
+    }
+    mediaRecorderRef.current = null;
+    setIsRecording(false);
+    setCurrentRecordingPresenter(null);
+    setRecordingStartTime(null);
+
+    // onended 구독 해제
+    try {
+      trackEndedUnsubRef.current();
+    } catch (e) {
+      // console.log(e);
+    }
+    trackEndedUnsubRef.current = () => {};
+  }, []);
+
+  // stop 요청은 최소 유지시간 보장
+  const stopRecording = useCallback(
+    (reason?: string) => {
+      const delay = Math.max(0, armedAtRef.current - Date.now());
+      if (delay > 0) {
+        setTimeout(() => reallyStop(`${reason ?? 'stop'}(delayed)`), delay);
+      } else {
+        reallyStop(reason);
+      }
+    },
+    [reallyStop],
+  );
+
+  // ---- 시작 ----
   const startRecording = useCallback(async () => {
-    if (!room || !isConnected) {
-      console.warn('⚠️ Room이 연결되지 않아 녹음을 시작할 수 없습니다.');
+    if (!room || !isConnected || isRecording) return;
+
+    // 잔여 시간 체크
+    const remainMs = presentationEndTime
+      ? new Date(presentationEndTime).getTime() - Date.now()
+      : Number.POSITIVE_INFINITY;
+    if (remainMs <= MIN_REQUIRED_MS) {
+      console.log(`⏸ 남은 시간 ${remainMs}ms → 녹음 시작 스킵`);
       return;
     }
 
-    try {
-      // 본인의 로컬 오디오 트랙 가져오기
-      const localAudioTrack = room.localParticipant.audioTrackPublications
-        .values()
-        .next().value?.audioTrack as LocalAudioTrack;
-
-      if (!localAudioTrack) {
-        console.warn('⚠️ 로컬 오디오 트랙을 찾을 수 없습니다.');
+    // LiveKit 로컬 마이크 트랙 확보 (없으면 이벤트 기다림)
+    const beginWithTrack = (trk: LocalAudioTrack) => {
+      const mst = trk.mediaStreamTrack;
+      if (!mst) {
+        console.warn('⚠️ LocalAudioTrack에 mediaStreamTrack 없음');
         return;
       }
 
-      // MediaStream 생성 (본인 음성만)
-      const mediaStream = new MediaStream();
-      const audioElement = localAudioTrack.mediaStreamTrack;
+      const stream = new MediaStream([mst]);
 
-      if (audioElement) {
-        mediaStream.addTrack(audioElement);
-      } else {
-        console.warn('⚠️ 오디오 트랙의 MediaStreamTrack을 찾을 수 없습니다.');
-        return;
+      let mime: string | undefined = 'audio/webm;codecs=opus';
+      if (!MediaRecorder.isTypeSupported(mime)) {
+        mime = 'audio/webm';
+        if (!MediaRecorder.isTypeSupported(mime)) mime = undefined;
       }
 
-      // MediaRecorder 설정
-      const options = {
-        mimeType: 'audio/webm;codecs=opus',
-        audioBitsPerSecond: 128000,
-      };
+      const mr = new MediaRecorder(stream, {
+        mimeType: mime,
+        audioBitsPerSecond: 128_000,
+      } as MediaRecorderOptions);
 
-      // 브라우저 호환성 확인
-      if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-        options.mimeType = 'audio/webm';
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-          options.mimeType = 'audio/mp4';
-        }
-      }
-
-      mediaRecorderRef.current = new MediaRecorder(mediaStream, options);
       recordedChunksRef.current = [];
 
-      // 녹음 데이터 수집
-      mediaRecorderRef.current.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          recordedChunksRef.current.push(event.data);
+      mr.onstart = () => console.log('🎬 MediaRecorder start');
+      mr.onerror = (e) => console.error('MediaRecorder error:', e);
+      mr.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          recordedChunksRef.current.push(ev.data);
         }
       };
-
-      // 녹음 완료 처리
-      mediaRecorderRef.current.onstop = () => {
+      mr.onstop = () => {
+        console.log('🧲 MediaRecorder stop → save');
         saveRecording();
       };
 
-      // 녹음 시작
-      mediaRecorderRef.current.start(1000); // 1초마다 데이터 수집
-
-      const startTime = new Date().toISOString();
-      const fileName = `presentation_${currentPresenterIndex + 1}_${Date.now()}.webm`;
+      const startISO = new Date().toISOString();
+      const ts = startISO.replace(/[-:TZ.]/g, '').slice(0, 14);
+      const presenter = currentPresenter ?? myKey;
+      const safePresenter = presenter.replace(/[^a-zA-Z0-9_-]/g, '');
+      const base = roomId ? `${roomId}_` : '';
+      const fileName = `recording_${base}${currentPresenterIndex + 1}_${safePresenter}_${ts}.webm`;
 
       currentRecordingInfoRef.current = {
         presenterIndex: currentPresenterIndex,
-        startTime,
+        startTime: startISO,
         fileName,
+        presenterIdentity: presenter,
       };
 
+      // ✅ timeslice 없이 시작 → stop 때 한 번에 데이터
+      mr.start();
+      mediaRecorderRef.current = mr;
+
+      // 최소 유지시간 가드
+      armedAtRef.current = Date.now() + MIN_ACTIVE_MS;
+
       setIsRecording(true);
-      setCurrentRecordingPresenter(myKey);
-      setRecordingStartTime(startTime);
+      setCurrentRecordingPresenter(presenter);
+      setRecordingStartTime(startISO);
 
-      console.log(
-        `🔴 녹음 시작: 발표자 ${currentPresenterIndex + 1}번째, 파일명: ${fileName}`,
-      );
-    } catch (error) {
-      console.error('❌ 녹음 시작 실패:', error);
-    }
-  }, [room, isConnected, myKey, currentPresenterIndex]);
+      console.log(`🔴 녹음 시작: ${fileName}`);
 
-  // 녹음 중지
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
-      try {
-        mediaRecorderRef.current.stop();
+      // 트랙 종료(onended) 시에도 상태/저장 처리
+      const onEnded = () => {
+        // LiveKit/OS에서 마이크가 끊겨도 저장/정리
+        stopRecording('track-ended');
+      };
+      mst.addEventListener('ended', onEnded);
+      trackEndedUnsubRef.current = () =>
+        mst.removeEventListener('ended', onEnded);
 
-        if (currentRecordingInfoRef.current) {
-          currentRecordingInfoRef.current.endTime = new Date().toISOString();
-        }
-
-        setIsRecording(false);
-        setCurrentRecordingPresenter(null);
-        setRecordingStartTime(null);
-
-        console.log('⏹️ 녹음 중지');
-      } catch (error) {
-        console.error('❌ 녹음 중지 실패:', error);
+      // 발표 종료 타이머
+      if (presentationEndTime) {
+        const delay = Math.max(
+          0,
+          new Date(presentationEndTime).getTime() - Date.now(),
+        );
+        if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+        stopTimerRef.current = window.setTimeout(() => {
+          stopTimerRef.current = null;
+          stopRecording('timeup');
+        }, delay);
       }
-    }
-  }, [isRecording]);
 
-  // 녹음 파일 저장
-  const saveRecording = useCallback(() => {
-    if (
-      recordedChunksRef.current.length === 0 ||
-      !currentRecordingInfoRef.current
-    ) {
-      console.warn('⚠️ 저장할 녹음 데이터가 없습니다.');
+      // 보강 워치독
+      if (!watchdogRef.current) {
+        watchdogRef.current = window.setInterval(() => {
+          if (!isRecording || !presentationEndTime) return;
+          const endMs = new Date(presentationEndTime).getTime();
+          if (Date.now() >= endMs) stopRecording('watchdog');
+        }, 1000);
+      }
+    };
+
+    const existing = getLocalMicTrack(room);
+    if (existing) {
+      beginWithTrack(existing);
       return;
     }
 
-    try {
-      const blob = new Blob(recordedChunksRef.current, {
-        type: 'audio/webm',
-      });
+    // 아직 발행 전이면 1회 대기
+    const onLocalTrackPublished = (pub: LocalTrackPublication) => {
+      if (pub.source === Track.Source.Microphone && pub.audioTrack) {
+        room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
+        // 여전히 시작 조건 성립하는지 재확인
+        const stillOk =
+          canRecord &&
+          currentPresenter === myKey &&
+          (!presentationEndTime ||
+            new Date(presentationEndTime).getTime() - Date.now() >
+              MIN_REQUIRED_MS);
+        if (stillOk) beginWithTrack(pub.audioTrack as LocalAudioTrack);
+      }
+    };
+    room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
 
-      // 다운로드 링크 생성
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = currentRecordingInfoRef.current.fileName;
-
-      // 자동 다운로드
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      // 메모리 정리
-      URL.revokeObjectURL(url);
-
-      // 녹음 정보 저장
-      setRecordedPresenters((prev) => [
-        ...prev,
-        { ...currentRecordingInfoRef.current! },
-      ]);
-
-      console.log(
-        `💾 녹음 파일 저장 완료: ${currentRecordingInfoRef.current.fileName}`,
-      );
-
-      // 참조 초기화
-      recordedChunksRef.current = [];
-      currentRecordingInfoRef.current = null;
-    } catch (error) {
-      console.error('❌ 녹음 파일 저장 실패:', error);
-    }
-  }, []);
-
-  // 본인 발표 시작 감지 및 녹음 시작
-  useEffect(() => {
-    const isMyTurn = currentPresenter === myKey;
-    const shouldStartRecording =
-      isMyTurn && !isPreparationPhase && !isRecording;
-
-    if (shouldStartRecording) {
-      console.log('🎤 본인 발표 시작 감지 - 녹음 시작');
-      startRecording();
-    }
+    // 안전 타임아웃(8초)
+    setTimeout(() => {
+      if (!room) return;
+      room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
+    }, 8000);
   }, [
+    room,
+    isConnected,
+    isRecording,
+    presentationEndTime,
+    canRecord,
     currentPresenter,
     myKey,
-    isPreparationPhase,
-    isRecording,
-    startRecording,
+    roomId,
+    currentPresenterIndex,
+    getLocalMicTrack,
+    saveRecording,
+    stopRecording,
   ]);
 
-  // 발표 시간 종료 또는 발표자 변경시 녹음 중지
+  // ---- canRecord 변화 → 시작/종료 ----
   useEffect(() => {
-    const isMyTurn = currentPresenter === myKey;
-    const shouldStopRecording =
-      isRecording && (!isMyTurn || isPreparationPhase);
+    const iAmPresenter = currentPresenter === myKey;
 
-    if (shouldStopRecording) {
-      console.log('🛑 발표 종료 감지 - 녹음 중지');
-      stopRecording();
+    if (canRecord && iAmPresenter) {
+      startRecording();
+    } else {
+      if (isRecording) stopRecording('phase/off');
     }
-  }, [currentPresenter, myKey, isPreparationPhase, isRecording, stopRecording]);
+  }, [
+    canRecord,
+    currentPresenter,
+    myKey,
+    startRecording,
+    isRecording,
+    stopRecording,
+  ]);
 
-  // 발표 시간 타이머 종료시 녹음 중지
+  // ---- unload 대비 ----
   useEffect(() => {
-    if (!presentationEndTime || !isRecording) return;
-
-    const endTime = new Date(presentationEndTime).getTime();
-    const now = Date.now();
-    const timeRemaining = endTime - now;
-
-    if (timeRemaining <= 0) {
-      console.log('⏰ 발표 시간 종료 - 녹음 중지');
-      stopRecording();
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      console.log('⏰ 발표 시간 종료 타이머 - 녹음 중지');
-      stopRecording();
-    }, timeRemaining);
-
-    return () => clearTimeout(timer);
-  }, [presentationEndTime, isRecording, stopRecording]);
-
-  // 컴포넌트 언마운트시 정리
-  useEffect(() => {
+    const onPageHide = () => {
+      if (isRecording) stopRecording('pagehide');
+    };
+    const onBeforeUnload = () => {
+      if (isRecording) stopRecording('beforeunload');
+    };
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
-      if (isRecording) {
-        stopRecording();
-      }
-      if (mediaRecorderRef.current) {
-        mediaRecorderRef.current = null;
-      }
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [isRecording, stopRecording]);
 
-  // 수동 녹음 중지 함수 (필요시 외부에서 호출)
-  const manualStopRecording = useCallback(() => {
-    if (isRecording) {
-      console.log('🖱️ 수동 녹음 중지');
-      stopRecording();
-    }
+  // ---- 정리 ----
+  useEffect(() => {
+    return () => {
+      if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+      if (watchdogRef.current) clearInterval(watchdogRef.current);
+      try {
+        trackEndedUnsubRef.current();
+      } catch (e) {
+        // console.log(e);
+      }
+      trackEndedUnsubRef.current = () => {};
+      if (isRecording) stopRecording('unmount');
+    };
   }, [isRecording, stopRecording]);
 
   return {
@@ -273,6 +363,6 @@ export const useAutoRecording = ({
     currentRecordingPresenter,
     recordingStartTime,
     recordedPresenters,
-    manualStopRecording,
+    manualStopRecording: () => stopRecording('manual'),
   };
 };

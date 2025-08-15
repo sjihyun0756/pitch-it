@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import type { VideoTrackInfo } from '../../../types/interfaces/rooms';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
-import { useRoomStore } from '../../../stores/useRoomStore';
 
 interface VideoSmallListsProps {
   videoTracks: VideoTrackInfo[];
@@ -25,12 +24,10 @@ const VideoSmallLists = ({ videoTracks, myKey }: VideoSmallListsProps) => {
 // 개별 비디오 아이템 컴포넌트
 const VideoSmallItem = ({
   track,
-  myKey,
 }: {
   track: VideoTrackInfo;
   myKey?: string;
 }) => {
-  const { myParticipantId } = useRoomStore();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -43,13 +40,13 @@ const VideoSmallItem = ({
   // 여러 방법으로 본인 확인
   const isMe = track.type === 'local'; // 로컬 트랙이면 본인
 
-  console.log('디버깅:', {
-    participantIdentity: track.participantIdentity,
-    myKey,
-    myParticipantId,
-    isMe,
-    trackType: track.type,
-  });
+  // console.log('디버깅:', {
+  //   participantIdentity: track.participantIdentity,
+  //   myKey,
+  //   myParticipantId,
+  //   isMe,
+  //   trackType: track.type,
+  // });
 
   return (
     <div className="mb-4">

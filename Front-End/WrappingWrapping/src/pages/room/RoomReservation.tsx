@@ -58,25 +58,25 @@ const RoomReservation: React.FC = () => {
   };
 
   // 기존 예약 목록 가져오기
-  useEffect(() => {
-    const fetchExistingReservations = async () => {
-      try {
-        const response = await apiController({
-          method: 'GET' as const,
-          url: '/reservations',
-          params: { page: 0, size: 1000 }, // 충분히 큰 수로 모든 예약 가져오기
-        });
-        
-        if (response?.data?.result?.detailInfoList) {
-          setExistingReservations(response.data.result.detailInfoList);
-        }
-      } catch (error) {
-        console.error('기존 예약 목록을 가져오는데 실패했습니다:', error);
-      }
-    };
+  // useEffect(() => {
+  //   const fetchExistingReservations = async () => {
+  //     try {
+  //       const response = await apiController({
+  //         method: 'GET' as const,
+  //         url: '/reservations',
+  //         params: { page: 0, size: 1000 }, // 충분히 큰 수로 모든 예약 가져오기
+  //       });
 
-    fetchExistingReservations();
-  }, []);
+  //       if (response?.data?.result?.detailInfoList) {
+  //         setExistingReservations(response.data.result.detailInfoList);
+  //       }
+  //     } catch (error) {
+  //       console.error('기존 예약 목록을 가져오는데 실패했습니다:', error);
+  //     }
+  //   };
+
+  //   fetchExistingReservations();
+  // }, []);
 
   // 시간 중복 체크 함수
   const checkTimeConflict = (newScheduledTime: Date): boolean => {
@@ -85,7 +85,9 @@ const RoomReservation: React.FC = () => {
 
     return existingReservations.some((reservation) => {
       const existingStartTime = new Date(reservation.scheduledTime);
-      const existingEndTime = new Date(existingStartTime.getTime() + 60 * 60 * 1000); // 1시간 후
+      const existingEndTime = new Date(
+        existingStartTime.getTime() + 60 * 60 * 1000,
+      ); // 1시간 후
 
       // 시간이 겹치는지 체크
       return (
@@ -173,12 +175,17 @@ const RoomReservation: React.FC = () => {
 
         try {
           const res = await apiController.post('/reservations', requestData);
+          console.log('회의 생성 응답:', res);
           if (res?.data?.isSuccess) {
             navigate('/mypage');
           } else {
+            console.log('회의 생성 응답:', res);
+
             openAlert(res?.data?.message || '회의 생성에 실패했습니다.');
           }
         } catch (err) {
+          console.log('회의 생성 응답:', err);
+
           openAlert('회의 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
         }
       },
