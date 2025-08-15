@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import navigationService from '../../utils/MyNavigation';
+import navigationService from '../utils/MyNavigation';
 
 interface NavigationProviderProps {
   children: React.ReactNode;

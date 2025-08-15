@@ -13,9 +13,11 @@ import MyPage from './pages/mypage/MyPage';
 import Login from './pages/login/Login';
 import SignUp from './pages/login/SignUp';
 import NotFound from './pages/NotFound';
-import NavigationProvider from './components/layout/NavigationProvider';
+import NavigationProvider from './contexts/NavigationProvider';
 import AuthCallback from './pages/login/AuthCallback';
 import PrivateRoute from './components/layout/PrivateRoute';
+
+import { RoomProvider } from './contexts/RoomContext';
 
 const App: React.FC = () => {
   useEffect(() => {
@@ -50,58 +52,60 @@ const App: React.FC = () => {
     >
       <BrowserRouter>
         <NavigationProvider>
-          <Routes>
-            {/* 공개 페이지 (로그인 불필요) */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<SignUp />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
+          <RoomProvider>
+            <Routes>
+              {/* 공개 페이지 (로그인 불필요) */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
 
-            {/* 보호된 페이지: 접근 시 로그인 필요 */}
-            <Route
-              path="/main"
-              element={
-                <PrivateRoute>
-                  <MainPage />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/room/reservation"
-              element={
-                <PrivateRoute>
-                  <RoomReservation />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/meeting/:roomId"
-              element={
-                <PrivateRoute>
-                  <RoomMeeting />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/waiting/:roomId"
-              element={
-                <PrivateRoute>
-                  <RoomWaiting />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/mypage"
-              element={
-                <PrivateRoute>
-                  <MyPage />
-                </PrivateRoute>
-              }
-            />
+              {/* 보호된 페이지: 접근 시 로그인 필요 */}
+              <Route
+                path="/main"
+                element={
+                  <PrivateRoute>
+                    <MainPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/room/reservation"
+                element={
+                  <PrivateRoute>
+                    <RoomReservation />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/meeting/:roomId"
+                element={
+                  <PrivateRoute>
+                    <RoomMeeting />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/waiting/:roomId"
+                element={
+                  <PrivateRoute>
+                    <RoomWaiting />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/mypage"
+                element={
+                  <PrivateRoute>
+                    <MyPage />
+                  </PrivateRoute>
+                }
+              />
 
-            {/* 404 Not Found */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              {/* 404 Not Found */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </RoomProvider>
         </NavigationProvider>
       </BrowserRouter>
     </OverlayScrollbarsComponent>
