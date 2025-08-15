@@ -61,7 +61,7 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow({ order });
 
-  // 🔑 실제 "발표 중" 여부(요구사항/준비 단계 제외, 모든 발표 완료 시 false)
+  // 실제 발표 여부(요구사항/준비 단계 제외, 모든 발표 완료 시 false)
   const canRecord = useMemo(
     () =>
       !showRequirements &&

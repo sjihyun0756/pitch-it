@@ -6,6 +6,8 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
+import sttApiController from '../api/sttApiController';
+import { useRoomStore } from '../stores/useRoomStore';
 
 interface UseAutoRecordingProps {
   room: Room | null;
@@ -20,7 +22,7 @@ interface UseAutoRecordingProps {
   currentPresenterIndex: number;
 
   roomId?: string;
-  autoDownload?: boolean;
+  autoDownload?: boolean; // false로 설정하면 서버로만 전송
 }
 
 interface RecordingInfo {
@@ -45,7 +47,7 @@ export const useAutoRecording = ({
   presentationEndTime,
   currentPresenterIndex,
   roomId,
-  autoDownload = true,
+  autoDownload = false, // 기본값을 false로 변경 (서버 업로드 우선)
 }: UseAutoRecordingProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentRecordingPresenter, setCurrentRecordingPresenter] = useState<
@@ -57,6 +59,15 @@ export const useAutoRecording = ({
   const [recordedPresenters, setRecordedPresenters] = useState<RecordingInfo[]>(
     [],
   );
+  const [uploadStatus, setUploadStatus] = useState<{
+    uploading: boolean;
+    error: string | null;
+    success: boolean;
+  }>({
+    uploading: false,
+    error: null,
+    success: false,
+  });
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
@@ -66,6 +77,16 @@ export const useAutoRecording = ({
   const watchdogRef = useRef<number | null>(null);
   const armedAtRef = useRef<number>(0);
   const trackEndedUnsubRef = useRef<() => void>(() => {});
+
+  // ---- 방 정보 가져오기 ----
+  const {
+    getJob,
+    getMode,
+    getTitle,
+    getPresentationConstraints,
+    getPresentationContext,
+    getPresentationTopic,
+  } = useRoomStore();
 
   // ---- 유틸: LiveKit 로컬 마이크 트랙 가져오기 ----
   const getLocalMicTrack = useCallback(
@@ -82,8 +103,71 @@ export const useAutoRecording = ({
     [],
   );
 
-  // ---- 저장(다운로드) ----
-  const saveRecording = useCallback(() => {
+  // ---- 서버로 업로드 ----
+  const uploadToServer = useCallback(
+    async (blob: Blob, info: RecordingInfo) => {
+      setUploadStatus({ uploading: true, error: null, success: false });
+
+      try {
+        const formData = new FormData();
+
+        // 파일 추가
+        formData.append('audio', blob, info.fileName);
+
+        // 메타데이터 추가
+        formData.append('userId', info.presenterIdentity);
+        formData.append('meetingAt', info.startTime);
+        formData.append('job', getJob());
+        formData.append('mode', getMode());
+        formData.append('title', getTitle());
+        formData.append('situation', getPresentationContext());
+        formData.append('requirements', getPresentationConstraints());
+        formData.append('question', getPresentationTopic());
+
+        // 디버깅용 로그
+        console.log('📦 업로드할 FormData:', {
+          audio: info.fileName,
+          userId: info.presenterIdentity,
+          presenterIdentity: info.presenterIdentity,
+          meetingAt: info.startTime,
+          job: getJob(),
+          mode: getMode(),
+          title: getTitle(),
+          situation: getPresentationContext(),
+          requirements: getPresentationConstraints(),
+          question: getPresentationTopic(),
+        });
+
+        console.log('📤 서버로 녹음 파일 업로드 시작:', info.fileName);
+
+        const response = await sttApiController({
+          method: 'POST' as const,
+          url: '/stt/process-interview',
+          data: formData,
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+
+        console.log('✅ 녹음 파일 업로드 성공:', response.data);
+        setUploadStatus({ uploading: false, error: null, success: true });
+
+        return response.data;
+      } catch (error) {
+        console.error('❌ 녹음 파일 업로드 실패:', error);
+        setUploadStatus({
+          uploading: false,
+          error: error instanceof Error ? error.message : '업로드 실패',
+          success: false,
+        });
+        throw error;
+      }
+    },
+    [roomId],
+  );
+
+  // ---- 저장(다운로드 또는 서버 업로드) ----
+  const saveRecording = useCallback(async () => {
     const chunks = recordedChunksRef.current;
     const info = currentRecordingInfoRef.current;
     if (!chunks.length || !info) {
@@ -92,27 +176,36 @@ export const useAutoRecording = ({
     }
     const blob = new Blob(chunks, { type: 'audio/webm' });
 
-    if (autoDownload) {
-      try {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = info.fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-      } catch (e) {
-        console.error('자동 다운로드 실패:', e);
+    // 서버 업로드 시도
+    try {
+      await uploadToServer(blob, info);
+      console.log(`📤 서버 업로드 완료: ${info.fileName}`);
+    } catch (error) {
+      console.error('서버 업로드 실패, 로컬 다운로드로 대체:', error);
+
+      // 서버 업로드 실패 시 로컬 다운로드로 대체
+      if (autoDownload) {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = info.fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          console.log(`💾 로컬 다운로드 완료: ${info.fileName}`);
+        } catch (e) {
+          console.error('로컬 다운로드도 실패:', e);
+        }
       }
     }
 
     setRecordedPresenters((prev) => [...prev, { ...info }]);
-    console.log(`💾 저장 완료: ${info.fileName}`);
 
     recordedChunksRef.current = [];
     currentRecordingInfoRef.current = null;
-  }, [autoDownload]);
+  }, [autoDownload, uploadToServer]);
 
   // ---- 진짜 stop (상태/클린업 포함) ----
   const reallyStop = useCallback((reason?: string) => {
@@ -363,6 +456,7 @@ export const useAutoRecording = ({
     currentRecordingPresenter,
     recordingStartTime,
     recordedPresenters,
+    uploadStatus, // 업로드 상태 추가
     manualStopRecording: () => stopRecording('manual'),
   };
 };

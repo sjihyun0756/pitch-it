@@ -40,6 +40,12 @@ export const useRoom = (roomId: string) => {
 
     const roomStore = useRoomStore.getState();
     roomStore.setRoomId(roomId);
+    roomStore.setTitle(room.title);
+    roomStore.setJob(room.jobCategory);
+    roomStore.setMode(room.modeType);
+    roomStore.setPresentationTopic(room.question || '');
+    roomStore.setPresentationContext(room.requirements || '');
+    roomStore.setPresentationConstraints(room.situation || '');
   }, [room, roomId]);
 
   return { room, loading, error };

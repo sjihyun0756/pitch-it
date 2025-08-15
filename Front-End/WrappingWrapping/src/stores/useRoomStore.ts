@@ -16,6 +16,18 @@ type RoomState = {
   setRoomId: (id: string) => void;
   clearRoom: () => void;
 
+  job: string; // 직무
+  setJob: (job: string) => void;
+  getJob: () => string;
+
+  mode: string; // 모드 (PT, QA 등)
+  setMode: (mode: string) => void;
+  getMode: () => string;
+
+  title: string; // 방 제목
+  setTitle: (title: string) => void;
+  getTitle: () => string;
+
   // ===== 참가자 관리 =====
   participants: Map<string, Participant>;
   myParticipantId: string | null;
@@ -41,19 +53,19 @@ type RoomState = {
 
   // ===== 발표 주제 정보 =====
   // 주제
-  presentationTopic: string | null;
-  setPresentationTopic: (topic: string | null) => void;
-  getPresentationTopic: () => string | null;
+  presentationTopic: string;
+  setPresentationTopic: (topic: string) => void;
+  getPresentationTopic: () => string;
 
   // 상황
-  presentationContext: string | null;
-  setPresentationContext: (context: string | null) => void;
-  getPresentationContext: () => string | null;
+  presentationContext: string;
+  setPresentationContext: (context: string) => void;
+  getPresentationContext: () => string;
 
   // 제약조건
-  presentationConstraints: string | null;
-  setPresentationConstraints: (constraints: string | null) => void;
-  getPresentationConstraints: () => string | null;
+  presentationConstraints: string;
+  setPresentationConstraints: (constraints: string) => void;
+  getPresentationConstraints: () => string;
 
   // ===== 화면 공유 상태 =====
   screenSharingParticipant: string | null;
@@ -78,12 +90,24 @@ export const useRoomStore = create<RoomState>((set, get) => ({
       myParticipantId: null,
       presentationOrder: [],
       currentPresenter: null,
-      presentationTopic: null,
-      presentationContext: null,
-      presentationConstraints: null,
+      presentationTopic: '',
+      presentationContext: '',
+      presentationConstraints: '',
       screenSharingParticipant: null,
       presentationStartTime: null,
     }),
+
+  job: '',
+  setJob: (job) => set({ job }),
+  getJob: () => get().job,
+
+  mode: 'PT',
+  setMode: (mode) => set({ mode }),
+  getMode: () => get().mode,
+
+  title: '',
+  setTitle: (title) => set({ title }),
+  getTitle: () => get().title,
 
   // ===== 참가자 관리 =====
   participants: new Map(),
@@ -146,15 +170,15 @@ export const useRoomStore = create<RoomState>((set, get) => ({
   },
 
   // ===== 발표 주제 정보 =====
-  presentationTopic: null,
+  presentationTopic: '',
   setPresentationTopic: (topic) => set({ presentationTopic: topic }),
   getPresentationTopic: () => get().presentationTopic,
 
-  presentationContext: null,
+  presentationContext: '',
   setPresentationContext: (context) => set({ presentationContext: context }),
   getPresentationContext: () => get().presentationContext,
 
-  presentationConstraints: null,
+  presentationConstraints: '',
   setPresentationConstraints: (constraints) =>
     set({ presentationConstraints: constraints }),
   getPresentationConstraints: () => get().presentationConstraints,
