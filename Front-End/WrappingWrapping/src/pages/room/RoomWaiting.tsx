@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
+import apiController from '../../api/apiController';
 import FilledButton from '../../components/common/FilledButton';
 import Timer from '../../components/common/Timer';
 import { useRoom } from '../../hooks/useRooms';
@@ -14,6 +15,7 @@ import MicOnIcon from '../../assets/icons/micOn.svg';
 import MicOffIcon from '../../assets/icons/micOff.svg';
 
 import { useRoomContext } from '../../contexts/RoomContext';
+import { AuthUtils } from '../../utils/authUtils';
 
 type MD = { deviceId: string; label: string };
 
@@ -36,6 +38,7 @@ export default function RoomWaiting() {
   const [cams, setCams] = useState<MD[]>([]);
   const [mics, setMics] = useState<MD[]>([]);
   const [permError, setPermError] = useState<string | null>(null);
+  const [isValidating, setIsValidating] = useState(true);
 
   // 프리뷰용
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -50,11 +53,12 @@ export default function RoomWaiting() {
 
   // 정리 상태 추적
   const isCleaningUpRef = useRef(false);
+  const isMountedRef = useRef(true);
 
   // 방 정보 가져오기
   const { room } = useRoom(roomId || '');
 
-  // 개선된 cleanup 함수
+  // 나가기 전 정리
   const cleanup = () => {
     if (isCleaningUpRef.current) {
       console.log('⏸️ 이미 정리 중, 스킵');
@@ -123,59 +127,136 @@ export default function RoomWaiting() {
     }
   };
 
+  // 미디어 설정 함수
+  const setupMedia = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true,
+      });
+
+      if (!isMountedRef.current || isCleaningUpRef.current) {
+        // 컴포넌트가 언마운트되었다면 스트림 정리
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      previewStreamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      setCams(
+        devices
+          .filter((d) => d.kind === 'videoinput')
+          .map((d) => ({
+            deviceId: d.deviceId,
+            label: d.label || 'Camera',
+          })),
+      );
+      setMics(
+        devices
+          .filter((d) => d.kind === 'audioinput')
+          .map((d) => ({
+            deviceId: d.deviceId,
+            label: d.label || 'Microphone',
+          })),
+      );
+
+      // 오디오 분석기 설정
+      setupAudioAnalyzer(stream);
+    } catch (e) {
+      console.error(e);
+      setPermError('카메라/마이크 권한이 필요합니다.');
+    }
+  };
+
+  // 접근 권한 검증
+  const validateAccess = async () => {
+    if (!roomId) {
+      console.log('roomId가 없음, /mypage로 리다이렉트');
+      navigate('/mypage');
+      return false;
+    }
+
+    try {
+      const userId = AuthUtils.extractUserFromToken();
+      if (!userId) {
+        console.log('유효하지 않은 토큰, /mypage로 리다이렉트');
+        navigate('/mypage');
+        return false;
+      }
+
+      // 참여자 확인
+      const participantsResponse = await apiController({
+        method: 'GET' as const,
+        url: `/reservations/${roomId}`,
+      });
+
+      const participants = participantsResponse.data.result.participantIds;
+
+      console.log('참여자 정보:', participants);
+      console.log('참여자 ID:', userId);
+
+      const isParticipant = participants.includes(Number(userId));
+
+      if (!isParticipant) {
+        console.log('참여자가 아님, /mypage로 리다이렉트');
+        navigate('/mypage');
+        return false;
+      }
+
+      // 시간 확인
+      const timeResponse = await apiController({
+        method: 'GET' as const,
+        url: `/reservations/time/${roomId}`,
+      });
+      const scheduledTime = timeResponse.data.result.scheduledTime;
+
+      console.log('회의 시간 정보:', scheduledTime);
+
+      const currentTime = new Date().getTime();
+      const meetingEndTime = new Date(scheduledTime).getTime();
+
+      if (currentTime > meetingEndTime) {
+        console.log('회의 시간 종료, /mypage로 리다이렉트');
+        navigate('/mypage');
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.error('접근 검증 실패:', error);
+      navigate('/mypage');
+      return false;
+    }
+  };
+
   // 초기 설정
   useEffect(() => {
-    let mounted = true;
-    const setup = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: true,
-        });
-        if (!mounted) {
-          // 컴포넌트가 언마운트되었다면 스트림 정리
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
+    const initialize = async () => {
+      // 접근 권한 검증
+      const isValid = await validateAccess();
 
-        previewStreamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => {});
-        }
-
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        setCams(
-          devices
-            .filter((d) => d.kind === 'videoinput')
-            .map((d) => ({
-              deviceId: d.deviceId,
-              label: d.label || 'Camera',
-            })),
-        );
-        setMics(
-          devices
-            .filter((d) => d.kind === 'audioinput')
-            .map((d) => ({
-              deviceId: d.deviceId,
-              label: d.label || 'Microphone',
-            })),
-        );
-
-        // 오디오 분석기 설정
-        setupAudioAnalyzer(stream);
-      } catch (e) {
-        console.error(e);
-        setPermError('카메라/마이크 권한이 필요합니다.');
+      if (!isValid || !isMountedRef.current) {
+        return;
       }
+
+      setIsValidating(false);
+
+      // 미디어 설정
+      await setupMedia();
     };
 
-    setup();
+    initialize();
+
     return () => {
-      mounted = false;
+      isMountedRef.current = false;
       cleanup();
     };
-  }, []);
+  }, [roomId, navigate]);
 
   // 오디오 분석기 설정 함수 (개선)
   const setupAudioAnalyzer = (stream: MediaStream) => {
@@ -195,7 +276,8 @@ export default function RoomWaiting() {
         if (
           isCleaningUpRef.current ||
           !canvasRef.current ||
-          !analyserRef.current
+          !analyserRef.current ||
+          !isMountedRef.current
         ) {
           return;
         }
@@ -219,7 +301,7 @@ export default function RoomWaiting() {
         g.fillStyle = '#FC6C86';
         g.fillRect(0, c.height - barH, c.width, barH);
 
-        if (!isCleaningUpRef.current) {
+        if (!isCleaningUpRef.current && isMountedRef.current) {
           rafRef.current = requestAnimationFrame(draw);
         }
       };
@@ -231,7 +313,12 @@ export default function RoomWaiting() {
 
   // 카메라 켜기/끄기
   const handleCameraToggle = async () => {
-    if (!previewStreamRef.current || isCleaningUpRef.current) return;
+    if (
+      !previewStreamRef.current ||
+      isCleaningUpRef.current ||
+      !isMountedRef.current
+    )
+      return;
 
     const videoTrack = previewStreamRef.current.getVideoTracks()[0];
 
@@ -248,7 +335,7 @@ export default function RoomWaiting() {
         });
 
         const newVideoTrack = videoStream.getVideoTracks()[0];
-        if (newVideoTrack) {
+        if (newVideoTrack && isMountedRef.current) {
           previewStreamRef.current.addTrack(newVideoTrack);
 
           if (videoRef.current) {
@@ -265,7 +352,12 @@ export default function RoomWaiting() {
 
   // 마이크 켜기/끄기 (개선)
   const handleMicToggle = async () => {
-    if (!previewStreamRef.current || isCleaningUpRef.current) return;
+    if (
+      !previewStreamRef.current ||
+      isCleaningUpRef.current ||
+      !isMountedRef.current
+    )
+      return;
 
     const audioTrack = previewStreamRef.current.getAudioTracks()[0];
 
@@ -290,7 +382,7 @@ export default function RoomWaiting() {
         });
 
         const newAudioTrack = audioStream.getAudioTracks()[0];
-        if (newAudioTrack) {
+        if (newAudioTrack && isMountedRef.current) {
           previewStreamRef.current.addTrack(newAudioTrack);
 
           if (
@@ -319,7 +411,12 @@ export default function RoomWaiting() {
   const handleVideoDeviceChange = async (deviceId: string) => {
     setVideoDevice(deviceId || undefined);
 
-    if (!isCameraOn || !previewStreamRef.current || isCleaningUpRef.current)
+    if (
+      !isCameraOn ||
+      !previewStreamRef.current ||
+      isCleaningUpRef.current ||
+      !isMountedRef.current
+    )
       return;
 
     try {
@@ -334,7 +431,7 @@ export default function RoomWaiting() {
       });
 
       const newVideoTrack = videoStream.getVideoTracks()[0];
-      if (newVideoTrack) {
+      if (newVideoTrack && isMountedRef.current) {
         previewStreamRef.current.addTrack(newVideoTrack);
 
         if (videoRef.current) {
@@ -350,7 +447,12 @@ export default function RoomWaiting() {
   const handleAudioDeviceChange = async (deviceId: string) => {
     setAudioDevice(deviceId || undefined);
 
-    if (!isMicOn || !previewStreamRef.current || isCleaningUpRef.current)
+    if (
+      !isMicOn ||
+      !previewStreamRef.current ||
+      isCleaningUpRef.current ||
+      !isMountedRef.current
+    )
       return;
 
     try {
@@ -373,7 +475,7 @@ export default function RoomWaiting() {
       });
 
       const newAudioTrack = audioStream.getAudioTracks()[0];
-      if (newAudioTrack) {
+      if (newAudioTrack && isMountedRef.current) {
         previewStreamRef.current.addTrack(newAudioTrack);
 
         if (
@@ -404,6 +506,15 @@ export default function RoomWaiting() {
     cleanup(); // 로컬 스트림 정리
     leaveRoom(); // Context의 leaveRoom 사용
   };
+
+  // 검증 중일 때 로딩 화면
+  if (isValidating) {
+    return (
+      <div className="w-full min-h-screen bg-my-black flex items-center justify-center">
+        <div className="text-my-white text-xl">접근 권한을 확인하는 중...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-h-screen bg-my-black flex flex-col">

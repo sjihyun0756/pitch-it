@@ -2,6 +2,7 @@
 
 import type { TokenResponse } from '../types/interfaces/api';
 import type { UserDataSimple } from '../types/interfaces/mainPage';
+import { jwtDecode } from 'jwt-decode';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -56,5 +57,15 @@ export class AuthUtils {
   // 구글 로그인 리다이렉트
   static redirectToGoogleLogin(googleLoginUrl: string): void {
     window.location.href = googleLoginUrl;
+  }
+
+  // 토큰에서 사용자 정보 추출
+  static extractUserFromToken(): string {
+    const token = this.getAccessToken();
+    if (!token) {
+      throw new Error('No access token found');
+    }
+    const decoded: any = jwtDecode(token);
+    return decoded.sub;
   }
 }
