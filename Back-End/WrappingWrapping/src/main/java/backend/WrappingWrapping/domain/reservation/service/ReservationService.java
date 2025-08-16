@@ -122,6 +122,13 @@ public class ReservationService {
         return ReservationConverter.toSimpleParticipantsList(reservation.getParticipantIds());
     }
 
+    public ReservationResponse.SimpleScheduledTime getScheduledTime(Long reservationId) {
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new GeneralException(ErrorStatus.RESERVATION_NOT_FOUND));
+
+        return ReservationConverter.toSimpleScheduledTime(reservation.getScheduledTime());
+    }
+
     public ReservationResponse.OrderList getOrder(Long reservationId) {
         Reservation reservation = reservationRepository.findByIdWithOrder(reservationId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.ORDER_NOT_DEFINE));

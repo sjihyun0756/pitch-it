@@ -54,6 +54,14 @@ public class ReservationResponse {
     @AllArgsConstructor
     @NoArgsConstructor
     @Builder
+    public static class SimpleScheduledTime {
+        private LocalDateTime scheduledTime;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
     public static class SimpleInfo {
         Long id;
         String title;

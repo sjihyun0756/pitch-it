@@ -1,6 +1,7 @@
 package backend.WrappingWrapping.domain.reservation.dto;
 
 import backend.WrappingWrapping.domain.reservation.Reservation;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,12 @@ public class ReservationConverter {
     public static ReservationResponse.SimpleParticipantsList toSimpleParticipantsList(List<Long> ids) {
         return ReservationResponse.SimpleParticipantsList.builder()
                 .participantIds(ids)
+                .build();
+    }
+
+    public static ReservationResponse.SimpleScheduledTime toSimpleScheduledTime(LocalDateTime scheduledTime) {
+        return ReservationResponse.SimpleScheduledTime.builder()
+                .scheduledTime(scheduledTime)
                 .build();
     }
 

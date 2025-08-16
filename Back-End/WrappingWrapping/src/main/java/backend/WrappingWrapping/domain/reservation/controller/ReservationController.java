@@ -6,6 +6,7 @@ import backend.WrappingWrapping.domain.reservation.dto.ReservationRequest;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.DetailInfoList;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.OrderList;
 import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.SimpleParticipantsList;
+import backend.WrappingWrapping.domain.reservation.dto.ReservationResponse.SimpleScheduledTime;
 import backend.WrappingWrapping.domain.reservation.service.ReservationService;
 import backend.WrappingWrapping.global.auth.LoginMember;
 import backend.WrappingWrapping.response.ApiResponse;
@@ -93,6 +94,12 @@ public class ReservationController {
     @GetMapping("/{reservation_id}")
     public ApiResponse<SimpleParticipantsList> getParticipants(@PathVariable Long reservation_id) {
         return ApiResponse.onSuccess(reservationService.getParticipants(reservation_id));
+    }
+
+    @Transactional
+    @GetMapping("/time/{reservation_id}")
+    public ApiResponse<SimpleScheduledTime> getScheduledTime(@PathVariable Long reservation_id) {
+        return ApiResponse.onSuccess(reservationService.getScheduledTime(reservation_id));
     }
 
     @DeleteMapping("/cancel/{reservationId}")
