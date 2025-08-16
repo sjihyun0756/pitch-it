@@ -124,7 +124,7 @@ const VideoMeetingScreen = ({
         </ButtonWithIcon>
       </div>
 
-      <div className="m-4">
+      <div className="flex flex-col gap-4 m-4">
         {/* 발표자 비디오 */}
         <VideoBig
           localTrack={

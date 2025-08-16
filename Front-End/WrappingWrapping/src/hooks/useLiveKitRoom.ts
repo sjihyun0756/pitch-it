@@ -11,6 +11,7 @@ import {
 } from 'livekit-client';
 import { getToken } from '../utils/roomUtils';
 import { useRoomStore } from '../stores/useRoomStore';
+import { useNavigate } from 'react-router-dom';
 import type { TrackInfo } from '../types/interfaces/rooms';
 
 const LIVEKIT_URL = 'wss://pitch-it.co.kr/livekit/';
@@ -47,8 +48,13 @@ export const useLiveKitRoom = ({
   });
 
   const isConnecting = useRef(false);
+  const isDisconnecting = useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
   const audioSinkRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true); // 컴포넌트 마운트 상태 추적
+  const roomInstanceRef = useRef<Room | null>(null); // Room 인스턴스 직접 참조
+
+  const navigate = useNavigate();
 
   // store에서 참가자 관리 함수들 가져오기
   const { addParticipant, removeParticipant, setMyParticipantId } =
@@ -56,6 +62,11 @@ export const useLiveKitRoom = ({
 
   const handleConnected = useCallback(
     (room: Room) => {
+      if (!mountedRef.current) {
+        console.log('⏸️ 컴포넌트 언마운트됨, 연결 핸들러 스킵');
+        return;
+      }
+
       console.log('✅ LiveKit 서버 연결 성공');
       const identity = room.localParticipant.identity;
 
@@ -65,7 +76,6 @@ export const useLiveKitRoom = ({
         myKey: identity,
       }));
 
-      // 자신을 참가자로 등록
       setMyParticipantId(identity);
       addParticipant({
         id: identity,
@@ -75,7 +85,6 @@ export const useLiveKitRoom = ({
 
       console.log('내 참가자 ID:', identity);
 
-      // 이미 연결된 원격 참가자들도 등록
       room.remoteParticipants.forEach((p) => {
         console.log(`참가자 ${p.identity}`);
         addParticipant({
@@ -84,13 +93,11 @@ export const useLiveKitRoom = ({
           role: 'presenter',
         });
 
-        // 🔑 각 참가자를 remoteTracks에 추가 (비디오 트랙 유무와 관계없이)
         const videoPublication = Array.from(p.trackPublications.values()).find(
           (pub) => pub.kind === 'video' && pub.isSubscribed,
         );
 
         if (videoPublication) {
-          // 실제 비디오 트랙이 있는 경우
           setRoomState((prev) => ({
             ...prev,
             remoteTracks: [
@@ -102,7 +109,6 @@ export const useLiveKitRoom = ({
             ],
           }));
         } else {
-          // 비디오 트랙이 없는 경우 더미 트랙 추가
           setRoomState((prev) => ({
             ...prev,
             remoteTracks: [
@@ -126,21 +132,23 @@ export const useLiveKitRoom = ({
 
   const handleDisconnected = useCallback((reason?: any) => {
     console.log('❌ 연결 해제:', reason);
-    setRoomState((prev) => ({ ...prev, isConnected: false }));
+    if (mountedRef.current) {
+      setRoomState((prev) => ({ ...prev, isConnected: false }));
+    }
   }, []);
 
   const handleParticipantConnected = useCallback(
     (participant: RemoteParticipant) => {
+      if (!mountedRef.current) return;
+
       console.log('👤 참가자 입장:', participant.identity);
 
-      // 새로운 참가자를 store에 추가
       addParticipant({
         id: participant.identity,
         joinedAt: new Date(),
         role: 'presenter',
       });
 
-      // 🔑 참가자 입장 시 즉시 remoteTracks에 더미 트랙 추가
       setRoomState((prev) => ({
         ...prev,
         remoteTracks: [
@@ -164,12 +172,12 @@ export const useLiveKitRoom = ({
 
   const handleParticipantDisconnected = useCallback(
     (participant: RemoteParticipant) => {
+      if (!mountedRef.current) return;
+
       console.log('👤 참가자 퇴장:', participant.identity);
 
-      // 참가자를 store에서 제거
       removeParticipant(participant.identity);
 
-      // 🔑 remoteTracks에서도 해당 참가자의 모든 트랙 제거
       setRoomState((prev) => ({
         ...prev,
         remoteTracks: prev.remoteTracks.filter(
@@ -186,19 +194,21 @@ export const useLiveKitRoom = ({
       publication: RemoteTrackPublication,
       participant: RemoteParticipant,
     ) => {
+      if (!mountedRef.current) return;
+
       if (publication.kind === 'audio') {
         try {
           const sid = publication.trackSid;
           const exists = audioSinkRef.current?.querySelector<HTMLAudioElement>(
             `audio[data-track-sid="${sid}"]`,
           );
-          if (!exists) {
+          if (!exists && audioSinkRef.current) {
             const el = document.createElement('audio');
             el.autoplay = true;
             el.controls = false;
             el.dataset.trackSid = sid;
             track.attach(el as HTMLMediaElement);
-            audioSinkRef.current?.appendChild(el);
+            audioSinkRef.current.appendChild(el);
           }
           console.log('🔊 오디오 attached:', publication.trackSid);
         } catch (error) {
@@ -206,7 +216,6 @@ export const useLiveKitRoom = ({
         }
       }
 
-      // 🔑 비디오 트랙인 경우 더미 트랙을 실제 트랙으로 교체
       if (publication.kind === 'video') {
         setRoomState((prev) => ({
           ...prev,
@@ -225,7 +234,6 @@ export const useLiveKitRoom = ({
           ],
         }));
       } else {
-        // 오디오 트랙은 기존 로직 유지
         setRoomState((prev) => ({
           ...prev,
           remoteTracks: [
@@ -247,6 +255,8 @@ export const useLiveKitRoom = ({
       publication: RemoteTrackPublication,
       participant: RemoteParticipant,
     ) => {
+      if (!mountedRef.current) return;
+
       if (publication.kind === 'audio') {
         const sid = publication.trackSid;
         const el = audioSinkRef.current?.querySelector<HTMLAudioElement>(
@@ -259,11 +269,9 @@ export const useLiveKitRoom = ({
             // console.error('오디오 detach 실패:', e);
           }
           el.remove();
-          // console.log('🔇 오디오 detached & removed:', sid);
         }
       }
 
-      // 🔑 비디오 트랙이 해제될 때 더미 트랙으로 교체
       if (publication.kind === 'video') {
         setRoomState((prev) => ({
           ...prev,
@@ -283,7 +291,6 @@ export const useLiveKitRoom = ({
           ],
         }));
       } else {
-        // 오디오 트랙은 그냥 제거
         setRoomState((prev) => ({
           ...prev,
           remoteTracks: prev.remoteTracks.filter(
@@ -296,6 +303,8 @@ export const useLiveKitRoom = ({
   );
 
   const handleLocalTrackPublished = useCallback((publication: any) => {
+    if (!mountedRef.current) return;
+
     console.log('📹 로컬 트랙 발행됨:', publication.kind);
     if (publication.kind === 'video' && publication.videoTrack) {
       setRoomState((prev) => ({ ...prev, localTrack: publication.videoTrack }));
@@ -303,6 +312,8 @@ export const useLiveKitRoom = ({
   }, []);
 
   const handleLocalTrackUnpublished = useCallback((publication: any) => {
+    if (!mountedRef.current) return;
+
     console.log('📹 로컬 트랙 발행 해제됨:', publication.kind);
     if (publication.kind === 'video') {
       setRoomState((prev) => ({ ...prev, localTrack: null }));
@@ -311,7 +322,12 @@ export const useLiveKitRoom = ({
 
   const updateMediaSettings = useCallback(
     async (cameraEnabled: boolean, micEnabled: boolean) => {
-      if (!roomState.liveKitRoom || !roomState.isConnected) return;
+      if (
+        !roomState.liveKitRoom ||
+        !roomState.isConnected ||
+        !mountedRef.current
+      )
+        return;
 
       try {
         await roomState.liveKitRoom.localParticipant.setCameraEnabled(
@@ -330,13 +346,23 @@ export const useLiveKitRoom = ({
 
   // 초기 연결
   useEffect(() => {
-    if (isConnecting.current || !roomId) return;
+    if (isConnecting.current || isDisconnecting.current || !roomId) {
+      console.log('⏸️ 연결/정리 중이거나 roomId 없음, 스킵');
+      return;
+    }
 
+    // 컴포넌트 마운트 상태 설정
+    mountedRef.current = true;
     isConnecting.current = true;
     let r: Room | null = null;
 
     const initializeRoom = async () => {
       try {
+        if (!mountedRef.current) {
+          console.log('⏸️ 컴포넌트 언마운트됨, Room 초기화 중단');
+          return;
+        }
+
         r = new Room({
           videoCaptureDefaults: videoDeviceId
             ? { deviceId: videoDeviceId }
@@ -345,6 +371,9 @@ export const useLiveKitRoom = ({
             ? { deviceId: audioDeviceId }
             : undefined,
         });
+
+        // Room 인스턴스 저장
+        roomInstanceRef.current = r;
 
         r.on(RoomEvent.Connected, () => handleConnected(r!));
         r.on(RoomEvent.Disconnected, handleDisconnected);
@@ -358,20 +387,47 @@ export const useLiveKitRoom = ({
         const token = await getToken(roomId);
         console.log('🗝️ 토큰 획득:', token);
 
+        // 컴포넌트가 언마운트되었는지 다시 확인
+        if (!mountedRef.current) {
+          console.log('⏸️ 컴포넌트 언마운트됨, 연결 중단');
+          await r.disconnect();
+          return;
+        }
+
         await r.connect(LIVEKIT_URL, token, {
           autoSubscribe: true,
           maxRetries: 5,
         });
 
+        // 연결 후 다시 확인
+        if (!mountedRef.current) {
+          console.log('⏸️ 컴포넌트 언마운트됨, 미디어 활성화 스킵');
+          await r.disconnect();
+          return;
+        }
+
         await r.localParticipant.enableCameraAndMicrophone();
         await r.localParticipant.setCameraEnabled(isCameraOn);
         await r.localParticipant.setMicrophoneEnabled(isMicOn);
 
-        setRoomState((prev) => ({ ...prev, liveKitRoom: r }));
-        console.log('✅ Room 초기화 완료');
+        if (mountedRef.current) {
+          setRoomState((prev) => ({ ...prev, liveKitRoom: r }));
+          console.log('✅ Room 초기화 완료');
+        }
       } catch (error) {
-        console.error('Room 초기화 실패:', error);
-        if (r) await r.disconnect();
+        if (mountedRef.current) {
+          console.error('Room 초기화 실패:', error);
+        } else {
+          console.log('ℹ️ 컴포넌트 언마운트로 인한 연결 중단');
+        }
+
+        if (r) {
+          try {
+            await r.disconnect();
+          } catch (disconnectError) {
+            console.warn('연결 해제 중 오류:', disconnectError);
+          }
+        }
       } finally {
         isConnecting.current = false;
       }
@@ -379,42 +435,80 @@ export const useLiveKitRoom = ({
 
     initializeRoom();
 
+    // 개선된 cleanup 함수
     cleanupRef.current = async () => {
-      if (r) {
-        // 🔑 로컬 트랙들 명시적 정리
-        try {
-          const localParticipant = r.localParticipant;
-          if (localParticipant) {
-            // 모든 트랙 정지
-            const audioTracks = localParticipant.audioTrackPublications;
-            const videoTracks = localParticipant.videoTrackPublications;
-
-            for (const [, publication] of audioTracks) {
-              if (publication.track) {
-                publication.track.stop();
-                console.log('🔇 cleanup - 오디오 트랙 정지');
-              }
-            }
-
-            for (const [, publication] of videoTracks) {
-              if (publication.track) {
-                publication.track.stop();
-                console.log('📹 cleanup - 비디오 트랙 정지');
-              }
-            }
-          }
-        } catch (e) {
-          console.error('cleanup - 트랙 정리 실패:', e);
-        }
-
-        r.removeAllListeners();
-        await r.disconnect();
+      if (isDisconnecting.current) {
+        console.log('⏸️ 이미 정리 중, 스킵');
+        return;
       }
 
-      audioSinkRef.current
-        ?.querySelectorAll('audio')
-        .forEach((a) => a.remove());
+      isDisconnecting.current = true;
+      mountedRef.current = false; // 컴포넌트 언마운트 상태로 설정
+      console.log('🧹 cleanup 시작...');
 
+      // 현재 Room 인스턴스 확인 (state와 ref 모두 확인)
+      const roomToCleanup = roomInstanceRef.current || r;
+
+      if (roomToCleanup) {
+        try {
+          // 연결 상태 확인
+          const roomState = roomToCleanup.state;
+          console.log('🔍 Room 상태:', roomState);
+
+          // 연결 중인 상태라면 잠깐 대기
+          if (roomState === 'connecting') {
+            console.log('⏳ 연결 중... 잠깐 대기');
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+
+          // 로컬 참가자가 있고 연결된 상태에서만 트랙 정리
+          if (roomState === 'connected' && roomToCleanup.localParticipant) {
+            console.log('🎯 연결된 상태에서 트랙 정리 시작');
+
+            try {
+              const localParticipant = roomToCleanup.localParticipant;
+              const audioTracks = localParticipant.audioTrackPublications;
+              const videoTracks = localParticipant.videoTrackPublications;
+
+              for (const [, publication] of audioTracks) {
+                if (publication.track) {
+                  publication.track.stop();
+                  console.log('🔇 cleanup - 오디오 트랙 정지');
+                }
+              }
+
+              for (const [, publication] of videoTracks) {
+                if (publication.track) {
+                  publication.track.stop();
+                  console.log('📹 cleanup - 비디오 트랙 정지');
+                }
+              }
+            } catch (trackError) {
+              console.warn('cleanup - 트랙 정리 실패:', trackError);
+            }
+          }
+
+          // 이벤트 리스너 제거
+          roomToCleanup.removeAllListeners();
+
+          // Room 연결 해제
+          await roomToCleanup.disconnect();
+          console.log('🔌 Room 연결 해제 완료');
+        } catch (cleanupError) {
+          console.warn('cleanup - Room 정리 실패:', cleanupError);
+        }
+      }
+
+      // 오디오 엘리먼트 정리
+      try {
+        audioSinkRef.current
+          ?.querySelectorAll('audio')
+          .forEach((a) => a.remove());
+      } catch (audioError) {
+        console.warn('cleanup - 오디오 엘리먼트 정리 실패:', audioError);
+      }
+
+      // 상태 초기화
       setRoomState({
         liveKitRoom: null,
         localTrack: null,
@@ -423,39 +517,32 @@ export const useLiveKitRoom = ({
         isConnected: false,
       });
 
+      // 참조 정리
+      roomInstanceRef.current = null;
+      isConnecting.current = false;
+      isDisconnecting.current = false;
+
       console.log('✅ Room 정리 완료');
     };
 
     return () => {
-      cleanupRef.current?.();
+      if (cleanupRef.current) {
+        cleanupRef.current();
+      }
     };
-  }, [
-    roomId,
-    videoDeviceId,
-    audioDeviceId,
-    isCameraOn,
-    isMicOn,
-    handleConnected,
-    handleDisconnected,
-    handleParticipantConnected,
-    handleParticipantDisconnected,
-    handleTrackSubscribed,
-    handleTrackUnsubscribed,
-    handleLocalTrackPublished,
-    handleLocalTrackUnpublished,
-  ]);
+  }, [roomId, videoDeviceId, audioDeviceId, isCameraOn, isMicOn]);
 
-  // 🔑 cleanup 함수를 외부에서 호출할 수 있도록 노출
   const manualCleanup = useCallback(() => {
     if (cleanupRef.current) {
       cleanupRef.current();
+      navigate('/mypage');
     }
-  }, []);
+  }, [navigate]);
 
   return {
     ...roomState,
     audioSinkRef,
     updateMediaSettings,
-    cleanup: manualCleanup, // cleanup 함수 노출
+    cleanup: manualCleanup,
   };
 };

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
-import { CameraOff } from 'lucide-react';
+import CameraOff from './CameraOFf';
 
 interface VideoBigProps {
   localTrack?: LocalVideoTrack | RemoteVideoTrack | null;
@@ -34,11 +34,12 @@ const VideoBig = ({
     }
   }, [localTrack, remoteTrack]);
 
-  // 🔑 실제 비디오 트랙이 있는지 확인
-  const hasVideoTrack = !!(localTrack || remoteTrack);
+  // 실제 비디오 트랙이 있고 음소거되지 않았는지 확인
+  const track = localTrack || remoteTrack;
+  const shouldShowCameraOff = !track || (track && track.isMuted);
 
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div className="flex flex-col items-center justify-center h-full">
       <div className="flex gap-1">
         {presenterName && (
           <h3 className="mb-2">
@@ -48,8 +49,8 @@ const VideoBig = ({
         {localTrack && <span className="text-watermelon font-bold"> (나)</span>}
       </div>
 
-      <div className="relative w-full max-w-[800px] rounded-2xl overflow-hidden">
-        {hasVideoTrack ? (
+      <div className="relative w-full max-w-[800px] h-[450px] rounded-2xl overflow-hidden">
+        {!shouldShowCameraOff ? (
           <video
             ref={videoRef}
             className="w-full scale-x-[-1] bg-black"
@@ -58,7 +59,6 @@ const VideoBig = ({
             muted={!!localTrack} // 로컬 트랙일 때 음소거
           />
         ) : (
-          // 🔑 카메라 꺼진 상태 UI
           <CameraOff />
         )}
       </div>

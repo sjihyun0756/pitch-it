@@ -134,20 +134,21 @@ const VideoCard: React.FC<VideoCardProps> = ({ trackInfo, isMe, order }) => {
       ? `발표자 ${presentationIndex + 1}`
       : trackInfo.participantIdentity;
 
-  // 실제 비디오 트랙이 있는지 확인 (더미 트랙 제외)
-  const hasVideoTrack = !!(
-    trackInfo.track && !trackInfo.trackSid.startsWith('dummy-')
-  );
+  // 더미 트랙이거나 트랙이 없거나 음소거된 경우 CameraOff 표시
+  const shouldShowCameraOff =
+    !trackInfo.track ||
+    trackInfo.trackSid.startsWith('dummy-') ||
+    (trackInfo.track && trackInfo.track.isMuted);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden aspect-video">
-      {hasVideoTrack ? (
+      {!shouldShowCameraOff ? (
         <video
           ref={videoRef}
           autoPlay
           playsInline
-          muted={trackInfo.type === 'local'} // 로컬 비디오만 음소거
-          className="w-full h-full object-cover"
+          muted={trackInfo.type === 'local'}
+          className="w-full h-full object-cover scale-x-[-1]"
         />
       ) : (
         <CameraOff />

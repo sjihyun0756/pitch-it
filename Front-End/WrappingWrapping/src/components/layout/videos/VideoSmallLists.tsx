@@ -42,7 +42,11 @@ const VideoSmallItem = ({
   // 여러 방법으로 본인 확인
   const isMe = track.type === 'local'; // 로컬 트랙이면 본인
 
-  const hasVideoTrack = !!(track.track && !track.trackSid.startsWith('dummy-'));
+  // 더미 트랙이거나 트랙이 없거나 음소거된 경우 CameraOff 표시
+  const shouldShowCameraOff =
+    !track.track ||
+    track.trackSid.startsWith('dummy-') ||
+    (track.track && track.track.isMuted);
 
   return (
     <div className="mb-4">
@@ -51,8 +55,8 @@ const VideoSmallItem = ({
         {isMe && <span className="text-watermelon font-bold"> (나)</span>}
       </div>
 
-      <div className="relative w-[150px] h-[100px] bg-gray-800 rounded overflow-hidden">
-        {hasVideoTrack ? (
+      <div className="relative w-[150px] h-[100px] bg-gray-800 rounded-lg overflow-hidden">
+        {!shouldShowCameraOff ? (
           <video
             ref={videoRef}
             className="w-full h-full scale-x-[-1] object-cover"
