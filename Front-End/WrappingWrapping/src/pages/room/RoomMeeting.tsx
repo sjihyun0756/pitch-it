@@ -1,3 +1,5 @@
+// src/pages/room/RoomMeeting.tsx
+
 import { useEffect, useMemo, useCallback, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -6,10 +8,10 @@ import { useRoom } from '../../hooks/useRooms';
 import { usePresentationOrder } from '../../hooks/usePresentationOrder';
 import { useLiveKitRoom } from '../../hooks/useLiveKitRoom';
 import { usePresentationFlow } from '../../hooks/usePresentationFlow';
-import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
 import { useAutoRecording } from '../../hooks/useAutoRecording';
 import { validateRoomAccess } from '../../utils/roomUtils';
+import type { VideoTrackInfo } from '../../types/interfaces/rooms';
 
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
@@ -25,6 +27,9 @@ export default function RoomMeeting() {
   // 커스텀 나가기 모달 상태
   const [showExitModal, setShowExitModal] = useState(false);
 
+  // 🔥 마이크 제어를 위한 상태
+  const [wasRequirementsShown, setWasRequirementsShown] = useState(false);
+
   // 방/순서 정보
   const { room } = useRoom(roomId || '');
   const { order } = usePresentationOrder(roomId || '');
@@ -38,7 +43,7 @@ export default function RoomMeeting() {
     isConnected,
     audioSinkRef,
     updateMediaSettings,
-    cleanup: cleanupLiveKit, // 내부에서 navigate('/mypage') 처리
+    cleanup: cleanupLiveKit,
   } = useLiveKitRoom({
     roomId: roomId || '',
     videoDeviceId,
@@ -89,13 +94,135 @@ export default function RoomMeeting() {
       autoDownload: false,
     });
 
-  // 마이크 제어
-  useMicrophoneControl({
-    room: liveKitRoom,
-    isConnected,
+  // 🔥 마이크 제어 로직
+  useEffect(() => {
+    if (!liveKitRoom || !isConnected) return;
+
+    const handleMicrophoneControl = async () => {
+      try {
+        if (showRequirements) {
+          // 요구사항 화면 시작: 마이크 음소거
+          setWasRequirementsShown(true);
+          await liveKitRoom.localParticipant.setMicrophoneEnabled(false);
+          console.log('🔇 요구사항 화면: 마이크 음소거');
+        } else if (wasRequirementsShown) {
+          // 요구사항 화면 종료: 마이크 복원
+          console.log('🔊 요구사항 화면 종료: 마이크 복원 시작');
+
+          // 1단계: 전체 미디어 재활성화
+          await liveKitRoom.localParticipant.enableCameraAndMicrophone();
+
+          // 2단계: 명시적 마이크 활성화
+          await liveKitRoom.localParticipant.setMicrophoneEnabled(true);
+
+          // 3단계: 카메라 상태 복원
+          await liveKitRoom.localParticipant.setCameraEnabled(isCameraOn);
+
+          console.log('🔊 마이크 복원 완료');
+        }
+      } catch (error) {
+        console.error('❌ 마이크 제어 실패:', error);
+      }
+    };
+
+    handleMicrophoneControl();
+  }, [
     showRequirements,
-    isMicOn,
-  });
+    wasRequirementsShown,
+    liveKitRoom,
+    isConnected,
+    isCameraOn,
+  ]);
+
+  // 🔥 QAScreen 진입 시 마이크 확실히 활성화
+  useEffect(() => {
+    if (allPresentationsComplete && liveKitRoom && isConnected) {
+      const ensureQAMicrophone = async () => {
+        try {
+          console.log('🎤 QAScreen 진입: 마이크 활성화 확인');
+
+          // QA 화면에서는 무조건 마이크 활성화
+          await liveKitRoom.localParticipant.setMicrophoneEnabled(true);
+          await liveKitRoom.localParticipant.setCameraEnabled(isCameraOn);
+
+          console.log('✅ QAScreen 마이크 활성화 완료');
+
+          // 🔥 모든 원격 오디오 트랙을 다시 연결
+          console.log('🔊 QAScreen: 원격 오디오 트랙 재연결 시작');
+
+          liveKitRoom.remoteParticipants.forEach((participant) => {
+            const audioPubs = Array.from(
+              participant.audioTrackPublications.values(),
+            );
+            audioPubs.forEach((publication) => {
+              if (
+                publication.track &&
+                publication.isSubscribed &&
+                audioSinkRef.current
+              ) {
+                const sid = publication.trackSid;
+
+                // 기존 오디오 엘리먼트 확인
+                const existing =
+                  audioSinkRef.current.querySelector<HTMLAudioElement>(
+                    `audio[data-track-sid="${sid}"]`,
+                  );
+
+                if (!existing) {
+                  // 새 오디오 엘리먼트 생성
+                  const el = document.createElement('audio');
+                  el.autoplay = true;
+                  el.controls = false;
+                  el.volume = 1.0;
+                  el.muted = false;
+                  el.dataset.trackSid = sid;
+
+                  publication.track.attach(el as HTMLMediaElement);
+                  audioSinkRef.current.appendChild(el);
+
+                  console.log('🔊 QAScreen 오디오 엘리먼트 재생성:', {
+                    participantId: participant.identity,
+                    trackSid: sid,
+                  });
+
+                  // 재생 시도
+                  setTimeout(() => {
+                    el.play().catch((e) =>
+                      console.log('QAScreen 오디오 재생 실패:', e),
+                    );
+                  }, 100);
+                } else {
+                  console.log('🔊 QAScreen 기존 오디오 엘리먼트 유지:', sid);
+                }
+              }
+            });
+          });
+
+          // 오디오 엘리먼트 개수 확인
+          setTimeout(() => {
+            const audioElements = document.querySelectorAll(
+              'audio[data-track-sid]',
+            );
+            console.log(
+              '🔊 QAScreen 오디오 엘리먼트 재연결 완료. 총 개수:',
+              audioElements.length,
+            );
+          }, 200);
+        } catch (error) {
+          console.error('❌ QAScreen 마이크 활성화 실패:', error);
+        }
+      };
+
+      // 100ms 지연 후 실행 (화면 전환 완료 후)
+      setTimeout(ensureQAMicrophone, 100);
+    }
+  }, [
+    allPresentationsComplete,
+    liveKitRoom,
+    isConnected,
+    isCameraOn,
+    audioSinkRef,
+  ]);
 
   // 비디오 트랙
   const { isMyTurn, presenterVideoTrack, otherVideoTracks } = useVideoTracks({
@@ -105,7 +232,7 @@ export default function RoomMeeting() {
     remoteTracks,
   });
 
-  // 질의응답용 모든 비디오 트랙
+  // 질의응답용 모든 비디오 트랙 (중복 제거)
   const allVideoTracks = useMemo(() => {
     const tracks: {
       type: 'local' | 'remote';
@@ -114,6 +241,7 @@ export default function RoomMeeting() {
       trackSid: string;
     }[] = [];
 
+    // 내 로컬 트랙 추가
     if (localTrack) {
       tracks.push({
         type: 'local',
@@ -123,28 +251,52 @@ export default function RoomMeeting() {
       });
     }
 
-    const remoteVideoTracks = remoteTracks.filter(
-      (t) => t.trackPublication.kind === 'video',
-    );
+    // 🔥 중복 제거: 참가자별로 가장 최신/실제 비디오 트랙만 추가
+    const participantVideoTracks = new Map<string, VideoTrackInfo>();
 
-    remoteVideoTracks.forEach((t) => {
-      tracks.push({
-        type: 'remote',
-        track: t.trackPublication.videoTrack || null,
-        participantIdentity: t.participantIdentity,
-        trackSid: t.trackPublication.trackSid,
+    remoteTracks
+      .filter((t) => t.trackPublication.kind === 'video')
+      .forEach((t) => {
+        const participantId = t.participantIdentity;
+        const existing = participantVideoTracks.get(participantId);
+
+        // 더미 트랙이 아닌 실제 트랙을 우선
+        const isDummy = t.trackPublication.trackSid.startsWith('dummy-');
+        const existingIsDummy = existing?.trackSid.startsWith('dummy-');
+
+        if (!existing || (existingIsDummy && !isDummy)) {
+          participantVideoTracks.set(participantId, {
+            type: 'remote',
+            track: t.trackPublication.videoTrack || null,
+            participantIdentity: t.participantIdentity,
+            trackSid: t.trackPublication.trackSid,
+          });
+        }
       });
+
+    // Map에서 배열로 변환하여 추가
+    participantVideoTracks.forEach((trackInfo) => {
+      tracks.push(trackInfo);
     });
+
+    console.log(
+      '🎥 QAScreen allVideoTracks 생성:',
+      tracks.map((t) => ({
+        participantId: t.participantIdentity,
+        trackSid: t.trackSid,
+        isDummy: t.trackSid.startsWith('dummy-'),
+      })),
+    );
 
     return tracks;
   }, [localTrack, remoteTracks, myKey]);
 
-  // 통합된 방 나가기(버튼 클릭 시 모달 오픈)
+  // 통합된 방 나가기
   const handleLeaveRoom = useCallback(() => {
     setShowExitModal(true);
   }, []);
 
-  // 모달: 확인 → cleanup (정리 후 /mypage 이동)
+  // 모달: 확인 → cleanup
   const confirmLeave = useCallback(() => {
     setShowExitModal(false);
     cleanupLiveKit();
@@ -153,7 +305,6 @@ export default function RoomMeeting() {
   // 모달: 취소 → 체류
   const cancelLeave = useCallback(() => {
     setShowExitModal(false);
-    // 뒤로가기로 띄운 경우를 대비해 현재 히스토리로 복귀
     history.pushState(null, '', location.href);
   }, []);
 
@@ -170,18 +321,21 @@ export default function RoomMeeting() {
     initialize();
   }, [roomId, navigate]);
 
-  // 미디어 설정 (요구사항 화면이 아닐 때만 반영)
+  // 🔥 요구사항 화면이 아닐 때만 미디어 설정 업데이트
   useEffect(() => {
-    if (!showRequirements) {
+    if (!showRequirements && !wasRequirementsShown) {
+      // 처음 입장 시에만 기본 미디어 설정 적용
       updateMediaSettings(isCameraOn, isMicOn);
     }
-  }, [showRequirements, isCameraOn, isMicOn, updateMediaSettings]);
+  }, [
+    showRequirements,
+    wasRequirementsShown,
+    isCameraOn,
+    isMicOn,
+    updateMediaSettings,
+  ]);
 
-  /**
-   * 하드 언로드(F5/창닫기) 보호:
-   *  - 네이티브 확인창만 띄움 (문구 커스텀 불가)
-   *  - 여기서는 절대 disconnect/cleanup 호출하지 말 것
-   */
+  // 하드 언로드 보호
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -191,12 +345,8 @@ export default function RoomMeeting() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
-  /**
-   * 브라우저 뒤로가기 가드(SPA 이동):
-   *  - 네이티브 confirm 대신 커스텀 `RoomExitModal` 표시
-   */
+  // 브라우저 뒤로가기 가드
   useEffect(() => {
-    // 현재 주소를 한 번 더 push하여 popstate만 발생하도록
     history.pushState(null, '', location.href);
 
     const onPopState = (e: PopStateEvent) => {
@@ -208,17 +358,11 @@ export default function RoomMeeting() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // 요구사항 만료 시 미디어 활성화
+  // 🔥 요구사항 만료 시 처리 (단순화)
   const handleRequirementExpire = useCallback(async () => {
-    if (liveKitRoom) {
-      try {
-        await liveKitRoom.localParticipant.enableCameraAndMicrophone();
-      } catch (error) {
-        console.warn('⚠️ 미디어 활성화 실패:', error);
-      }
-    }
+    console.log('⏰ 요구사항 화면 타이머 만료');
     originalHandleRequirementExpire();
-  }, [liveKitRoom, originalHandleRequirementExpire]);
+  }, [originalHandleRequirementExpire]);
 
   if (!roomId) return <div>방 ID가 없습니다.</div>;
 

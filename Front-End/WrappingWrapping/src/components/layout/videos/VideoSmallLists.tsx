@@ -1,6 +1,6 @@
 // src/components/layout/videos/VideoSmallLists.tsx
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import type { VideoTrackInfo } from '../../../types/interfaces/rooms';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
 import CameraOff from './CameraOff';
@@ -11,11 +11,48 @@ interface VideoSmallListsProps {
 }
 
 const VideoSmallLists = ({ videoTracks, myKey }: VideoSmallListsProps) => {
+  // 🔥 간단한 ID 중복 제거
+  const uniqueVideoTracks = useMemo(() => {
+    console.log(
+      '🎥 VideoSmall 원본 트랙들:',
+      videoTracks.map((t) => ({
+        participantId: t.participantIdentity,
+        trackSid: t.trackSid,
+        type: t.type,
+      })),
+    );
+
+    // Set으로 이미 본 ID 추적
+    const seenIds = new Set<string>();
+    const uniqueTracks = videoTracks.filter((track) => {
+      if (seenIds.has(track.participantIdentity)) {
+        return false; // 이미 있으면 제외
+      }
+      seenIds.add(track.participantIdentity);
+      return true; // 처음 보는 ID면 포함
+    });
+
+    console.log(
+      '🔥 VideoSmall 중복 제거 후:',
+      uniqueTracks.map((t) => ({
+        participantId: t.participantIdentity,
+        trackSid: t.trackSid,
+        type: t.type,
+      })),
+    );
+
+    return uniqueTracks;
+  }, [videoTracks]);
+
   return (
     <div>
       <div className="flex flex-wrap gap-4 justify-center">
-        {videoTracks.map((track) => (
-          <VideoSmallItem key={track.trackSid} track={track} myKey={myKey} />
+        {uniqueVideoTracks.map((track) => (
+          <VideoSmallItem
+            key={`${track.participantIdentity}-${track.type}`} // 🔥 더 고유한 키
+            track={track}
+            myKey={myKey}
+          />
         ))}
       </div>
     </div>
@@ -25,6 +62,7 @@ const VideoSmallLists = ({ videoTracks, myKey }: VideoSmallListsProps) => {
 // 개별 비디오 아이템 컴포넌트
 const VideoSmallItem = ({
   track,
+  myKey,
 }: {
   track: VideoTrackInfo;
   myKey?: string;

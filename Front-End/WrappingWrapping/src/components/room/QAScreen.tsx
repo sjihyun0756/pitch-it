@@ -1,6 +1,6 @@
 // src/components/room/QAScreen.tsx
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import ButtonWithIcon from '../common/ButtonWithIcon';
 import ExitIcon from '../../assets/icons/exit.svg';
@@ -29,6 +29,55 @@ const QAScreen: React.FC<QAScreenProps> = ({
   order,
   onLeave,
 }) => {
+  // 🔥 간단한 ID 중복 제거
+  const uniqueVideoTracks = useMemo(() => {
+    console.log(
+      '🎥 QAScreen 원본 트랙들:',
+      allVideoTracks.map((t) => ({
+        participantId: t.participantIdentity,
+        trackSid: t.trackSid,
+        type: t.type,
+      })),
+    );
+
+    // Set으로 이미 본 ID 추적
+    const seenIds = new Set<string>();
+    const uniqueTracks = allVideoTracks.filter((track) => {
+      if (seenIds.has(track.participantIdentity)) {
+        return false; // 이미 있으면 제외
+      }
+      seenIds.add(track.participantIdentity);
+      return true; // 처음 보는 ID면 포함
+    });
+
+    console.log(
+      '🔥 QAScreen 중복 제거 후:',
+      uniqueTracks.map((t) => ({
+        participantId: t.participantIdentity,
+        trackSid: t.trackSid,
+        type: t.type,
+      })),
+    );
+
+    return uniqueTracks;
+  }, [allVideoTracks]);
+
+  // QAScreen에서 오디오 엘리먼트 상태 확인
+  useEffect(() => {
+    const audioElements = document.querySelectorAll('audio[data-track-sid]');
+    console.log('QAScreen 오디오 엘리먼트 개수:', audioElements.length);
+    audioElements.forEach((el, i) => {
+      const audio = el as HTMLAudioElement;
+      console.log(`오디오 ${i}:`, {
+        trackSid: audio.dataset.trackSid,
+        volume: audio.volume,
+        muted: audio.muted,
+        paused: audio.paused,
+        autoplay: audio.autoplay,
+      });
+    });
+  }, []);
+
   return (
     <div className="min-h-screen px-4 mb-4 flex flex-col gap-4">
       {/* 헤더 */}
@@ -47,7 +96,11 @@ const QAScreen: React.FC<QAScreenProps> = ({
 
       {/* 비디오 그리드 */}
       <div className="flex-1">
-        <VideoGrid videoTracks={allVideoTracks} myKey={myKey} order={order} />
+        <VideoGrid
+          videoTracks={uniqueVideoTracks}
+          myKey={myKey}
+          order={order}
+        />
       </div>
 
       {/* 오디오 싱크 */}
@@ -83,11 +136,20 @@ const VideoGrid: React.FC<VideoGridProps> = ({ videoTracks, myKey, order }) => {
     return 'grid-cols-4';
   };
 
+  console.log(
+    '🎯 VideoGrid 최종 트랙들:',
+    sortedTracks.map((t) => ({
+      participantId: t.participantIdentity,
+      trackSid: t.trackSid,
+      isMe: t.participantIdentity === myKey,
+    })),
+  );
+
   return (
     <div className={`grid gap-4 h-full ${getGridCols(sortedTracks.length)}`}>
       {sortedTracks.map((trackInfo) => (
         <VideoCard
-          key={trackInfo.trackSid}
+          key={`${trackInfo.participantIdentity}-${trackInfo.type}`} // 🔥 더 고유한 키
           trackInfo={trackInfo}
           isMe={trackInfo.participantIdentity === myKey}
           order={order}
