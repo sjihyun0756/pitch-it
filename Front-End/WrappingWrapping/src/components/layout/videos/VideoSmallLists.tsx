@@ -58,7 +58,7 @@ const VideoSmallItem = ({
         {!shouldShowCameraOff ? (
           <video
             ref={videoRef}
-            className="w-full h-full scale-x-[-1] object-cover"
+            className="w-full h-full scale-x-[-1] object-cover border-2 border-watermelon rounded-lg"
             autoPlay
             playsInline
             muted

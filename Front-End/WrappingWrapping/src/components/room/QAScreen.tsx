@@ -141,22 +141,22 @@ const VideoCard: React.FC<VideoCardProps> = ({ trackInfo, isMe, order }) => {
     (trackInfo.track && trackInfo.track.isMuted);
 
   return (
-    <div className="relative bg-gray-800 rounded-lg overflow-hidden aspect-video">
+    <div className="relative bg-gray-800 rounded-2xl overflow-hidden aspect-video">
       {!shouldShowCameraOff ? (
         <video
           ref={videoRef}
           autoPlay
           playsInline
           muted={trackInfo.type === 'local'}
-          className="w-full h-full object-cover scale-x-[-1]"
+          className="w-full h-full object-cover scale-x-[-1] border-2 border-watermelon rounded-2xl"
         />
       ) : (
         <CameraOff />
       )}
 
       {/* 참가자 정보 오버레이 */}
-      <div className="absolute bottom-2 left-2 bg-black/50 px-3 py-1 rounded-full text-sm">
-        <span className={isMe ? 'text-watermelon' : 'text-white'}>
+      <div className="absolute bottom-2 left-2 bg-black/60 px-3 py-1 rounded-full text-sm">
+        <span className={isMe ? 'text-watermelon font-bold' : 'text-white'}>
           {displayName}
           {isMe && ' (나)'}
         </span>

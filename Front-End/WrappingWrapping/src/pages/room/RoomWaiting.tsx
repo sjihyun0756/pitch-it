@@ -8,11 +8,6 @@ import { useRoom } from '../../hooks/useRooms';
 import ButtonWithIcon from '../../components/common/ButtonWithIcon';
 import ExitIcon from '../../assets/icons/exit.svg';
 
-import CamOnIcon from '../../assets/icons/camOn.svg';
-import CamOffIcon from '../../assets/icons/camOff.svg';
-import MicOnIcon from '../../assets/icons/micOn.svg';
-import MicOffIcon from '../../assets/icons/micOff.svg';
-
 import { useRoomContext } from '../../contexts/RoomContext';
 import { validateRoomAccess } from '../../utils/roomUtils';
 
@@ -26,8 +21,8 @@ export default function RoomWaiting() {
   const {
     isCameraOn,
     isMicOn,
-    setCameraOn,
-    setMicOn,
+    // setCameraOn,
+    // setMicOn,
     videoDeviceId,
     audioDeviceId,
     setVideoDevice,
@@ -256,102 +251,102 @@ export default function RoomWaiting() {
   };
 
   // 카메라 켜기/끄기
-  const handleCameraToggle = async () => {
-    if (
-      !previewStreamRef.current ||
-      isCleaningUpRef.current ||
-      !isMountedRef.current
-    )
-      return;
+  // const handleCameraToggle = async () => {
+  //   if (
+  //     !previewStreamRef.current ||
+  //     isCleaningUpRef.current ||
+  //     !isMountedRef.current
+  //   )
+  //     return;
 
-    const videoTrack = previewStreamRef.current.getVideoTracks()[0];
+  //   const videoTrack = previewStreamRef.current.getVideoTracks()[0];
 
-    if (isCameraOn) {
-      if (videoTrack) {
-        videoTrack.stop();
-        previewStreamRef.current.removeTrack(videoTrack);
-      }
-      setCameraOn(false);
-    } else {
-      try {
-        const videoStream = await navigator.mediaDevices.getUserMedia({
-          video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : true,
-        });
+  //   if (isCameraOn) {
+  //     if (videoTrack) {
+  //       videoTrack.stop();
+  //       previewStreamRef.current.removeTrack(videoTrack);
+  //     }
+  //     setCameraOn(false);
+  //   } else {
+  //     try {
+  //       const videoStream = await navigator.mediaDevices.getUserMedia({
+  //         video: videoDeviceId ? { deviceId: { exact: videoDeviceId } } : true,
+  //       });
 
-        const newVideoTrack = videoStream.getVideoTracks()[0];
-        if (newVideoTrack && isMountedRef.current) {
-          previewStreamRef.current.addTrack(newVideoTrack);
+  //       const newVideoTrack = videoStream.getVideoTracks()[0];
+  //       if (newVideoTrack && isMountedRef.current) {
+  //         previewStreamRef.current.addTrack(newVideoTrack);
 
-          if (videoRef.current) {
-            videoRef.current.srcObject = previewStreamRef.current;
-            await videoRef.current.play().catch(() => {});
-          }
-        }
-        setCameraOn(true);
-      } catch (error) {
-        console.error('카메라 켜기 실패:', error);
-      }
-    }
-  };
+  //         if (videoRef.current) {
+  //           videoRef.current.srcObject = previewStreamRef.current;
+  //           await videoRef.current.play().catch(() => {});
+  //         }
+  //       }
+  //       setCameraOn(true);
+  //     } catch (error) {
+  //       console.error('카메라 켜기 실패:', error);
+  //     }
+  //   }
+  // };
 
-  // 마이크 켜기/끄기 (개선)
-  const handleMicToggle = async () => {
-    if (
-      !previewStreamRef.current ||
-      isCleaningUpRef.current ||
-      !isMountedRef.current
-    )
-      return;
+  // 마이크 켜기/끄기
+  // const handleMicToggle = async () => {
+  //   if (
+  //     !previewStreamRef.current ||
+  //     isCleaningUpRef.current ||
+  //     !isMountedRef.current
+  //   )
+  //     return;
 
-    const audioTrack = previewStreamRef.current.getAudioTracks()[0];
+  //   const audioTrack = previewStreamRef.current.getAudioTracks()[0];
 
-    if (isMicOn) {
-      if (audioTrack) {
-        audioTrack.stop();
-        previewStreamRef.current.removeTrack(audioTrack);
-        if (micSrcRef.current) {
-          try {
-            micSrcRef.current.disconnect();
-          } catch (e) {
-            console.warn('micSrcRef disconnect 실패:', e);
-          }
-          micSrcRef.current = null;
-        }
-      }
-      setMicOn(false);
-    } else {
-      try {
-        const audioStream = await navigator.mediaDevices.getUserMedia({
-          audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true,
-        });
+  //   if (isMicOn) {
+  //     if (audioTrack) {
+  //       audioTrack.stop();
+  //       previewStreamRef.current.removeTrack(audioTrack);
+  //       if (micSrcRef.current) {
+  //         try {
+  //           micSrcRef.current.disconnect();
+  //         } catch (e) {
+  //           console.warn('micSrcRef disconnect 실패:', e);
+  //         }
+  //         micSrcRef.current = null;
+  //       }
+  //     }
+  //     setMicOn(false);
+  //   } else {
+  //     try {
+  //       const audioStream = await navigator.mediaDevices.getUserMedia({
+  //         audio: audioDeviceId ? { deviceId: { exact: audioDeviceId } } : true,
+  //       });
 
-        const newAudioTrack = audioStream.getAudioTracks()[0];
-        if (newAudioTrack && isMountedRef.current) {
-          previewStreamRef.current.addTrack(newAudioTrack);
+  //       const newAudioTrack = audioStream.getAudioTracks()[0];
+  //       if (newAudioTrack && isMountedRef.current) {
+  //         previewStreamRef.current.addTrack(newAudioTrack);
 
-          if (
-            audioCtxRef.current &&
-            analyserRef.current &&
-            audioCtxRef.current.state === 'running'
-          ) {
-            try {
-              micSrcRef.current = audioCtxRef.current.createMediaStreamSource(
-                previewStreamRef.current,
-              );
-              micSrcRef.current.connect(analyserRef.current);
-            } catch (e) {
-              console.warn('오디오 분석기 재연결 실패:', e);
-            }
-          }
-        }
-        setMicOn(true);
-      } catch (error) {
-        console.error('마이크 켜기 실패:', error);
-      }
-    }
-  };
+  //         if (
+  //           audioCtxRef.current &&
+  //           analyserRef.current &&
+  //           audioCtxRef.current.state === 'running'
+  //         ) {
+  //           try {
+  //             micSrcRef.current = audioCtxRef.current.createMediaStreamSource(
+  //               previewStreamRef.current,
+  //             );
+  //             micSrcRef.current.connect(analyserRef.current);
+  //           } catch (e) {
+  //             console.warn('오디오 분석기 재연결 실패:', e);
+  //           }
+  //         }
+  //       }
+  //       setMicOn(true);
+  //     } catch (error) {
+  //       console.error('마이크 켜기 실패:', error);
+  //     }
+  //   }
+  // };
 
-  // 디바이스 변경 처리 (개선)
+  // 디바이스 변경 처리
   const handleVideoDeviceChange = async (deviceId: string) => {
     setVideoDevice(deviceId || undefined);
 

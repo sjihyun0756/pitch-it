@@ -45,7 +45,7 @@ export const useAutoRecording = ({
   presentationEndTime,
   currentPresenterIndex,
   roomId,
-  autoDownload = false,
+  // autoDownload = false,
 }: UseAutoRecordingProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentRecordingPresenter, setCurrentRecordingPresenter] = useState<
@@ -158,18 +158,18 @@ export const useAutoRecording = ({
       console.log(`📤 서버 업로드 완료: ${info.fileName}`);
     } catch (error) {
       console.error('서버 업로드 실패, 로컬 다운로드로 대체:', error);
-      try {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = info.fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 0);
-      } catch (e) {
-        console.error('로컬 다운로드도 실패:', e);
-      }
+      // try {
+      //   const url = URL.createObjectURL(blob);
+      //   const a = document.createElement('a');
+      //   a.href = url;
+      //   a.download = info.fileName;
+      //   document.body.appendChild(a);
+      //   a.click();
+      //   a.remove();
+      //   setTimeout(() => URL.revokeObjectURL(url), 0);
+      // } catch (e) {
+      //   console.error('로컬 다운로드도 실패:', e);
+      // }
     }
 
     setRecordedPresenters((prev) => [...prev, { ...info }]);

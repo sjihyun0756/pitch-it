@@ -49,11 +49,11 @@ const VideoBig = ({
         {localTrack && <span className="text-watermelon font-bold"> (나)</span>}
       </div>
 
-      <div className="relative w-full max-w-[800px] h-[450px] rounded-2xl overflow-hidden">
+      <div className="relative w-full max-w-[800px] rounded-2xl overflow-hidden">
         {!shouldShowCameraOff ? (
           <video
             ref={videoRef}
-            className="w-full scale-x-[-1] bg-black"
+            className="w-full scale-x-[-1] bg-black border-2 border-watermelon rounded-2xl"
             autoPlay
             playsInline
             muted={!!localTrack} // 로컬 트랙일 때 음소거
