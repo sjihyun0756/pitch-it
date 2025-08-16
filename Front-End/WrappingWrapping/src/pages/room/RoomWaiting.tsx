@@ -478,9 +478,11 @@ export default function RoomWaiting() {
         </h1>
 
         {/* 오른쪽 퇴장 버튼 */}
-        <ButtonWithIcon onClick={exitMeeting} size="w-7 h-7">
-          <img src={ExitIcon} alt="Exit" />
-        </ButtonWithIcon>
+        <div className="ml-12">
+          <ButtonWithIcon onClick={exitMeeting} size="w-7 h-7">
+            <img src={ExitIcon} alt="Exit" />
+          </ButtonWithIcon>
+        </div>
       </div>
 
       {/* 메인 콘텐츠 영역 */}
@@ -555,7 +557,7 @@ export default function RoomWaiting() {
 
           {/* 하단 컨트롤 버튼들 */}
           <div className="flex justify-center space-x-4">
-            <ButtonWithIcon onClick={handleCameraToggle}>
+            {/* <ButtonWithIcon onClick={handleCameraToggle}>
               {isCameraOn ? (
                 <img
                   src={CamOnIcon}
@@ -576,7 +578,7 @@ export default function RoomWaiting() {
               ) : (
                 <img src={MicOffIcon} alt="Mic Off" className="w-12 h-12 p-1" />
               )}
-            </ButtonWithIcon>
+            </ButtonWithIcon> */}
 
             {/* TODO: 삭제 */}
             <FilledButton
