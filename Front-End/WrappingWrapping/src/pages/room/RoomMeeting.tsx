@@ -16,7 +16,6 @@ import { validateRoomAccess } from '../../utils/roomUtils';
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
 import QAScreen from '../../components/room/QAScreen';
-import Loading from '../Loading';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -24,36 +23,11 @@ export default function RoomMeeting() {
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
   const [isValidating, setIsValidating] = useState(true);
 
-  // 초기 검증
-  useEffect(() => {
-    const initialize = async () => {
-      const result = await validateRoomAccess(roomId);
+  // 방/순서 정보 (항상 Hook 순서 유지)
+  const { room } = useRoom(roomId || '');
+  const { order } = usePresentationOrder(roomId || '');
 
-      if (!result.isValid) {
-        console.log(`회의 접근 거부: ${result.reason}, /mypage로 리다이렉트`);
-        navigate('/mypage');
-        return;
-      }
-
-      console.log('✅ 회의 접근 권한 검증 통과');
-      setIsValidating(false);
-    };
-
-    initialize();
-  }, [roomId, navigate]);
-
-  if (!roomId) return <div>방 ID가 없습니다.</div>;
-
-  // 검증 중일 때 로딩 화면
-  if (isValidating) {
-    return <Loading />;
-  }
-
-  // 방/순서 정보
-  const { room } = useRoom(roomId);
-  const { order } = usePresentationOrder(roomId);
-
-  // LiveKit 연결
+  // LiveKit 연결 (항상 Hook 순서 유지 - roomId가 없어도 빈 문자열로)
   const {
     liveKitRoom,
     localTrack,
@@ -64,14 +38,14 @@ export default function RoomMeeting() {
     updateMediaSettings,
     cleanup: cleanupLiveKit,
   } = useLiveKitRoom({
-    roomId,
+    roomId: roomId || '',
     videoDeviceId,
     audioDeviceId,
     isCameraOn,
     isMicOn,
   });
 
-  // 발표 플로우
+  // 발표 플로우 (항상 Hook 순서 유지)
   const {
     showRequirements,
     currentPresenter,
@@ -113,7 +87,7 @@ export default function RoomMeeting() {
     canRecord,
     presentationEndTime,
     currentPresenterIndex,
-    roomId,
+    roomId: roomId || '',
     autoDownload: false,
   });
 
@@ -172,6 +146,24 @@ export default function RoomMeeting() {
     }
   }, [cleanupLiveKit]);
 
+  // 초기 검증
+  useEffect(() => {
+    const initialize = async () => {
+      const result = await validateRoomAccess(roomId);
+
+      if (!result.isValid) {
+        console.log(`회의 접근 거부: ${result.reason}, /mypage로 리다이렉트`);
+        navigate('/mypage');
+        return;
+      }
+
+      console.log('✅ 회의 접근 권한 검증 통과');
+      setIsValidating(false);
+    };
+
+    initialize();
+  }, [roomId, navigate]);
+
   // 미디어 설정
   useEffect(() => {
     if (!showRequirements) {
@@ -218,6 +210,19 @@ export default function RoomMeeting() {
       console.log('✅ 필터링된 발표 순서 로드 완료:', order);
     }
   }, [room, order]);
+
+  if (!roomId) return <div>방 ID가 없습니다.</div>;
+
+  // 검증 중일 때 로딩 화면
+  if (isValidating) {
+    return (
+      <div className="w-full min-h-screen bg-my-black flex items-center justify-center">
+        <div className="text-my-white text-xl">
+          회의 접근 권한을 확인하는 중...
+        </div>
+      </div>
+    );
+  }
 
   // 요구사항 화면
   if (showRequirements && room) {

@@ -119,9 +119,11 @@ const VideoMeetingScreen = ({
           presenter={currentRecordingPresenter}
           startTime={recordingStartTime}
         />
-        <ButtonWithIcon onClick={onLeave}>
-          <img src={ExitIcon} alt="Exit" className="w-7 h-7" />
-        </ButtonWithIcon>
+        <div className="w-24 flex bg-transparent justify-end">
+          <ButtonWithIcon onClick={onLeave}>
+            <img src={ExitIcon} alt="Exit" className="w-7 h-7" />
+          </ButtonWithIcon>
+        </div>
       </div>
 
       <div className="flex flex-col gap-4 m-4">
