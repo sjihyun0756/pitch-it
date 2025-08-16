@@ -6,13 +6,12 @@ import React, {
   ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Room } from 'livekit-client';
 import { useRoomStore } from '../stores/useRoomStore';
 import { useMediaStore } from '../stores/useMediaStore';
 
 interface RoomContextType {
   leaveRoom: (
-    liveKitRoom?: Room | null,
+    // liveKitRoom?: Room | null,
     isRecording?: boolean,
     manualStopRecording?: () => void,
     cleanup?: () => void, // useLiveKitRoom의 cleanup 함수 추가
@@ -30,7 +29,7 @@ export const RoomProvider: React.FC<RoomProviderProps> = ({ children }) => {
 
   const leaveRoom = useCallback(
     async (
-      liveKitRoom?: Room | null,
+      // liveKitRoom?: Room | null,
       isRecording?: boolean,
       manualStopRecording?: () => void,
       cleanup?: () => void,
