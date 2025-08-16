@@ -1,7 +1,7 @@
 // src/pages/room/RoomMeeting.tsx
 
-import { useEffect, useMemo, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useMemo, useCallback, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 
 import { useMediaStore } from '../../stores/useMediaStore';
 import { useRoom } from '../../hooks/useRooms';
@@ -11,16 +11,43 @@ import { usePresentationFlow } from '../../hooks/usePresentationFlow';
 import { useMicrophoneControl } from '../../hooks/useMicrophoneControl';
 import { useVideoTracks } from '../../hooks/useVideoTracks';
 import { useAutoRecording } from '../../hooks/useAutoRecording';
+import { validateRoomAccess } from '../../utils/roomUtils';
 
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
 import QAScreen from '../../components/room/QAScreen';
+import Loading from '../Loading';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
+  const navigate = useNavigate();
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
+  const [isValidating, setIsValidating] = useState(true);
+
+  // 초기 검증
+  useEffect(() => {
+    const initialize = async () => {
+      const result = await validateRoomAccess(roomId);
+
+      if (!result.isValid) {
+        console.log(`회의 접근 거부: ${result.reason}, /mypage로 리다이렉트`);
+        navigate('/mypage');
+        return;
+      }
+
+      console.log('✅ 회의 접근 권한 검증 통과');
+      setIsValidating(false);
+    };
+
+    initialize();
+  }, [roomId, navigate]);
 
   if (!roomId) return <div>방 ID가 없습니다.</div>;
+
+  // 검증 중일 때 로딩 화면
+  if (isValidating) {
+    return <Loading />;
+  }
 
   // 방/순서 정보
   const { room } = useRoom(roomId);
@@ -143,7 +170,7 @@ export default function RoomMeeting() {
       cleanupLiveKit();
       console.log('✅ LiveKit cleanup 실행 완료');
     }
-  }, [liveKitRoom, isRecording, manualStopRecording, cleanupLiveKit]);
+  }, [cleanupLiveKit]);
 
   // 미디어 설정
   useEffect(() => {

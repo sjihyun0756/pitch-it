@@ -16,6 +16,7 @@ import MicOffIcon from '../../assets/icons/micOff.svg';
 
 import { useRoomContext } from '../../contexts/RoomContext';
 import { AuthUtils } from '../../utils/authUtils';
+import { validateRoomAccess } from '../../utils/roomUtils';
 
 type MD = { deviceId: string; label: string };
 
@@ -173,74 +174,19 @@ export default function RoomWaiting() {
     }
   };
 
-  // 접근 권한 검증
-  const validateAccess = async () => {
-    if (!roomId) {
-      console.log('roomId가 없음, /mypage로 리다이렉트');
-      navigate('/mypage');
-      return false;
-    }
-
-    try {
-      const userId = AuthUtils.extractUserFromToken();
-      if (!userId) {
-        console.log('유효하지 않은 토큰, /mypage로 리다이렉트');
-        navigate('/mypage');
-        return false;
-      }
-
-      // 참여자 확인
-      const participantsResponse = await apiController({
-        method: 'GET' as const,
-        url: `/reservations/${roomId}`,
-      });
-
-      const participants = participantsResponse.data.result.participantIds;
-
-      console.log('참여자 정보:', participants);
-      console.log('참여자 ID:', userId);
-
-      const isParticipant = participants.includes(Number(userId));
-
-      if (!isParticipant) {
-        console.log('참여자가 아님, /mypage로 리다이렉트');
-        navigate('/mypage');
-        return false;
-      }
-
-      // 시간 확인
-      const timeResponse = await apiController({
-        method: 'GET' as const,
-        url: `/reservations/time/${roomId}`,
-      });
-      const scheduledTime = timeResponse.data.result.scheduledTime;
-
-      console.log('회의 시간 정보:', scheduledTime);
-
-      const currentTime = new Date().getTime();
-      const meetingEndTime = new Date(scheduledTime).getTime();
-
-      if (currentTime > meetingEndTime) {
-        console.log('회의 시간 종료, /mypage로 리다이렉트');
-        navigate('/mypage');
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('접근 검증 실패:', error);
-      navigate('/mypage');
-      return false;
-    }
-  };
-
   // 초기 설정
   useEffect(() => {
     const initialize = async () => {
       // 접근 권한 검증
-      const isValid = await validateAccess();
+      const result = await validateRoomAccess(roomId);
 
-      if (!isValid || !isMountedRef.current) {
+      if (!result.isValid) {
+        console.log(`접근 거부: ${result.reason}, /mypage로 리다이렉트`);
+        navigate('/mypage');
+        return;
+      }
+
+      if (!isMountedRef.current) {
         return;
       }
 
