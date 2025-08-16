@@ -58,7 +58,7 @@ export default function WithdrawModal({
       onClick={onClose} // 백드롭 클릭 닫기
     >
       <div
-        className="bg-my-black rounded-xl p-6 max-w-sm w-full mx-4"
+        className="bg-my-black rounded-2xl p-6 max-w-sm w-full mx-4"
         onClick={(e) => e.stopPropagation()} // 내부 클릭은 닫기 방지
       >
         <div className="text-center">

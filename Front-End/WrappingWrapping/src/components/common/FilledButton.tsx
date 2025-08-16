@@ -3,6 +3,7 @@ import { theme } from '../../styles/theme';
 interface FilledButtonProps {
   label: string;
   onClick?: () => void;
+  onClickEvent?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   size?: string;
   type?: 'button' | 'submit' | 'reset';
@@ -11,13 +12,14 @@ interface FilledButtonProps {
 const FilledButton = ({
   label,
   onClick,
+  onClickEvent,
   disabled = false,
   size = '',
   type = 'button',
 }: FilledButtonProps) => {
   return (
     <button
-      onClick={onClick}
+      onClick={onClick || onClickEvent}
       disabled={disabled}
       type={type}
       className={`

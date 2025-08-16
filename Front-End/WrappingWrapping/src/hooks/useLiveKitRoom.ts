@@ -1,5 +1,3 @@
-// src/hooks/useLiveKitRoom.ts
-
 import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   Room,
@@ -51,21 +49,20 @@ export const useLiveKitRoom = ({
   const isDisconnecting = useRef(false);
   const cleanupRef = useRef<(() => void) | null>(null);
   const audioSinkRef = useRef<HTMLDivElement>(null);
-  const mountedRef = useRef(true); // 컴포넌트 마운트 상태 추적
-  const roomInstanceRef = useRef<Room | null>(null); // Room 인스턴스 직접 참조
+  const mountedRef = useRef(true);
+  const roomInstanceRef = useRef<Room | null>(null);
+
+  // 수동 종료 여부(재접속 판단용)
+  const manualLeaveRef = useRef(false);
 
   const navigate = useNavigate();
 
-  // store에서 참가자 관리 함수들 가져오기
   const { addParticipant, removeParticipant, setMyParticipantId } =
     useRoomStore();
 
   const handleConnected = useCallback(
     (room: Room) => {
-      if (!mountedRef.current) {
-        console.log('⏸️ 컴포넌트 언마운트됨, 연결 핸들러 스킵');
-        return;
-      }
+      if (!mountedRef.current) return;
 
       console.log('✅ LiveKit 서버 연결 성공');
       const identity = room.localParticipant.identity;
@@ -83,10 +80,7 @@ export const useLiveKitRoom = ({
         role: 'presenter',
       });
 
-      console.log('내 참가자 ID:', identity);
-
       room.remoteParticipants.forEach((p) => {
-        console.log(`참가자 ${p.identity}`);
         addParticipant({
           id: p.identity,
           joinedAt: new Date(),
@@ -130,12 +124,40 @@ export const useLiveKitRoom = ({
     [addParticipant, setMyParticipantId],
   );
 
-  const handleDisconnected = useCallback((reason?: any) => {
-    console.log('❌ 연결 해제:', reason);
-    if (mountedRef.current) {
-      setRoomState((prev) => ({ ...prev, isConnected: false }));
-    }
-  }, []);
+  const handleDisconnected = useCallback(
+    (reason?: any) => {
+      console.log('❌ 연결 해제:', reason);
+      if (mountedRef.current) {
+        setRoomState((prev) => ({ ...prev, isConnected: false }));
+      }
+
+      // 사용자가 나가기 누른 게 아니면 재접속 시도(최대 3회 지수 백오프)
+      if (!manualLeaveRef.current) {
+        let tries = 0;
+        const retry = async () => {
+          tries++;
+          const backoff = Math.min(1000 * 2 ** (tries - 1), 8000);
+          try {
+            if (!roomInstanceRef.current || !mountedRef.current) return;
+            const token = await getToken(roomId);
+            await roomInstanceRef.current.connect(
+              LIVEKIT_URL.replace(/\/+$/, ''),
+              token,
+              { autoSubscribe: true, maxRetries: 5 },
+            );
+            console.log('✅ 재접속 성공');
+          } catch (e) {
+            console.warn(`재접속 실패(${tries})`, e);
+            if (tries < 3 && mountedRef.current && !manualLeaveRef.current) {
+              setTimeout(retry, backoff);
+            }
+          }
+        };
+        retry();
+      }
+    },
+    [roomId],
+  );
 
   const handleParticipantConnected = useCallback(
     (participant: RemoteParticipant) => {
@@ -265,8 +287,8 @@ export const useLiveKitRoom = ({
         if (el) {
           try {
             track.detach(el as HTMLMediaElement);
-          } catch (e) {
-            // console.error('오디오 detach 실패:', e);
+          } catch {
+            /* noop */
           }
           el.remove();
         }
@@ -351,17 +373,13 @@ export const useLiveKitRoom = ({
       return;
     }
 
-    // 컴포넌트 마운트 상태 설정
     mountedRef.current = true;
     isConnecting.current = true;
     let r: Room | null = null;
 
     const initializeRoom = async () => {
       try {
-        if (!mountedRef.current) {
-          console.log('⏸️ 컴포넌트 언마운트됨, Room 초기화 중단');
-          return;
-        }
+        if (!mountedRef.current) return;
 
         r = new Room({
           videoCaptureDefaults: videoDeviceId
@@ -370,10 +388,17 @@ export const useLiveKitRoom = ({
           audioCaptureDefaults: audioDeviceId
             ? { deviceId: audioDeviceId }
             : undefined,
+
+          // 🔑 페이지 이탈 자동 disconnect 방지
+          disconnectOnPageLeave: false,
         });
 
-        // Room 인스턴스 저장
         roomInstanceRef.current = r;
+
+        // 상태 로깅
+        r.on(RoomEvent.ConnectionStateChanged, (s) => {
+          console.log('[LK] connection state =', s);
+        });
 
         r.on(RoomEvent.Connected, () => handleConnected(r!));
         r.on(RoomEvent.Disconnected, handleDisconnected);
@@ -387,40 +412,72 @@ export const useLiveKitRoom = ({
         const token = await getToken(roomId);
         console.log('🗝️ 토큰 획득:', token);
 
-        // 컴포넌트가 언마운트되었는지 다시 확인
-        if (!mountedRef.current) {
-          console.log('⏸️ 컴포넌트 언마운트됨, 연결 중단');
-          await r.disconnect();
-          return;
-        }
+        const url = LIVEKIT_URL.replace(/\/+$/, '');
 
-        await r.connect(LIVEKIT_URL, token, {
+        await r.connect(url, token, {
           autoSubscribe: true,
           maxRetries: 5,
         });
 
-        // 연결 후 다시 확인
-        if (!mountedRef.current) {
-          console.log('⏸️ 컴포넌트 언마운트됨, 미디어 활성화 스킵');
-          await r.disconnect();
-          return;
-        }
+        // Connected 보장 + 짧은 대기
+        await new Promise<void>((resolve, reject) => {
+          let timer: any;
+          const onConnected = () => {
+            clearTimeout(timer);
+            r!.off(RoomEvent.Connected, onConnected);
+            resolve();
+          };
+          r!.on(RoomEvent.Connected, onConnected);
+          if ((r as any).state === 'connected') {
+            r!.off(RoomEvent.Connected, onConnected);
+            resolve();
+          }
+          timer = setTimeout(() => {
+            r!.off(RoomEvent.Connected, onConnected);
+            reject(new Error('Connected event timeout'));
+          }, 5000);
+        });
 
-        await r.localParticipant.enableCameraAndMicrophone();
-        await r.localParticipant.setCameraEnabled(isCameraOn);
-        await r.localParticipant.setMicrophoneEnabled(isMicOn);
+        await new Promise((res) => setTimeout(res, 50));
+
+        // 안전 발행: engine not connected에 한해 재시도
+        const safeEnable = async () => {
+          const attempt = async () => {
+            await r!.localParticipant.enableCameraAndMicrophone();
+            await r!.localParticipant.setCameraEnabled(isCameraOn);
+            await r!.localParticipant.setMicrophoneEnabled(isMicOn);
+          };
+
+          const maxRetries = 3;
+          let delay = 150;
+          for (let i = 0; i < maxRetries; i++) {
+            try {
+              await attempt();
+              console.log('✅ enableCameraAndMicrophone 성공');
+              return;
+            } catch (e: any) {
+              const msg = String(e?.message || e);
+              console.warn(`⚠️ publish 실패(${i + 1}/${maxRetries}):`, msg);
+              if (!/engine not connected/i.test(msg)) {
+                throw e;
+              }
+              await new Promise((res) => setTimeout(res, delay));
+              delay *= 2;
+            }
+          }
+          throw new Error('publish 재시도 초과');
+        };
+
+        await safeEnable();
 
         if (mountedRef.current) {
-          setRoomState((prev) => ({ ...prev, liveKitRoom: r }));
+          setRoomState((prev) => ({ ...prev, liveKitRoom: r! }));
           console.log('✅ Room 초기화 완료');
         }
       } catch (error) {
         if (mountedRef.current) {
           console.error('Room 초기화 실패:', error);
-        } else {
-          console.log('ℹ️ 컴포넌트 언마운트로 인한 연결 중단');
         }
-
         if (r) {
           try {
             await r.disconnect();
@@ -435,7 +492,7 @@ export const useLiveKitRoom = ({
 
     initializeRoom();
 
-    // 개선된 cleanup 함수
+    // 개선된 cleanup (여기서만 실제 disconnect/정리)
     cleanupRef.current = async () => {
       if (isDisconnecting.current) {
         console.log('⏸️ 이미 정리 중, 스킵');
@@ -443,55 +500,37 @@ export const useLiveKitRoom = ({
       }
 
       isDisconnecting.current = true;
-      mountedRef.current = false; // 컴포넌트 언마운트 상태로 설정
+      mountedRef.current = false;
+      manualLeaveRef.current = true; // 수동 종료 표시
       console.log('🧹 cleanup 시작...');
 
-      // 현재 Room 인스턴스 확인 (state와 ref 모두 확인)
       const roomToCleanup = roomInstanceRef.current || r;
 
       if (roomToCleanup) {
         try {
-          // 연결 상태 확인
-          const roomState = roomToCleanup.state;
-          console.log('🔍 Room 상태:', roomState);
+          const state = (roomToCleanup as any).state;
+          console.log('🔍 Room 상태:', state);
 
-          // 연결 중인 상태라면 잠깐 대기
-          if (roomState === 'connecting') {
-            console.log('⏳ 연결 중... 잠깐 대기');
-            await new Promise((resolve) => setTimeout(resolve, 500));
+          if (state === 'connecting') {
+            await new Promise((res) => setTimeout(res, 500));
           }
 
-          // 로컬 참가자가 있고 연결된 상태에서만 트랙 정리
-          if (roomState === 'connected' && roomToCleanup.localParticipant) {
-            console.log('🎯 연결된 상태에서 트랙 정리 시작');
-
+          if (state === 'connected' && roomToCleanup.localParticipant) {
             try {
-              const localParticipant = roomToCleanup.localParticipant;
-              const audioTracks = localParticipant.audioTrackPublications;
-              const videoTracks = localParticipant.videoTrackPublications;
-
-              for (const [, publication] of audioTracks) {
-                if (publication.track) {
-                  publication.track.stop();
-                  console.log('🔇 cleanup - 오디오 트랙 정지');
-                }
+              const lp = roomToCleanup.localParticipant;
+              for (const [, pub] of lp.audioTrackPublications) {
+                if (pub.track) pub.track.stop();
               }
-
-              for (const [, publication] of videoTracks) {
-                if (publication.track) {
-                  publication.track.stop();
-                  console.log('📹 cleanup - 비디오 트랙 정지');
-                }
+              for (const [, pub] of lp.videoTrackPublications) {
+                if (pub.track) pub.track.stop();
               }
+              console.log('🎯 로컬 트랙 정지 완료');
             } catch (trackError) {
               console.warn('cleanup - 트랙 정리 실패:', trackError);
             }
           }
 
-          // 이벤트 리스너 제거
           roomToCleanup.removeAllListeners();
-
-          // Room 연결 해제
           await roomToCleanup.disconnect();
           console.log('🔌 Room 연결 해제 완료');
         } catch (cleanupError) {
@@ -499,7 +538,6 @@ export const useLiveKitRoom = ({
         }
       }
 
-      // 오디오 엘리먼트 정리
       try {
         audioSinkRef.current
           ?.querySelectorAll('audio')
@@ -508,7 +546,6 @@ export const useLiveKitRoom = ({
         console.warn('cleanup - 오디오 엘리먼트 정리 실패:', audioError);
       }
 
-      // 상태 초기화
       setRoomState({
         liveKitRoom: null,
         localTrack: null,
@@ -517,12 +554,12 @@ export const useLiveKitRoom = ({
         isConnected: false,
       });
 
-      // 참조 정리
       roomInstanceRef.current = null;
       isConnecting.current = false;
       isDisconnecting.current = false;
 
       console.log('✅ Room 정리 완료');
+      navigate('/mypage');
     };
 
     return () => {
@@ -530,14 +567,28 @@ export const useLiveKitRoom = ({
         cleanupRef.current();
       }
     };
-  }, [roomId, videoDeviceId, audioDeviceId, isCameraOn, isMicOn]);
+  }, [
+    roomId,
+    videoDeviceId,
+    audioDeviceId,
+    isCameraOn,
+    isMicOn,
+    handleConnected,
+    handleDisconnected,
+    handleParticipantConnected,
+    handleParticipantDisconnected,
+    handleTrackSubscribed,
+    handleTrackUnsubscribed,
+    handleLocalTrackPublished,
+    handleLocalTrackUnpublished,
+    navigate,
+  ]);
 
   const manualCleanup = useCallback(() => {
     if (cleanupRef.current) {
       cleanupRef.current();
-      navigate('/mypage');
     }
-  }, [navigate]);
+  }, []);
 
   return {
     ...roomState,

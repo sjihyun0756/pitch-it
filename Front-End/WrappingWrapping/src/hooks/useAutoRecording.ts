@@ -1,3 +1,4 @@
+// src/hooks/useAutoRecording.ts
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Room,
@@ -15,15 +16,11 @@ interface UseAutoRecordingProps {
   isConnected: boolean;
   currentPresenter: string | null;
   myKey: string;
-
-  // RoomMeeting에서 계산: 실제 발표 중일 때만 true
   canRecord: boolean;
-
   presentationEndTime: string | null;
   currentPresenterIndex: number;
-
   roomId?: string;
-  autoDownload?: boolean; // false로 설정하면 서버로만 전송
+  autoDownload?: boolean;
 }
 
 interface RecordingInfo {
@@ -36,8 +33,8 @@ interface RecordingInfo {
 
 type MRState = 'inactive' | 'recording' | 'paused';
 
-const MIN_REQUIRED_MS = 3000; // 남은 시간이 이하면 시작 스킵
-const MIN_ACTIVE_MS = 800; // start 직후 최소 유지시간
+const MIN_REQUIRED_MS = 3000;
+const MIN_ACTIVE_MS = 800;
 
 export const useAutoRecording = ({
   room,
@@ -48,7 +45,7 @@ export const useAutoRecording = ({
   presentationEndTime,
   currentPresenterIndex,
   roomId,
-  autoDownload = false, // 기본값을 false로 변경 (서버 업로드 우선)
+  autoDownload = false,
 }: UseAutoRecordingProps) => {
   const [isRecording, setIsRecording] = useState(false);
   const [currentRecordingPresenter, setCurrentRecordingPresenter] = useState<
@@ -60,13 +57,9 @@ export const useAutoRecording = ({
   const [recordedPresenters, setRecordedPresenters] = useState<RecordingInfo[]>(
     [],
   );
-  const [uploadStatus, setUploadStatus] = useState<{
-    uploading: boolean;
-    error: string | null;
-    success: boolean;
-  }>({
+  const [uploadStatus, setUploadStatus] = useState({
     uploading: false,
-    error: null,
+    error: null as string | null,
     success: false,
   });
 
@@ -79,7 +72,6 @@ export const useAutoRecording = ({
   const armedAtRef = useRef<number>(0);
   const trackEndedUnsubRef = useRef<() => void>(() => {});
 
-  // ---- 방 정보 가져오기 ----
   const {
     getJob,
     getMode,
@@ -89,7 +81,6 @@ export const useAutoRecording = ({
     getPresentationTopic,
   } = useRoomStore();
 
-  // ---- 유틸: LiveKit 로컬 마이크 트랙 가져오기 ----
   const getLocalMicTrack = useCallback(
     (r: Room | null): LocalAudioTrack | null => {
       if (!r) return null;
@@ -104,18 +95,12 @@ export const useAutoRecording = ({
     [],
   );
 
-  // ---- 서버로 업로드 ----
   const uploadToServer = useCallback(
     async (blob: Blob, info: RecordingInfo) => {
       setUploadStatus({ uploading: true, error: null, success: false });
-
       try {
         const formData = new FormData();
-
-        // 파일 추가
         formData.append('audio', blob, info.fileName);
-
-        // 메타데이터 추가
         formData.append('userId', info.presenterIdentity);
         formData.append(
           'meetingAt',
@@ -128,66 +113,51 @@ export const useAutoRecording = ({
         formData.append('requirements', getPresentationConstraints());
         formData.append('question', getPresentationTopic());
 
-        // 디버깅용 로그
-        console.log('📦 업로드할 FormData:', {
-          audio: info.fileName,
-          userId: info.presenterIdentity,
-          meetingAt: formatToKoreanDateTimeWithSeconds(info.startTime),
-          job: getJob(),
-          mode: getMode(),
-          title: getTitle(),
-          situation: getPresentationContext(),
-          requirements: getPresentationConstraints(),
-          question: getPresentationTopic(),
-        });
-
         console.log('📤 서버로 녹음 파일 업로드 시작:', info.fileName);
-
         const response = await sttApiController({
           method: 'POST' as const,
           url: '/stt/process-interview',
           data: formData,
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
-
         console.log('✅ 녹음 파일 업로드 성공:', response.data);
         setUploadStatus({ uploading: false, error: null, success: true });
-
         return response.data;
-      } catch (error) {
+      } catch (error: any) {
         console.error('❌ 녹음 파일 업로드 실패:', error);
         setUploadStatus({
           uploading: false,
-          error: error instanceof Error ? error.message : '업로드 실패',
+          error: error?.message ?? '업로드 실패',
           success: false,
         });
         throw error;
       }
     },
-    [roomId],
+    [
+      roomId,
+      getJob,
+      getMode,
+      getTitle,
+      getPresentationContext,
+      getPresentationConstraints,
+      getPresentationTopic,
+    ],
   );
 
-  // ---- 저장(다운로드 또는 서버 업로드) ----
   const saveRecording = useCallback(async () => {
     const chunks = recordedChunksRef.current;
     const info = currentRecordingInfoRef.current;
     if (!chunks.length || !info) {
-      console.warn('⚠️ 저장할 녹음 데이터가 없습니다. (chunks.length=0)');
+      console.warn('⚠️ 저장할 녹음 데이터가 없습니다.');
       return;
     }
     const blob = new Blob(chunks, { type: 'audio/webm' });
 
-    // 서버 업로드 시도
     try {
       await uploadToServer(blob, info);
       console.log(`📤 서버 업로드 완료: ${info.fileName}`);
     } catch (error) {
       console.error('서버 업로드 실패, 로컬 다운로드로 대체:', error);
-
-      // 서버 업로드 실패 시 로컬 다운로드로 대체
-      // if (autoDownload) {
       try {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -197,27 +167,23 @@ export const useAutoRecording = ({
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 0);
-        console.log(`💾 로컬 다운로드 완료: ${info.fileName}`);
       } catch (e) {
         console.error('로컬 다운로드도 실패:', e);
       }
-      // }
     }
 
     setRecordedPresenters((prev) => [...prev, { ...info }]);
-
     recordedChunksRef.current = [];
     currentRecordingInfoRef.current = null;
-  }, [autoDownload, uploadToServer]);
+  }, [uploadToServer]);
 
-  // ---- 진짜 stop (상태/클린업 포함) ----
   const reallyStop = useCallback((reason?: string) => {
     const mr = mediaRecorderRef.current;
     if (mr && (mr.state as MRState) === 'recording') {
       try {
         mr.requestData();
       } catch (e) {
-        // console.log(e);
+        console.error('❌ MediaRecorder requestData 실패:', e);
       }
       if (currentRecordingInfoRef.current) {
         currentRecordingInfoRef.current.endTime = new Date().toISOString();
@@ -233,17 +199,14 @@ export const useAutoRecording = ({
     setIsRecording(false);
     setCurrentRecordingPresenter(null);
     setRecordingStartTime(null);
-
-    // onended 구독 해제
     try {
       trackEndedUnsubRef.current();
     } catch (e) {
-      // console.log(e);
+      console.error('❌ trackEndedUnsubRef cleanup 실패:', e);
     }
     trackEndedUnsubRef.current = () => {};
   }, []);
 
-  // stop 요청은 최소 유지시간 보장
   const stopRecording = useCallback(
     (reason?: string) => {
       const delay = Math.max(0, armedAtRef.current - Date.now());
@@ -256,11 +219,9 @@ export const useAutoRecording = ({
     [reallyStop],
   );
 
-  // ---- 시작 ----
   const startRecording = useCallback(async () => {
     if (!room || !isConnected || isRecording) return;
 
-    // 잔여 시간 체크
     const remainMs = presentationEndTime
       ? new Date(presentationEndTime).getTime() - Date.now()
       : Number.POSITIVE_INFINITY;
@@ -269,7 +230,6 @@ export const useAutoRecording = ({
       return;
     }
 
-    // LiveKit 로컬 마이크 트랙 확보 (없으면 이벤트 기다림)
     const beginWithTrack = (trk: LocalAudioTrack) => {
       const mst = trk.mediaStreamTrack;
       if (!mst) {
@@ -278,7 +238,6 @@ export const useAutoRecording = ({
       }
 
       const stream = new MediaStream([mst]);
-
       let mime: string | undefined = 'audio/webm;codecs=opus';
       if (!MediaRecorder.isTypeSupported(mime)) {
         mime = 'audio/webm';
@@ -289,18 +248,16 @@ export const useAutoRecording = ({
         mimeType: mime,
         audioBitsPerSecond: 128_000,
       } as MediaRecorderOptions);
-
       recordedChunksRef.current = [];
 
-      mr.onstart = () => console.log('🎬 MediaRecorder start: ', Date.now());
+      mr.onstart = () => console.log('🎬 MediaRecorder start:', Date.now());
       mr.onerror = (e) => console.error('MediaRecorder error:', e);
       mr.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) {
+        if (ev.data && ev.data.size > 0)
           recordedChunksRef.current.push(ev.data);
-        }
       };
       mr.onstop = () => {
-        console.log('🧲 MediaRecorder stop → save: ', Date.now());
+        console.log('🧲 MediaRecorder stop → save:', Date.now());
         saveRecording();
       };
 
@@ -318,29 +275,21 @@ export const useAutoRecording = ({
         presenterIdentity: presenter,
       };
 
-      // ✅ timeslice 없이 시작 → stop 때 한 번에 데이터
-      mr.start();
+      mr.start(); // timeslice 없음 → stop에서 한 번에 flush
       mediaRecorderRef.current = mr;
 
-      // 최소 유지시간 가드
       armedAtRef.current = Date.now() + MIN_ACTIVE_MS;
-
       setIsRecording(true);
       setCurrentRecordingPresenter(presenter);
       setRecordingStartTime(startISO);
 
       console.log(`🔴 녹음 시작: ${fileName}`);
 
-      // 트랙 종료(onended) 시에도 상태/저장 처리
-      const onEnded = () => {
-        // LiveKit/OS에서 마이크가 끊겨도 저장/정리
-        stopRecording('track-ended');
-      };
+      const onEnded = () => stopRecording('track-ended');
       mst.addEventListener('ended', onEnded);
       trackEndedUnsubRef.current = () =>
         mst.removeEventListener('ended', onEnded);
 
-      // 발표 종료 타이머
       if (presentationEndTime) {
         const delay = Math.max(
           0,
@@ -353,7 +302,6 @@ export const useAutoRecording = ({
         }, delay);
       }
 
-      // 보강 워치독
       if (!watchdogRef.current) {
         watchdogRef.current = window.setInterval(() => {
           if (!isRecording || !presentationEndTime) return;
@@ -369,11 +317,9 @@ export const useAutoRecording = ({
       return;
     }
 
-    // 아직 발행 전이면 1회 대기
     const onLocalTrackPublished = (pub: LocalTrackPublication) => {
       if (pub.source === Track.Source.Microphone && pub.audioTrack) {
         room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
-        // 여전히 시작 조건 성립하는지 재확인
         const stillOk =
           canRecord &&
           currentPresenter === myKey &&
@@ -384,11 +330,8 @@ export const useAutoRecording = ({
       }
     };
     room.on(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
-
-    // 안전 타임아웃(8초)
     setTimeout(() => {
-      if (!room) return;
-      room.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
+      room?.off(RoomEvent.LocalTrackPublished, onLocalTrackPublished);
     }, 8000);
   }, [
     room,
@@ -405,10 +348,8 @@ export const useAutoRecording = ({
     stopRecording,
   ]);
 
-  // ---- canRecord 변화 → 시작/종료 ----
   useEffect(() => {
     const iAmPresenter = currentPresenter === myKey;
-
     if (canRecord && iAmPresenter) {
       startRecording();
     } else {
@@ -423,23 +364,19 @@ export const useAutoRecording = ({
     stopRecording,
   ]);
 
-  // ---- unload 대비 ----
+  // ✅ 언로드 대비: beforeunload에서 멈추지 않는다!
+  // 실제로 떠나는 시점에만 firing 되는 'pagehide'에서만 stopRecording 호출
   useEffect(() => {
     const onPageHide = () => {
       if (isRecording) stopRecording('pagehide');
     };
-    const onBeforeUnload = () => {
-      if (isRecording) stopRecording('beforeunload');
-    };
     window.addEventListener('pagehide', onPageHide);
-    window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
       window.removeEventListener('pagehide', onPageHide);
-      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [isRecording, stopRecording]);
 
-  // ---- 정리 ----
+  // 정리
   useEffect(() => {
     return () => {
       if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
@@ -447,7 +384,7 @@ export const useAutoRecording = ({
       try {
         trackEndedUnsubRef.current();
       } catch (e) {
-        // console.log(e);
+        console.error('❌ trackEndedUnsubRef cleanup 실패:', e);
       }
       trackEndedUnsubRef.current = () => {};
       if (isRecording) stopRecording('unmount');
@@ -459,7 +396,7 @@ export const useAutoRecording = ({
     currentRecordingPresenter,
     recordingStartTime,
     recordedPresenters,
-    uploadStatus, // 업로드 상태 추가
+    uploadStatus,
     manualStopRecording: () => stopRecording('manual'),
   };
 };

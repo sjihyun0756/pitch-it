@@ -3,6 +3,7 @@ import { theme } from '../../styles/theme';
 interface LinedButtonProps {
   label: string;
   onClick?: () => void;
+  onClickEvent?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   size?: string;
 }
@@ -10,12 +11,13 @@ interface LinedButtonProps {
 const LinedButton: React.FC<LinedButtonProps> = ({
   label,
   onClick,
+  onClickEvent,
   disabled = false,
   size = null,
 }) => {
   return (
     <button
-      onClick={onClick}
+      onClick={onClick || onClickEvent}
       disabled={disabled}
       className={`
         ${size}

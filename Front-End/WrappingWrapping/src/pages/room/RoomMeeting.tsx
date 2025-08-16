@@ -1,5 +1,3 @@
-// src/pages/room/RoomMeeting.tsx
-
 import { useEffect, useMemo, useCallback, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -16,6 +14,7 @@ import { validateRoomAccess } from '../../utils/roomUtils';
 import VideoMeetingScreen from '../../components/room/VideoMeetingScreen';
 import RequirementDisplay from '../../components/room/RequirementDisplay';
 import QAScreen from '../../components/room/QAScreen';
+import RoomExitModal from '../../components/room/RoomExitModal';
 
 export default function RoomMeeting() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -23,11 +22,14 @@ export default function RoomMeeting() {
   const { isCameraOn, isMicOn, videoDeviceId, audioDeviceId } = useMediaStore();
   const [isValidating, setIsValidating] = useState(true);
 
-  // 방/순서 정보 (항상 Hook 순서 유지)
+  // 커스텀 나가기 모달 상태
+  const [showExitModal, setShowExitModal] = useState(false);
+
+  // 방/순서 정보
   const { room } = useRoom(roomId || '');
   const { order } = usePresentationOrder(roomId || '');
 
-  // LiveKit 연결 (항상 Hook 순서 유지 - roomId가 없어도 빈 문자열로)
+  // LiveKit 연결
   const {
     liveKitRoom,
     localTrack,
@@ -36,7 +38,7 @@ export default function RoomMeeting() {
     isConnected,
     audioSinkRef,
     updateMediaSettings,
-    cleanup: cleanupLiveKit,
+    cleanup: cleanupLiveKit, // 내부에서 navigate('/mypage') 처리
   } = useLiveKitRoom({
     roomId: roomId || '',
     videoDeviceId,
@@ -45,7 +47,7 @@ export default function RoomMeeting() {
     isMicOn,
   });
 
-  // 발표 플로우 (항상 Hook 순서 유지)
+  // 발표 플로우
   const {
     showRequirements,
     currentPresenter,
@@ -63,7 +65,7 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow();
 
-  // 실제 발표 여부
+  // 실제 녹음 가능 조건
   const canRecord = useMemo(
     () =>
       !showRequirements &&
@@ -74,22 +76,18 @@ export default function RoomMeeting() {
   );
 
   // 자동 녹음
-  const {
-    isRecording,
-    currentRecordingPresenter,
-    recordingStartTime,
-    manualStopRecording,
-  } = useAutoRecording({
-    room: liveKitRoom,
-    isConnected,
-    currentPresenter,
-    myKey,
-    canRecord,
-    presentationEndTime,
-    currentPresenterIndex,
-    roomId: roomId || '',
-    autoDownload: false,
-  });
+  const { isRecording, currentRecordingPresenter, recordingStartTime } =
+    useAutoRecording({
+      room: liveKitRoom,
+      isConnected,
+      currentPresenter,
+      myKey,
+      canRecord,
+      presentationEndTime,
+      currentPresenterIndex,
+      roomId: roomId || '',
+      autoDownload: false,
+    });
 
   // 마이크 제어
   useMicrophoneControl({
@@ -109,11 +107,16 @@ export default function RoomMeeting() {
 
   // 질의응답용 모든 비디오 트랙
   const allVideoTracks = useMemo(() => {
-    const tracks = [];
+    const tracks: {
+      type: 'local' | 'remote';
+      track: any;
+      participantIdentity: string;
+      trackSid: string;
+    }[] = [];
 
     if (localTrack) {
       tracks.push({
-        type: 'local' as const,
+        type: 'local',
         track: localTrack,
         participantIdentity: myKey,
         trackSid: 'local',
@@ -126,7 +129,7 @@ export default function RoomMeeting() {
 
     remoteVideoTracks.forEach((t) => {
       tracks.push({
-        type: 'remote' as const,
+        type: 'remote',
         track: t.trackPublication.videoTrack || null,
         participantIdentity: t.participantIdentity,
         trackSid: t.trackPublication.trackSid,
@@ -136,84 +139,90 @@ export default function RoomMeeting() {
     return tracks;
   }, [localTrack, remoteTracks, myKey]);
 
-  // 통합된 방 나가기 함수
+  // 통합된 방 나가기(버튼 클릭 시 모달 오픈)
   const handleLeaveRoom = useCallback(() => {
-    console.log('🚪 방 나가기 시작 - LiveKit 정리 포함');
+    setShowExitModal(true);
+  }, []);
 
-    if (cleanupLiveKit) {
-      cleanupLiveKit();
-      console.log('✅ LiveKit cleanup 실행 완료');
-    }
+  // 모달: 확인 → cleanup (정리 후 /mypage 이동)
+  const confirmLeave = useCallback(() => {
+    setShowExitModal(false);
+    cleanupLiveKit();
   }, [cleanupLiveKit]);
 
-  // 초기 검증
+  // 모달: 취소 → 체류
+  const cancelLeave = useCallback(() => {
+    setShowExitModal(false);
+    // 뒤로가기로 띄운 경우를 대비해 현재 히스토리로 복귀
+    history.pushState(null, '', location.href);
+  }, []);
+
+  // 초기 접근 검증
   useEffect(() => {
     const initialize = async () => {
       const result = await validateRoomAccess(roomId);
-
-      if (!result.isValid) {
-        console.log(`회의 접근 거부: ${result.reason}, /mypage로 리다이렉트`);
+      if (!result || !result.isValid) {
         navigate('/mypage');
         return;
       }
-
-      console.log('✅ 회의 접근 권한 검증 통과');
       setIsValidating(false);
     };
-
     initialize();
   }, [roomId, navigate]);
 
-  // 미디어 설정
+  // 미디어 설정 (요구사항 화면이 아닐 때만 반영)
   useEffect(() => {
     if (!showRequirements) {
       updateMediaSettings(isCameraOn, isMicOn);
     }
   }, [showRequirements, isCameraOn, isMicOn, updateMediaSettings]);
 
-  // 페이지 언마운트 시 정리
+  /**
+   * 하드 언로드(F5/창닫기) 보호:
+   *  - 네이티브 확인창만 띄움 (문구 커스텀 불가)
+   *  - 여기서는 절대 disconnect/cleanup 호출하지 말 것
+   */
   useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (liveKitRoom) {
-        liveKitRoom.disconnect();
-      }
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  /**
+   * 브라우저 뒤로가기 가드(SPA 이동):
+   *  - 네이티브 confirm 대신 커스텀 `RoomExitModal` 표시
+   */
+  useEffect(() => {
+    // 현재 주소를 한 번 더 push하여 popstate만 발생하도록
+    history.pushState(null, '', location.href);
+
+    const onPopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      setShowExitModal(true);
     };
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      if (liveKitRoom) {
-        liveKitRoom.disconnect();
-      }
-    };
-  }, [liveKitRoom]);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // 요구사항 만료 시 미디어 활성화
   const handleRequirementExpire = useCallback(async () => {
     if (liveKitRoom) {
       try {
         await liveKitRoom.localParticipant.enableCameraAndMicrophone();
-        console.log('✅ 미디어 활성화 성공');
       } catch (error) {
         console.warn('⚠️ 미디어 활성화 실패:', error);
       }
     }
-
     originalHandleRequirementExpire();
   }, [liveKitRoom, originalHandleRequirementExpire]);
 
-  // 초기 로딩 로그
-  useEffect(() => {
-    if (room && order.length > 0) {
-      console.log('✅ 방 정보 로드 완료:', room);
-      console.log('✅ 필터링된 발표 순서 로드 완료:', order);
-    }
-  }, [room, order]);
-
   if (!roomId) return <div>방 ID가 없습니다.</div>;
 
-  // 검증 중일 때 로딩 화면
+  // 검증 중 로딩
   if (isValidating) {
     return (
       <div className="w-full min-h-screen bg-my-black flex items-center justify-center">
@@ -227,55 +236,76 @@ export default function RoomMeeting() {
   // 요구사항 화면
   if (showRequirements && room) {
     return (
-      <RequirementDisplay
-        room={{
-          question: room.question || null,
-          situation: room.situation || null,
-          requirements: room.requirements || null,
-        }}
-        endTime={requirementEndTime}
-        onSkip={skipToVideo}
-        onExpire={handleRequirementExpire}
-        onLeave={handleLeaveRoom} // 🔑 통합된 방 나가기 사용
-      />
+      <>
+        <RequirementDisplay
+          room={{
+            question: room.question || null,
+            situation: room.situation || null,
+            requirements: room.requirements || null,
+          }}
+          endTime={requirementEndTime!}
+          onSkip={skipToVideo}
+          onExpire={handleRequirementExpire}
+          onLeave={handleLeaveRoom}
+        />
+        <RoomExitModal
+          isOpen={showExitModal}
+          onConfirm={confirmLeave}
+          onCancel={cancelLeave}
+        />
+      </>
     );
   }
 
   // 질의응답 화면
   if (allPresentationsComplete) {
     return (
-      <QAScreen
-        roomId={roomId}
-        allVideoTracks={allVideoTracks}
-        audioSinkRef={audioSinkRef}
-        myKey={myKey}
-        onLeave={handleLeaveRoom} // 🔑 통합된 방 나가기 사용
-        order={order}
-      />
+      <>
+        <QAScreen
+          roomId={roomId}
+          allVideoTracks={allVideoTracks}
+          audioSinkRef={audioSinkRef}
+          myKey={myKey}
+          onLeave={handleLeaveRoom}
+          order={order}
+        />
+        <RoomExitModal
+          isOpen={showExitModal}
+          onConfirm={confirmLeave}
+          onCancel={cancelLeave}
+        />
+      </>
     );
   }
 
   // 비디오 회의 화면
   return (
-    <VideoMeetingScreen
-      roomId={roomId}
-      presentationEndTime={presentationEndTime}
-      onPresentationExpire={handlePresentationExpire}
-      currentPresenter={currentPresenter}
-      isMyTurn={isMyTurn}
-      isLastPresenter={isLastPresenter}
-      onNextPresenter={nextPresenter}
-      myKey={myKey}
-      presenterVideoTrack={presenterVideoTrack}
-      otherVideoTracks={otherVideoTracks}
-      audioSinkRef={audioSinkRef}
-      isPreparationPhase={isPreparationPhase}
-      preparationEndTime={preparationEndTime}
-      onPreparationComplete={handlePreparationComplete}
-      isRecording={isRecording}
-      currentRecordingPresenter={currentRecordingPresenter}
-      recordingStartTime={recordingStartTime}
-      onLeave={handleLeaveRoom} // 🔑 통합된 방 나가기 사용
-    />
+    <>
+      <VideoMeetingScreen
+        roomId={roomId}
+        presentationEndTime={presentationEndTime}
+        onPresentationExpire={handlePresentationExpire}
+        currentPresenter={currentPresenter}
+        isMyTurn={isMyTurn}
+        isLastPresenter={isLastPresenter}
+        onNextPresenter={nextPresenter}
+        myKey={myKey}
+        presenterVideoTrack={presenterVideoTrack}
+        otherVideoTracks={otherVideoTracks}
+        audioSinkRef={audioSinkRef}
+        isPreparationPhase={isPreparationPhase}
+        preparationEndTime={preparationEndTime}
+        onPreparationComplete={handlePreparationComplete}
+        isRecording={isRecording}
+        currentRecordingPresenter={currentRecordingPresenter}
+        recordingStartTime={recordingStartTime}
+        onLeave={handleLeaveRoom}
+      />
+      <RoomExitModal
+        isOpen={showExitModal}
+        onConfirm={confirmLeave}
+        onCancel={cancelLeave}
+      />
+    </>
   );
 }

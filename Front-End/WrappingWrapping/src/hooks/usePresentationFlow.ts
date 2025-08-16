@@ -4,7 +4,7 @@ import { useRoomStore } from '../stores/useRoomStore';
 
 // TODO: 시간 수정 필요 10분: 60 * 10 * 1000
 const REQUIREMENT_DISPLAY_TIME = 10 * 1000;
-const PRESENTATION_TIME = 10 * 1000;
+const PRESENTATION_TIME = 30 * 1000;
 const PRESENTER_PREPARATION_TIME = 5 * 1000; // 5초 준비 시간
 
 export const usePresentationFlow = () => {
