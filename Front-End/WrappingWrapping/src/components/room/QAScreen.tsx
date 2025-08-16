@@ -4,7 +4,7 @@ import React, { useRef, useEffect } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import ButtonWithIcon from '../common/ButtonWithIcon';
 import ExitIcon from '../../assets/icons/exit.svg';
-import CameraOff from '../layout/videos/CameraOFf';
+import CameraOff from '../layout/videos/CameraOff';
 
 interface VideoTrackInfo {
   type: 'local' | 'remote';

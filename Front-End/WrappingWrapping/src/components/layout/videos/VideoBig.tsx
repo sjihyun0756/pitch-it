@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
-import CameraOff from './CameraOFf';
+import CameraOff from './CameraOff';
 
 interface VideoBigProps {
   localTrack?: LocalVideoTrack | RemoteVideoTrack | null;

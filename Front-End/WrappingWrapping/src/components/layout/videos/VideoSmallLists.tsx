@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { VideoTrackInfo } from '../../../types/interfaces/rooms';
 import { getIndexByParticipantId } from '../../../utils/roomUtils';
-import CameraOff from './CameraOFf';
+import CameraOff from './CameraOff';
 
 interface VideoSmallListsProps {
   videoTracks: VideoTrackInfo[];
