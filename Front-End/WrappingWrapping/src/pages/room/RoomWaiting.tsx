@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
-import apiController from '../../api/apiController';
 import FilledButton from '../../components/common/FilledButton';
 import Timer from '../../components/common/Timer';
 import { useRoom } from '../../hooks/useRooms';
@@ -15,7 +14,6 @@ import MicOnIcon from '../../assets/icons/micOn.svg';
 import MicOffIcon from '../../assets/icons/micOff.svg';
 
 import { useRoomContext } from '../../contexts/RoomContext';
-import { AuthUtils } from '../../utils/authUtils';
 import { validateRoomAccess } from '../../utils/roomUtils';
 
 type MD = { deviceId: string; label: string };

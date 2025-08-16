@@ -25,7 +25,6 @@ const VideoSmallLists = ({ videoTracks, myKey }: VideoSmallListsProps) => {
 // 개별 비디오 아이템 컴포넌트
 const VideoSmallItem = ({
   track,
-  myKey,
 }: {
   track: VideoTrackInfo;
   myKey?: string;
