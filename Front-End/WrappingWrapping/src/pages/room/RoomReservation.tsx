@@ -36,6 +36,24 @@ const RoomReservation: React.FC = () => {
 
   const pad = (n: number) => String(n).padStart(2, '0');
 
+  // 겹치는 시간대 범위
+  const formatConflictRange = (isoStart: string) => {
+    const start = new Date(isoStart);
+    if (Number.isNaN(start.getTime())) {
+      return isoStart.replace('T', ' ').slice(0, 16);
+    }
+    const end = new Date(start.getTime() + 60 * 60 * 1000); // 정책 바뀌면 이 가산만 수정
+    const y = start.getFullYear();
+    const m = pad(start.getMonth() + 1);
+    const d = pad(start.getDate());
+    const sh = pad(start.getHours());
+    const sm = pad(start.getMinutes());
+    const eh = pad(end.getHours());
+    const em = pad(end.getMinutes());
+    return `${y}-${m}-${d} ${sh}:${sm}~${eh}:${em}`;
+  };
+
+
   // alert 대체: 확인 1개
   const openAlert = (msg: string) => {
     setModalTitle('알림');
@@ -66,7 +84,7 @@ const RoomReservation: React.FC = () => {
   //         url: '/reservations',
   //         params: { page: 0, size: 1000 }, // 충분히 큰 수로 모든 예약 가져오기
   //       });
-
+  //
   //       if (response?.data?.result?.detailInfoList) {
   //         setExistingReservations(response.data.result.detailInfoList);
   //       }
@@ -74,7 +92,7 @@ const RoomReservation: React.FC = () => {
   //       console.error('기존 예약 목록을 가져오는데 실패했습니다:', error);
   //     }
   //   };
-
+  //
   //   fetchExistingReservations();
   // }, []);
 
@@ -82,13 +100,13 @@ const RoomReservation: React.FC = () => {
   // const checkTimeConflict = (newScheduledTime: Date): boolean => {
   //   const newStartTime = new Date(newScheduledTime);
   //   const newEndTime = new Date(newScheduledTime.getTime() + 60 * 60 * 1000); // 1시간 후
-
+  //
   //   return existingReservations.some((reservation) => {
   //     const existingStartTime = new Date(reservation.scheduledTime);
   //     const existingEndTime = new Date(
   //       existingStartTime.getTime() + 60 * 60 * 1000,
   //     ); // 1시간 후
-
+  //
   //     // 시간이 겹치는지 체크
   //     return (
   //       (newStartTime >= existingStartTime && newStartTime < existingEndTime) ||
@@ -176,14 +194,25 @@ const RoomReservation: React.FC = () => {
         try {
           const res = await apiController.post('/reservations', requestData);
           console.log('회의 생성 응답:', res);
-          if (res?.data?.isSuccess) {
-            navigate('/mypage');
-          } else {
-            console.log('회의 생성 응답:', res);
 
-            openAlert(res?.data?.message || '회의 생성에 실패했습니다.');
+          const payload = res?.data;
+          if (payload?.isSuccess) {
+            navigate('/mypage');
+            return;
           }
-        } catch (err) {
+
+
+          if (
+            payload?.code === 'RESERVATION4002' &&
+            typeof payload?.result === 'string'
+          ) {
+            const range = formatConflictRange(payload.result);
+            openAlert(`${String(payload?.message ?? '회의 시간이 겹칩니다.')}\n ${range}`);
+            return;
+          }
+
+          openAlert(payload?.message || '회의 생성에 실패했습니다.');
+        } catch (err: any) {
           console.log('회의 생성 응답:', err);
 
           openAlert('회의 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
