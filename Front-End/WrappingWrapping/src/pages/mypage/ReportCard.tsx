@@ -25,17 +25,17 @@ export default function ReportCard({
       onClick={onClick}
     >
       {/* 내용을 세로로 묶는 래퍼 */}
-      <div className="flex-1 flex flex-col justify-center">
-        {/* 메인 한 줄: 반응형 max-width + 줄임표 */}
+      <div className="flex-1 min-w-0 flex flex-col justify-center">
+        {/* 작은 화면: w-full로 최대한 표시 / md+: 기존 max-w 유지 */}
         <div
           className="
+            w-full md:w-auto
             text-center
             truncate
             overflow-hidden
             whitespace-nowrap
-            mx-auto
-            max-w-[180px]
-            sm:max-w-[260px]
+            px-1
+            md:mx-auto
             md:max-w-[360px]
             lg:max-w-[520px]
           "
@@ -46,7 +46,7 @@ export default function ReportCard({
       </div>
 
       <button
-        className="text-white hover:text-watermelon ml-2"
+        className="text-white hover:text-watermelon ml-2 shrink-0"
         aria-label="삭제"
         onClick={(e) => {
           e.stopPropagation();

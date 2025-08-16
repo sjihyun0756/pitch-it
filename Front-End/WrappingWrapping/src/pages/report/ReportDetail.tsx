@@ -2,8 +2,7 @@
 import { useState, useEffect } from 'react';
 import apiController from '../../api/apiController';
 import type { ReportDetailData } from '../../types/interfaces/mypage';
-
-// Chart.js & React Chart.js 2
+import ToggleSection from '../../components/common/Toggle';
 import { Radar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -29,10 +28,10 @@ interface ReportDetailProps {
 }
 
 interface ReportDetailResponse {
-  situation?: string;
-  requirements?: string;
-  question?: string;
-  content?: string | ReportDetailData; // 문자열(JSON) 또는 객체
+  situation?: string | string[];
+  requirements?: string | string[];
+  question?: string | string[];
+  content?: string | ReportDetailData;
 }
 
 function tryJSONParse(s: string) {
@@ -43,27 +42,20 @@ function tryJSONParse(s: string) {
   }
 }
 
-/* 데이터 파싱 */
 function safeParseContent(raw: unknown): ReportDetailData | null {
   if (!raw) return null;
-
-  if (typeof raw === 'object') {
-    return raw as ReportDetailData;
-  }
+  if (typeof raw === 'object') return raw as ReportDetailData;
 
   if (typeof raw === 'string') {
     let parsed = tryJSONParse(raw);
-
     if (!parsed && raw.startsWith('"') && raw.endsWith('"')) {
       const outer = tryJSONParse(raw);
       if (typeof outer === 'string') parsed = tryJSONParse(outer);
     }
-
     if (!parsed) {
       const unescaped = raw.replace(/\\n/g, '\n').replace(/\\"/g, '"');
       parsed = tryJSONParse(unescaped);
     }
-
     return (parsed ?? null) as ReportDetailData | null;
   }
 
@@ -81,46 +73,31 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
 
   useEffect(() => {
     let cancelled = false;
-
     const fetchDetail = async () => {
       if (!selectedReport?.id) return;
-
       try {
         setError(null);
         setLoading(true);
-
         const response = await apiController({
           method: 'GET' as const,
           url: `/reports/${selectedReport.id}`,
         });
-
         const result: ReportDetailResponse = response?.data?.result ?? {};
 
-        // 백 키를 그대로 사용(situation/requirements/question/content)
-        const _script = result.situation ?? '';
-        const _condition = result.requirements ?? '';
-        const _ptQuestion = result.question ?? '';
+        // 배열로 올 수도 있으니 문자열로 안전 변환
+        const toLines = (v: unknown) =>
+          Array.isArray(v) ? v.join('\n') : String(v ?? '');
 
-        const parsed = safeParseContent(result.content);
-
-        if (!cancelled) {
-          setScript(_script);
-          setCondition(_condition);
-          setPtQuestion(_ptQuestion);
-          setContent(parsed);
-        }
-
-        if (!parsed) {
-          console.warn('content 파싱 실패. 원본:', result.content);
-        }
+        setScript(toLines(result.situation));
+        setCondition(toLines(result.requirements));
+        setPtQuestion(toLines(result.question));
+        setContent(safeParseContent(result.content));
       } catch (e) {
-        console.error('상세 리포트 요청 실패:', e);
         if (!cancelled) setError('리포트 정보를 불러오는 데 실패했습니다.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
-
     fetchDetail();
     return () => {
       cancelled = true;
@@ -128,25 +105,17 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
   }, [selectedReport?.id]);
 
   const summary = content?.summary ?? '';
-  const problems = content?.pros_and_cons?.단점 ?? '';
-  const improvements = content?.pros_and_cons?.장점 ?? '';
+  const pros = content?.pros_and_cons?.장점 ?? '';
+  const cons = content?.pros_and_cons?.단점 ?? '';
   const starText = (content?.star_method ?? []).join('\n');
+  const keyPoints = content?.key_points ?? [];
 
-  // 항상 3개 보장
   const expected = [...(content?.additional_questions ?? [])];
   while (expected.length < 3) expected.push('');
 
-  // --- 레이더 차트 데이터 ---
-  const radarLabels: string[] = [
-    '논리력',
-    '완성도',
-    '표현력',
-    '창의성',
-    '적합성',
-  ];
+  const radarLabels = ['논리력', '완성도', '표현력', '창의성', '적합성'];
   const radarMax = 20;
-
-  const radarValues: number[] = radarLabels.map((k) => {
+  const radarValues = radarLabels.map((k) => {
     const v = Number((content as any)?.scores?.[k] ?? 0);
     return Number.isFinite(v) ? Math.min(Math.max(v, 0), radarMax) : 0;
   });
@@ -199,56 +168,75 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
     },
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-watermelon">로딩 중...</div>
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-red-500">{error}</div>
-      </div>
-    );
-  }
+  if (loading) return <div className="p-4 text-center text-watermelon">로딩 중...</div>;
+  if (error) return <div className="p-4 text-center text-red-500">{error}</div>;
 
   return (
     <div className="space-y-6 h-full overflow-y-auto pr-2">
-      {/* 1) 스크립트 */}
-      <DetailBlock title="문제 배경" content={script} />
+      {/* 토글 적용 */}
+      <ToggleDetailBlock title="PT 질문">
+        {ptQuestion || ' '}
+      </ToggleDetailBlock>
 
-      {/* 2) 조건 */}
-      <DetailBlock title="조건" content={condition} />
+      <ToggleDetailBlock title="문제 배경">
+        {script || ' '}
+      </ToggleDetailBlock>
 
-      {/* 3) PT 질문 */}
-      <DetailBlock title="질문" content={ptQuestion} />
+      <ToggleDetailBlock title="조건">
+        {condition.trim() ? (
+          <ul className="list-disc list-inside space-y-2">
+            {condition
+              .split('\n')
+              .map((line) => line.replace(/^\s*-\s*/, '').trim())
+              .filter(Boolean)
+              .map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+          </ul>
+        ) : (
+          ' '
+        )}
+      </ToggleDetailBlock>
 
-      {/* 4) 차트 */}
+      {/* 차트 + 요약 */}
       <section className="bg-black/30 p-4 rounded-xl">
-        {/* <h3 className="font-semibold text-base text-my-white mb-3"></h3> */}
-        <div className="h-64 rounded-lg">
+        <div className="h-64">
           <Radar data={radarData} options={radarOptions} />
         </div>
-        {/* 5) 한줄요약 */}
-        <section className="py-2">
-          <p className="text-center text-base text-my-white">
-            {summary || ' '}
-          </p>
-        </section>
+        <p className="text-center mt-2">{summary}</p>
       </section>
 
-      {/* 6) 문제점 / 개선점 */}
+      {/* 주요 포인트 - 리스트 표시 */}
+      {keyPoints.length > 0 && (
+        <DetailBlock
+          title="주요 포인트"
+          content={
+            keyPoints.length ? (
+              <ul className="list-disc list-inside space-y-2">
+                {keyPoints
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                  .map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+              </ul>
+            ) : (
+              ' '
+            )
+          }
+        />
+      )}
+
+      {/* 장점 / 단점 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <DetailBlock title="문제점" content={problems} />
-        <DetailBlock title="개선점" content={improvements} />
+        <DetailBlock title="장점" content={pros} />
+        <DetailBlock title="단점" content={cons} />
       </div>
 
-      {/* 7) STAR 기법 */}
+      {/* STAR 기법 */}
       <DetailBlock title="STAR 기법" content={starText} />
 
-      {/* 8) 추가 예상 질문 */}
+      {/* 추가 예상 질문 */}
       <section className="bg-black/30 p-6 rounded-xl">
         <h3 className="font-semibold text-base mb-4">추가 예상 질문</h3>
         <ul className="text-sm space-y-3">
@@ -266,13 +254,31 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
   );
 }
 
-function DetailBlock({ title, content }: { title: string; content: string }) {
+/* 공용 DetailBlock: content를 React.ReactNode로 변경 (문자열/노드 모두 허용) */
+function DetailBlock({ title, content }: { title: string; content: React.ReactNode }) {
   return (
     <section className="bg-black/30 p-4 rounded-xl">
       <h3 className="font-semibold text-base text-my-white mb-3">{title}</h3>
-      <p className="text-sm text-my-white leading-relaxed whitespace-pre-wrap">
+      <div className="text-sm text-my-white leading-relaxed whitespace-pre-wrap">
         {content}
-      </p>
+      </div>
     </section>
+  );
+}
+
+/* 토글 + DetailBlock 스타일 */
+function ToggleDetailBlock({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <ToggleSection title={title}>
+      <div className="text-sm text-my-white leading-relaxed whitespace-pre-wrap">
+        {children}
+      </div>
+    </ToggleSection>
   );
 }
