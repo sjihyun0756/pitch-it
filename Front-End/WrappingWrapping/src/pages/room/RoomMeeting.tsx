@@ -70,6 +70,27 @@ export default function RoomMeeting() {
     nextPresenter,
   } = usePresentationFlow();
 
+  // 🔥 새로고침 후 마이페이지 리다이렉션 체크
+  useEffect(() => {
+    const checkRedirectFlag = () => {
+      const shouldRedirect = sessionStorage.getItem(
+        'redirectToMyPageFromMeeting',
+      );
+      if (shouldRedirect === 'true') {
+        console.log('🔄 새로고침 감지: 마이페이지로 리다이렉션');
+        sessionStorage.removeItem('redirectToMyPageFromMeeting');
+        navigate('/mypage', { replace: true });
+        return true;
+      }
+      return false;
+    };
+
+    // 페이지 로드 시 즉시 체크
+    if (checkRedirectFlag()) {
+      return; // 리다이렉션 중이면 더 이상 실행하지 않음
+    }
+  }, [navigate]);
+
   // 실제 녹음 가능 조건
   const canRecord = useMemo(
     () =>
@@ -321,7 +342,7 @@ export default function RoomMeeting() {
     initialize();
   }, [roomId, navigate]);
 
-  // 🔥 요구사항 화면이 아닐 때만 미디어 설정 업데이트
+  // 요구사항 화면이 아닐 때만 미디어 설정 업데이트
   useEffect(() => {
     if (!showRequirements && !wasRequirementsShown) {
       // 처음 입장 시에만 기본 미디어 설정 적용
@@ -335,14 +356,31 @@ export default function RoomMeeting() {
     updateMediaSettings,
   ]);
 
-  // 하드 언로드 보호
+  // 🔥 새로고침 감지 및 마이페이지 리다이렉션 설정
   useEffect(() => {
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      // 새로고침 감지 플래그 설정
+      sessionStorage.setItem('redirectToMyPageFromMeeting', 'true');
+      console.log('🔄 새로고침 감지: 리다이렉션 플래그 설정');
+
+      // 사용자에게 확인 메시지 표시 (선택사항)
       e.preventDefault();
-      e.returnValue = '';
+      e.returnValue = '회의에서 나가시겠습니까? 다시 입장할 수 없습니다.';
+      return e.returnValue;
     };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+
+    const handleUnload = () => {
+      // 페이지가 실제로 언로드될 때 플래그 유지
+      sessionStorage.setItem('redirectToMyPageFromMeeting', 'true');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('unload', handleUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('unload', handleUnload);
+    };
   }, []);
 
   // 브라우저 뒤로가기 가드
@@ -358,7 +396,7 @@ export default function RoomMeeting() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // 🔥 요구사항 만료 시 처리 (단순화)
+  // 요구사항 만료 시 처리
   const handleRequirementExpire = useCallback(async () => {
     console.log('⏰ 요구사항 화면 타이머 만료');
     originalHandleRequirementExpire();

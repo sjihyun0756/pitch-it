@@ -1,5 +1,6 @@
 // src/components/room/RoomExitModal.tsx
 
+import { useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import LinedButton from '../common/LinedButton';
 import FilledButton from '../common/FilledButton';
@@ -17,6 +18,26 @@ const RoomExitModal = ({
   onCancel,
   message = '회의를 나가시겠습니까?\n다시 진입할 수 없습니다.',
 }: RoomExitModalProps) => {
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCancel();
+      } else if (e.key === 'Enter') {
+        onConfirm();
+      }
+    },
+    [onConfirm, onCancel],
+  );
+
+  useEffect(() => {
+    if (!isOpen) return; // 모달이 열려있을 때만 이벤트 리스너 추가
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, handleKeyDown]);
+
   if (!isOpen) return null;
 
   const modalContent = (
