@@ -88,8 +88,8 @@ export default function ReportDetail({ selectedReport }: ReportDetailProps) {
         const toLines = (v: unknown) =>
           Array.isArray(v) ? v.join('\n') : String(v ?? '');
 
-        setScript(toLines(result.situation));
-        setCondition(toLines(result.requirements));
+        setScript(toLines(result.requirements));
+        setCondition(toLines(result.situation));
         setPtQuestion(toLines(result.question));
         setContent(safeParseContent(result.content));
       } catch (e) {

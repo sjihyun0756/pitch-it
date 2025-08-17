@@ -1,8 +1,7 @@
 // src/types/interfaces/api.ts
 
 // API 기본 URL
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'https://pitch-it.co.kr/api/v1';
+export const API_BASE_URL = 'http://localhost:8080/api/v1';
 
 // API 응답 타입 정의
 export interface ApiResponse<T = any> {
