@@ -27,7 +27,7 @@ public class ReservationScheduler {
 
     private final String URL = "https://pitch-it.co.kr/waiting/";
 
-    @Scheduled(cron = "0 0,10,20,30,40,50 * * * *") // 매시각 20분, 50분마다 확인
+    @Scheduled(cron = "0 * * * * *") // 매분 확인
     public void activateReservations() {
         List<Reservation> reservationsToActivate = reservationService.getReservationsToActivateSoon();
         for (Reservation reservation : reservationsToActivate) {
