@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMediaStore } from '../../stores/useMediaStore';
-import FilledButton from '../../components/common/FilledButton';
 import Timer from '../../components/common/Timer';
 import { useRoom } from '../../hooks/useRooms';
 import ButtonWithIcon from '../../components/common/ButtonWithIcon';
