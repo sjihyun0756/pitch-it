@@ -576,11 +576,11 @@ export default function RoomWaiting() {
             </ButtonWithIcon> */}
 
             {/* TODO: 삭제 */}
-            <FilledButton
+            {/* <FilledButton
               label="회의 입장"
               onClick={enterMeeting}
               size="text-lg px-4"
-            />
+            /> */}
           </div>
         </div>
       </div>
