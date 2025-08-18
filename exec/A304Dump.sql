@@ -40,7 +40,10 @@ CREATE TABLE `reservation` (
   `scheduled_time` DATETIME DEFAULT NULL,
   `is_active` TINYINT(1) DEFAULT NULL,
   `creator_id` BIGINT DEFAULT NULL,
-  `job` ENUM('MANAGEMENT','MARKETING','TRADE','DEVELOPER','MANUFACTURING','CONSTRUCTION','SALES','FINANCE','MEDIA','DESIGN') NOT NULL,
+  `job` ENUM(
+    'MANAGEMENT','MARKETING','TRADE','DEVELOPER','MANUFACTURING',
+    'CONSTRUCTION','SALES','FINANCE','MEDIA','DESIGN'
+  ) NOT NULL,
   `mode` ENUM('PT','인성','기술') NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -52,15 +55,21 @@ CREATE TABLE `reservation` (
   `question` VARCHAR(255) NULL,
   PRIMARY KEY (`id`),
   KEY `fk_reservation_creator` (`creator_id`),
-  CONSTRAINT `fk_reservation_creator` FOREIGN KEY (`creator_id`) REFERENCES `user` (`id`)
+  CONSTRAINT `fk_reservation_creator`
+    FOREIGN KEY (`creator_id`) REFERENCES `user` (`id`)
+    ON DELETE CASCADE
 );
+
 
 -- report
 CREATE TABLE `report` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `user_id` BIGINT NOT NULL,
   `meeting_at` DATETIME NOT NULL,
-  `job` ENUM('MANAGEMENT','MARKETING','TRADE','DEVELOPER','MANUFACTURING','CONSTRUCTION','SALES','FINANCE','MEDIA','DESIGN') NOT NULL,
+  `job` ENUM(
+    'MANAGEMENT','MARKETING','TRADE','DEVELOPER','MANUFACTURING',
+    'CONSTRUCTION','SALES','FINANCE','MEDIA','DESIGN'
+  ) NOT NULL,
   `mode` ENUM('PT','인성','기술') NOT NULL,
   `title` VARCHAR(255) NOT NULL,
   `situation` TEXT,
@@ -72,8 +81,11 @@ CREATE TABLE `report` (
   PRIMARY KEY (`id`),
   KEY `idx_report_user_id` (`user_id`),
   KEY `idx_report_meeting_at` (`meeting_at`),
-  CONSTRAINT `fk_report_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
+  CONSTRAINT `fk_report_user`
+    FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
+    ON DELETE CASCADE
 );
+
 
 -- seed: user
 INSERT INTO `user` (`id`,`email`,`name`,`nickname`,`role`) VALUES
